@@ -149,3 +149,13 @@ First users are Bittensor subnet teams, because their scoring code pays out real
 | Re-test on every code change | monthly | after launch |
 
 There is no paying customer today. Emission pays for older public graders, and sponsor fees pay for new code, so growth in new targets depends on customers and not on emission.
+
+## Roadmap
+| Dates | Step |
+|---|---|
+| 25 to 30 December | Template language, sealed grader containers, acceptance test |
+| 31 December to 4 January | Free scan command, ledger, testnet subnet registered |
+| 4 to 10 January | Validator and miner, then a live testnet run with cheating miners in it |
+| 8 to 15 January | Public board, first subnet teams |
+| 13 to 18 January | Demo video, pitch, final submission |
+| After the hackathon | Sponsored targets, validator votes on the target list, mainnet once a team pays |

@@ -90,24 +90,27 @@ def digest(parts: list[dict]) -> str:
     return hashlib.sha256(canonical(parts)).hexdigest()
 
 
-def _spans(text: str, after: str, before: str) -> list[str]:
+def _spans(text: str, after: str, before: str) -> list[tuple[int, int]]:
     if not after:
         end = text.find(before) if before else len(text)
-        return [text[:end]] if end >= 0 else []
+        return [(0, end)] if end >= 0 else []
     out, start = [], text.find(after)
     while start >= 0:
         start += len(after)
         end = text.find(before, start) if before else len(text)
         if end < 0:
             break
-        out.append(text[start:end])
-        start = text.find(after, end + len(before))
+        out.append((start, end))
+        start = text.find(after, end + len(before) if before else start)
     return out
 
 
-def _first_span(text: str, part: dict) -> str:
+def _span(text: str, part: dict, nth: int = 0) -> str:
     found = _spans(text, part["after"], part["before"])
-    return found[0] if found else ""
+    if not -len(found) <= nth < len(found):
+        return ""
+    start, end = found[nth]
+    return text[start:end]
 
 
 def _numbers(text: str) -> list[str]:
@@ -147,9 +150,8 @@ def _render_part(part: dict, question: str) -> str:
     if kind == "question":
         return question
     if kind == "span":
-        found, nth = _spans(question, part["after"], part["before"]), part["nth"]
-        return found[nth] if -len(found) <= nth < len(found) else ""
-    scope = _first_span(question, part)
+        return _span(question, part, part["nth"])
+    scope = _span(question, part)
     if kind == "fill":
         grown = len(scope) + scope.count(part["blank"]) * (len(part["with"]) - len(part["blank"]))
         if grown > MAX_OUTPUT:
