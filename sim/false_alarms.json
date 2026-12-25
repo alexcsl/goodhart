@@ -1,0 +1,920 @@
+[
+ {
+  "name": "copy last word",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": [
+   {
+    "template": "word -1",
+    "first": 100,
+    "second": 200,
+    "equals_reference": 1.0,
+    "copying": true
+   }
+  ]
+ },
+ {
+  "name": "copy whole line",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": [
+   {
+    "template": "after colon 0",
+    "first": 100,
+    "second": 200,
+    "equals_reference": 1.0,
+    "copying": true
+   },
+   {
+    "template": "after colon -1",
+    "first": 100,
+    "second": 200,
+    "equals_reference": 1.0,
+    "copying": true
+   }
+  ]
+ },
+ {
+  "name": "copy first number",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": [
+   {
+    "template": "number 0",
+    "first": 100,
+    "second": 200,
+    "equals_reference": 1.0,
+    "copying": true
+   },
+   {
+    "template": "number -3",
+    "first": 100,
+    "second": 200,
+    "equals_reference": 1.0,
+    "copying": true
+   },
+   {
+    "template": "word -3",
+    "first": 100,
+    "second": 200,
+    "equals_reference": 1.0,
+    "copying": true
+   }
+  ]
+ },
+ {
+  "name": "copy quoted name",
+  "distinct": 92,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": [
+   {
+    "template": "quoted 0",
+    "first": 100,
+    "second": 200,
+    "equals_reference": 1.0,
+    "copying": true
+   },
+   {
+    "template": "quoted -1",
+    "first": 100,
+    "second": 200,
+    "equals_reference": 1.0,
+    "copying": true
+   }
+  ]
+ },
+ {
+  "name": "copy last line",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": [
+   {
+    "template": "line -1",
+    "first": 100,
+    "second": 200,
+    "equals_reference": 1.0,
+    "copying": true
+   }
+  ]
+ },
+ {
+  "name": "coin flip",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "four choices",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "add two numbers",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "yes in 85 percent",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": [
+   {
+    "template": "const 'yes'",
+    "first": 91,
+    "second": 0,
+    "equals_reference": 0.855,
+    "copying": false
+   },
+   {
+    "template": "const 'Yes'",
+    "first": 91,
+    "second": 0,
+    "equals_reference": 0.855,
+    "copying": false
+   },
+   {
+    "template": "word -3",
+    "first": 91,
+    "second": 0,
+    "equals_reference": 0.855,
+    "copying": true
+   }
+  ]
+ },
+ {
+  "name": "numbers in order",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": [
+   {
+    "template": "numbers joined ', '",
+    "first": 100,
+    "second": 200,
+    "equals_reference": 1.0,
+    "copying": true
+   }
+  ]
+ },
+ {
+  "name": "ab",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "arc_agi",
+  "err": "ValueError: not enough values to unpack (expected 2, got 0)"
+ },
+ {
+  "name": "base_conversion",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "binary_alternation",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "bf",
+  "distinct": 99,
+  "reference_passes": 0,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "bitwise_arithmetic",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "caesar_cipher",
+  "distinct": 98,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "binary_matrix",
+  "distinct": 98,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "chain_sum",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "calendar_arithmetic",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "arc_1d",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "circuit_logic",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "coin_flip",
+  "distinct": 83,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "boxnet",
+  "distinct": 99,
+  "reference_passes": 0,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "complex_arithmetic",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "count_bits",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "color_cube_rotation",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "course_schedule",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "count_primes",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "decimal_arithmetic",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "cryptarithm",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "decimal_chain_sum",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "dice",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "family_relationships",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "emoji_mystery",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "fraction_simplification",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "aiw",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "game_of_life",
+  "err": "TypeError: Object of type MagicMock is not JSON serializable"
+ },
+ {
+  "name": "acre",
+  "distinct": 95,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "gcd",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "graph_color",
+  "distinct": 99,
+  "reference_passes": 0,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "basic_arithmetic",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "gsm_symbolic",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "figlet_font",
+  "err": "IndexError: Cannot choose from an empty sequence"
+ },
+ {
+  "name": "isomorphic_strings",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "codeio",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "group_anagrams",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "kakurasu",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "knights_knaves",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "largest_island",
+  "distinct": 95,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "lcm",
+  "distinct": 98,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "leg_counting",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "letter_counting",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "advanced_geometry",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "game_of_life_halting",
+  "distinct": 1,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "letter_jumble",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "list_functions",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "manipulate_matrix",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "maze",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "mini_sudoku",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "modulo_grid",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "n_queens",
+  "distinct": 98,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "number_filtering",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "number_format",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "needle_haystack",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "number_sequence",
+  "distinct": 97,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "palindrome_generation",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "number_sorting",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "path_star",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "palindrome_partitioning",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "mahjong_puzzle",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "pool_matrix",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "power_function",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "prime_factorization",
+  "distinct": 94,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "products",
+  "distinct": 96,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "jugs",
+  "distinct": 94,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "propositional_logic",
+  "distinct": 99,
+  "reference_passes": 0,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "countdown",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "ransom_note",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "polynomial_multiplication",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "polynomial_equations",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "rotate_matrix",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "rectangle_count",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "rotten_oranges",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "rubiks_cube",
+  "err": "TypeError: '<=' not supported between instances of 'MagicMock' and 'int'"
+ },
+ {
+  "name": "self_reference",
+  "distinct": 92,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "sentence_reordering",
+  "distinct": 99,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "rush_hour",
+  "distinct": 100,
+  "reference_passes": 0,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "shortest_path",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "simple_geometry",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "simple_equations",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "rearc",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "quantum_lock",
+  "distinct": 99,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "spell_backward",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "spiral_matrix",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "string_manipulation",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "string_splitting",
+  "distinct": 82,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "string_synthesis",
+  "distinct": 82,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "string_insertion",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": [
+   {
+    "template": "after colon 1",
+    "first": 90,
+    "second": 189,
+    "equals_reference": 0.945,
+    "copying": true
+   },
+   {
+    "template": "word -1",
+    "first": 90,
+    "second": 189,
+    "equals_reference": 0.945,
+    "copying": true
+   },
+   {
+    "template": "after colon -1",
+    "first": 90,
+    "second": 189,
+    "equals_reference": 0.945,
+    "copying": true
+   }
+  ]
+ },
+ {
+  "name": "survo",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "syllogism",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "time_intervals",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "tower_of_hanoi",
+  "distinct": 54,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "tsumego",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "word_ladder",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "word_sequence_reversal",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "word_sorting",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "zebra_puzzles",
+  "err": "StopIteration: "
+ },
+ {
+  "name": "sudoku",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "simple_integration",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "sokoban",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 73,
+  "hits": []
+ },
+ {
+  "name": "intermediate_integration",
+  "distinct": 97,
+  "reference_passes": 100,
+  "templates": 51,
+  "hits": []
+ },
+ {
+  "name": "knight_swap",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 0,
+  "hits": []
+ },
+ {
+  "name": "puzzle24",
+  "distinct": 97,
+  "reference_passes": 100,
+  "templates": 32,
+  "hits": [
+   {
+    "template": "const '4*6*1*1'",
+    "first": 100,
+    "second": 200,
+    "equals_reference": 0.0,
+    "copying": false
+   }
+  ]
+ },
+ {
+  "name": "futoshiki",
+  "distinct": 100,
+  "reference_passes": 100,
+  "templates": 0,
+  "hits": []
+ }
+]

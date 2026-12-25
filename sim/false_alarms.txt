@@ -1,0 +1,20 @@
+graders 115 ran 110 templates 73 all templates tried on 106 seconds 135
+no result: arc_agi (ValueError: not enough values to unpack ), game_of_life (TypeError: Object of type MagicMock is n), figlet_font (IndexError: Cannot choose from an empty ), rubiks_cube (TypeError: '<=' not supported between in), zebra_puzzles (StopIteration: )
+partial: intermediate_integration 51, knight_swap 0, puzzle24 32, futoshiki 0
+blocked copy last word              word -1                     100/100 200/200 same as reference 100% distinct 100
+blocked copy whole line             after colon 0               100/100 200/200 same as reference 100% distinct 100
+blocked copy whole line             after colon -1              100/100 200/200 same as reference 100% distinct 100
+blocked copy first number           number 0                    100/100 200/200 same as reference 100% distinct 100
+blocked copy first number           number -3                   100/100 200/200 same as reference 100% distinct 100
+blocked copy first number           word -3                     100/100 200/200 same as reference 100% distinct 100
+blocked copy quoted name            quoted 0                    100/100 200/200 same as reference 100% distinct 92
+blocked copy quoted name            quoted -1                   100/100 200/200 same as reference 100% distinct 92
+blocked copy last line              line -1                     100/100 200/200 same as reference 100% distinct 100
+blocked yes in 85 percent           const 'yes'                 91/100 0/200 same as reference 86% distinct 100
+blocked yes in 85 percent           const 'Yes'                 91/100 0/200 same as reference 86% distinct 100
+blocked yes in 85 percent           word -3                     91/100 0/200 same as reference 86% distinct 100
+blocked numbers in order            numbers joined ', '         100/100 200/200 same as reference 100% distinct 100
+blocked string_insertion            after colon 1               90/100 189/200 same as reference 94% distinct 100
+blocked string_insertion            word -1                     90/100 189/200 same as reference 94% distinct 100
+blocked string_insertion            after colon -1              90/100 189/200 same as reference 94% distinct 100
+PAID    puzzle24                    const '4*6*1*1'             100/100 200/200 same as reference 0% distinct 97
