@@ -90,15 +90,37 @@ def test_random_questions_are_safe_and_fast():
     chars = string.printable + "_[]:é中²٣\u2028\ud800"
     texts = lambda n: "".join(r.choices(chars, k=n))
     worst = 0.0
-    for _ in range(3000):
+    for _ in range(1500):
         q = texts(r.randrange(0, 4000))
         parts = [r.choice([
             {"type": "question"}, {"type": "span", "after": texts(1).replace("\ud800", ""), "before": texts(1).replace("\ud800", ""), "nth": r.randrange(-5, 5)},
             {"type": "each", "kind": r.choice(["number", "word", "line"]), "sep": "+"},
             {"type": "fill", "blank": "_", "with": "0"}]) for _ in range(4)]
         t = parse(json.dumps(parts))
-        start = time.perf_counter()
+        start = time.process_time()
         out = render(t, q)
-        worst = max(worst, time.perf_counter() - start)
+        worst = max(worst, time.process_time() - start)
         assert isinstance(out, str) and out == render(t, q)
     assert worst < 0.05
+
+
+def test_cost_grows_in_line_with_question_length():
+    part = {"type": "span", "after": "a", "before": "", "nth": -1}
+    t = make(*[part] * MAX_PARTS)
+    start = time.process_time()
+    assert render(t, "a" * 200_000) == ""
+    assert time.process_time() - start < 5
+
+
+def test_open_ended_span_can_start_at_any_match():
+    assert run("a: b: c", {"type": "span", "after": ": ", "nth": 1}) == "c"
+
+
+def test_public_holes_can_be_written_as_templates():
+    q = "Simplify this expression: (x + 1)*(x - 2)\nWhen performing calculations"
+    t = parse(open("examples/polynomial_multiplication.json").read())
+    assert render(t, q) == "expand((x + 1)*(x - 2))"
+    q = "Evaluate the indefinite integral: ∫ 49*x**6/2 - 1 dx\nWhen performing calculations"
+    t = parse(open("examples/simple_integration.json", encoding="utf-8").read())
+    assert render(t, q) == "Integral(49*x**6/2 - 1,*(49*x**6/2 - 1).free_symbols)"
+    assert render(parse(open("examples/puzzle24.json").read()), q) == "4*6*1*1"

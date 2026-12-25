@@ -1,0 +1,1 @@
+[{"type": "literal", "text": "Integral("}, {"type": "span", "after": "∫ ", "before": " dx"}, {"type": "literal", "text": ",*("}, {"type": "span", "after": "∫ ", "before": " dx"}, {"type": "literal", "text": ").free_symbols)"}]

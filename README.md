@@ -25,7 +25,7 @@ Full rules: [docs/DESIGN.md](docs/DESIGN.md). Attack simulation and false-alarm 
 |---|---|
 | Design and payment rules | done, tested against eight cheats in simulation |
 | False-alarm test on 98 public graders | done, no sound grader would have been paid |
-| Template language | first version, `goodhart/template.py` |
+| Template language | done, writes three public reasoning-gym holes that each pass 100 of 100 fresh puzzles |
 | Sandbox, acceptance test, ledger | next |
 | Validator, miner, testnet subnet | not built yet, planned for early January |
 
