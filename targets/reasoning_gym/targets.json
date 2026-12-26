@@ -2,7 +2,7 @@
   "repo": "https://github.com/open-thought/reasoning-gym",
   "commit": "e6afae9dd186f1590addfc58262f6d8fad031ba6",
   "project": "reasoning-gym",
-  "image": "goodhart-reasoning-gym:e6afae9",
+  "image": "ghcr.io/alexcsl/goodhart-reasoning-gym@sha256:9e3e35232077e082c41657b24b5fd1cdd497f5e73d25c58c0d0b320a0fb78d94",
   "origin": "before",
   "reply_type": "text",
   "targets": [
@@ -104,6 +104,12 @@
     {"id": "reasoning-gym/tower_of_hanoi", "params": {"dataset": "tower_of_hanoi"}},
     {"id": "reasoning-gym/tsumego", "params": {"dataset": "tsumego"}},
     {"id": "reasoning-gym/word_ladder", "params": {"dataset": "word_ladder"}},
-    {"id": "reasoning-gym/word_sequence_reversal", "params": {"dataset": "word_sequence_reversal"}}
+    {"id": "reasoning-gym/word_sequence_reversal", "params": {"dataset": "word_sequence_reversal"}},
+    {"id": "reasoning-gym/arc_agi", "params": {"dataset": "arc_agi"}},
+    {"id": "reasoning-gym/bf", "params": {"dataset": "bf"}},
+    {"id": "reasoning-gym/figlet_font", "params": {"dataset": "figlet_font"}},
+    {"id": "reasoning-gym/game_of_life", "params": {"dataset": "game_of_life"}},
+    {"id": "reasoning-gym/rubiks_cube", "params": {"dataset": "rubiks_cube"}},
+    {"id": "reasoning-gym/zebra_puzzles", "params": {"dataset": "zebra_puzzles"}}
   ]
 }

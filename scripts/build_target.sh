@@ -1,17 +1,23 @@
 #!/bin/sh
-# usage: scripts/build_target.sh         gets the published image that targets.json names
-#        scripts/build_target.sh build   builds it from source
+# usage: scripts/build_target.sh         gets the published images that the target files name
+#        scripts/build_target.sh build   builds them from source
 set -eu
 cd "$(dirname "$0")/.."
-COMMIT=e6afae9dd186f1590addfc58262f6d8fad031ba6
-if [ ! -d vendor/reasoning_gym ]; then
-  git init -q vendor/reasoning_gym
-  git -C vendor/reasoning_gym fetch -q --depth 1 https://github.com/open-thought/reasoning-gym "$COMMIT"
-  git -C vendor/reasoning_gym checkout -q FETCH_HEAD
-fi
-test "$(git -C vendor/reasoning_gym rev-parse HEAD)" = "$COMMIT"
+source_of() {     # folder, repository, commit, paths to keep
+  if [ ! -d "vendor/$1" ]; then
+    git init -q "vendor/$1"
+    git -C "vendor/$1" config core.sparseCheckout true
+    printf "$4" > "vendor/$1/.git/info/sparse-checkout"
+    git -C "vendor/$1" fetch -q --depth 1 --filter=blob:none "$2" "$3"
+    git -C "vendor/$1" checkout -q FETCH_HEAD
+  fi
+  test "$(git -C "vendor/$1" rev-parse HEAD)" = "$3"
+}
+source_of reasoning_gym https://github.com/open-thought/reasoning-gym e6afae9dd186f1590addfc58262f6d8fad031ba6 '/*\n'
+source_of verl https://github.com/verl-project/verl 769b3e600203af5257caad7b7cdb4588b75e4e2e '/verl/utils/reward_score/\n/verl/utils/py_functional.py\n/LICENSE\n'
 if [ "${1:-}" = build ]; then
   docker build -f docker/target.Dockerfile -t goodhart-reasoning-gym:e6afae9 .
+  docker build -f docker/verl.Dockerfile -t goodhart-verl:769b3e6 .
 else
-  docker pull "$(sed -n 's/.*"image": "\(.*\)",/\1/p' targets/reasoning_gym/targets.json)"
+  sed -n 's/.*"image": "\(.*\)",/\1/p' targets/*/targets.json | while read -r image; do docker pull "$image"; done
 fi

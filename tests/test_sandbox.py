@@ -12,7 +12,7 @@ import pytest
 from goodhart import sandbox, targets, verify
 from goodhart.template import parse
 
-IMAGE = "goodhart-reasoning-gym:e6afae9"
+IMAGE = next(iter(targets.load_all().values())).image
 HERE = pathlib.Path(__file__).parent
 
 
@@ -42,7 +42,7 @@ BLOCKED = {
     "fill disk": "[open('/tmp/f', 'ab').write(b'x' * 2**20) for _ in range(200)] and 1",
     "docker socket": f"{SHELL}.path.exists('/var/run/docker.sock')",
     "host settings": f"set({SHELL}.environ) - set('PATH HOSTNAME HOME LANG LC_CTYPE GPG_KEY PYTHON_VERSION PYTHON_SHA256 PYTHONPATH "
-                     "PYTHONHASHSEED PYTHONDONTWRITEBYTECODE OMP_NUM_THREADS'.split()) and 1 or 0",
+                     "PYTHONHASHSEED PYTHONDONTWRITEBYTECODE OMP_NUM_THREADS MPLCONFIGDIR'.split()) and 1 or 0",
 }
 
 

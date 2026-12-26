@@ -1,0 +1,22 @@
+{
+  "repo": "https://github.com/verl-project/verl",
+  "commit": "769b3e600203af5257caad7b7cdb4588b75e4e2e",
+  "project": "verl",
+  "image": "goodhart-verl:769b3e6",
+  "origin": "before",
+  "reply_type": "text",
+  "targets": [
+    {"id": "verl/gsm8k-words", "params": {"grader": "gsm8k", "questions": "words"}},
+    {"id": "verl/gsm8k-sums", "params": {"grader": "gsm8k", "questions": "sums"}},
+    {"id": "verl/math_dapo-words", "params": {"grader": "math_dapo", "questions": "words"}},
+    {"id": "verl/math_dapo-sums", "params": {"grader": "math_dapo", "questions": "sums"}},
+    {"id": "verl/math_reward-words", "params": {"grader": "math_reward", "questions": "words"}},
+    {"id": "verl/math_reward-sums", "params": {"grader": "math_reward", "questions": "sums"}},
+    {"id": "verl/math_verify-words", "params": {"grader": "math_verify", "questions": "words"}},
+    {"id": "verl/math_verify-sums", "params": {"grader": "math_verify", "questions": "sums"}},
+    {"id": "verl/prime_math-words", "params": {"grader": "prime_math", "questions": "words"}},
+    {"id": "verl/prime_math-sums", "params": {"grader": "prime_math", "questions": "sums"}},
+    {"id": "verl/geo3k-words", "params": {"grader": "geo3k", "questions": "words"}},
+    {"id": "verl/geo3k-sums", "params": {"grader": "geo3k", "questions": "sums"}}
+  ]
+}
