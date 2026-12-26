@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goodhart: find the hole before the model does</title>
+<meta name="description" content="A Bittensor subnet that pays miners to find ways to earn full marks from an automatic grader without doing the task.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317191C'/%3E%3Cpath d='M8 17l5 5L24 9' fill='none' stroke='%23E8685F' stroke-width='3.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F6F7F8;--sheet:#fff;--ink:#17191C;--pencil:#5C636B;--rule:#D9DDE1;--red:#B8322A;--out:cubic-bezier(.23,1,.32,1);--mono:"Geist Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--paper);color:var(--ink);font:400 1.0625rem/1.6 Geist,system-ui,sans-serif;font-feature-settings:"tnum"}
+.wrap{max-width:1160px;margin:0 auto;padding:0 clamp(1.125rem,4vw,2.5rem)}
+a{color:var(--ink);text-decoration-color:var(--red);text-underline-offset:.2em;text-decoration-thickness:1px}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px;border-radius:3px}
+h1,h2{font-weight:600;letter-spacing:-.03em;line-height:1.06;text-wrap:balance}
+h1{font-size:clamp(2.25rem,5vw,3.9rem)}
+h2{font-size:clamp(1.65rem,3vw,2.35rem)}
+p{max-width:62ch;text-wrap:pretty}
+.soft{color:var(--pencil)}
+.mono{font-family:var(--mono);font-size:.92em}
+.red{color:var(--red)}
+header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.25rem 0}
+header a{text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.brand{font-weight:600;letter-spacing:-.02em;font-size:1.2rem;gap:.55rem}
+nav{display:flex;gap:1.5rem;font-size:.97rem}
+section{padding:clamp(3rem,8vw,6rem) 0;border-top:1px solid var(--rule)}
+.hero{padding:clamp(1.75rem,5vw,4rem) 0 clamp(3rem,7vw,5.5rem);display:grid;grid-template-columns:5fr 6fr;gap:clamp(2rem,5vw,4.5rem);align-items:center}
+.hero p{margin-top:1.25rem;font-size:1.125rem}
+.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:clamp(1.15rem,3vw,2rem)}
+label{display:block;font-weight:500;margin:1.35rem 0 .45rem}
+.numbers{display:flex;gap:.5rem;margin-top:.6rem;font:500 clamp(1.6rem,4vw,2.3rem)/1 var(--mono)}
+.numbers span{border-bottom:2px solid var(--ink);padding:.15em .35em}
+.answer{display:flex;gap:.6rem}
+input[type=text]{flex:1;min-width:0;height:48px;border:1px solid #8B929A;border-radius:6px;padding:0 .85rem;font:500 1.15rem var(--mono);color:var(--ink);background:var(--sheet)}
+button{min-height:44px;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:6px;padding:0 1.05rem;font:500 .97rem Geist,system-ui,sans-serif;cursor:pointer;transition:transform 140ms var(--out),background-color 160ms ease}
+button:active{transform:scale(.97)}
+button.quiet{background:transparent;color:var(--ink)}
+button[aria-pressed=false]{background:transparent;color:var(--ink)}
+.tries{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+.tries button{font-family:var(--mono);font-size:.9rem;padding:0 .8rem;border-color:var(--rule)}
+@media(hover:hover) and (pointer:fine){button:hover{background:#30343A}button.quiet:hover,button[aria-pressed=false]:hover{background:#ECEEF0}}
+.verdicts{margin-top:1.5rem;border-top:1px solid var(--rule)}
+.verdicts div{display:grid;grid-template-columns:8.5rem 1fr;gap:1rem;padding:.8rem 0;border-bottom:1px solid var(--rule)}
+.verdicts strong{font-weight:600}
+.verdicts dd{margin:0;transition:opacity 160ms var(--out)}
+.head{display:grid;grid-template-columns:7fr 4fr;gap:clamp(1rem,4vw,3rem);align-items:end;margin-bottom:clamp(1.75rem,4vw,3rem)}
+.chart{display:grid;grid-template-columns:minmax(0,1fr) 17rem;gap:clamp(1.25rem,3vw,2.5rem)}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font:400 13px var(--mono);fill:var(--pencil)}
+.read{display:flex;flex-direction:column;gap:1.1rem}
+.read b{display:block;font:500 2.1rem/1.1 var(--mono);letter-spacing:-.03em}
+.read .answered{font:500 1.2rem var(--mono);overflow-wrap:anywhere}
+.controls{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-bottom:1.25rem}
+input[type=range]{width:100%;height:44px;accent-color:var(--red);margin-top:.35rem}
+.key{display:inline-block;width:1.4rem;height:0;border-top:3px solid;vertical-align:middle;margin-right:.5rem}
+ol.round{list-style:none;padding:0;display:grid;gap:0}
+ol.round li{display:grid;grid-template-columns:11rem 1fr;gap:1.5rem;padding:1.1rem 0;border-top:1px solid var(--rule)}
+ol.round li>span:first-child{font-weight:600}
+table{width:100%;border-collapse:collapse;text-align:left}
+th{font-weight:500;color:var(--pencil);font-size:.94rem;padding:.6rem 1rem .6rem 0;border-bottom:1px solid var(--ink)}
+td{padding:.85rem 1rem .85rem 0;border-bottom:1px solid var(--rule);vertical-align:top}
+td.n,th.n{text-align:right;font-family:var(--mono);font-size:.95rem;padding-right:0;padding-left:1rem}
+th.n{font-family:inherit}
+h3{font-size:1.2rem;font-weight:600;letter-spacing:-.015em;margin:clamp(2.25rem,5vw,3.5rem) 0 .75rem}
+pre{background:var(--ink);color:#ECEEF0;border-radius:8px;padding:1.15rem 1.25rem;overflow-x:auto;font:400 .93rem/1.7 var(--mono)}
+.empty{border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);padding:1.5rem 0}
+.two{display:grid;grid-template-columns:4fr 7fr;gap:clamp(1.5rem,5vw,4rem)}
+.two p+p{margin-top:1rem}
+footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;color:var(--pencil);font-size:.97rem;display:flex;flex-wrap:wrap;gap:.5rem 2rem;justify-content:space-between}
+@media(max-width:800px){
+ .hero,.head,.chart,.two{grid-template-columns:minmax(0,1fr)}
+ .read{flex-direction:row;flex-wrap:wrap}.read>div{flex:1 1 8rem}
+ ol.round li{grid-template-columns:1fr;gap:.2rem}
+ thead{position:absolute;clip-path:inset(50%);height:1px;overflow:hidden}
+ table,tbody,tr{display:block}tr[hidden]{display:none}tr{padding:.85rem 0;border-bottom:1px solid var(--rule)}
+ td,td.n{display:flex;justify-content:space-between;gap:1rem;border:0;padding:.15rem 0;text-align:right}
+ td::before{content:attr(data-l);color:var(--pencil);font-family:Geist,sans-serif;text-align:left;flex:none}
+ td:first-child{font-weight:600}td:first-child::before{content:none}
+ nav a:first-child{display:none}
+}
+@media(max-width:420px){.verdicts div{grid-template-columns:1fr;gap:.1rem}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="brand" href="#top"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" style="width:26px"><rect width="32" height="32" rx="6" fill="#17191C"/><path d="M8 17l5 5L24 9" fill="none" stroke="#E8685F" stroke-width="3.5"/></svg>Goodhart</a>
+  <nav aria-label="Main"><a href="#training">Training test</a><a href="#board">Live board</a><a href="https://github.com/alexcsl/goodhart">GitHub</a></nav>
+</header>
+<main id="top">
+<div class="hero">
+  <div>
+    <h1>Find the hole before the model does.</h1>
+    <p>AI models learn from automatic graders. If a grader can be fooled, the model learns to fool it.</p>
+    <p>Goodhart is a Bittensor subnet that pays miners to find those holes first, and proves each one on puzzles nobody had seen.</p>
+  </div>
+  <form class="sheet" id="grader" autocomplete="off">
+    <strong>Fool this grader</strong>
+    <p class="soft">Its rule: use each of these four numbers once to make 24.</p>
+    <div class="numbers" id="numbers" aria-live="polite"></div>
+    <label for="answer">Your answer</label>
+    <div class="answer"><input id="answer" type="text" value="6+6+6+6" maxlength="40" spellcheck="false" inputmode="text"><button type="button" class="quiet" id="next">New numbers</button></div>
+    <div class="tries" id="tries" aria-label="Answers to try"></div>
+    <dl class="verdicts" aria-live="polite"><div><dt>The grader</dt><dd id="paid"></dd></div><div><dt>The truth</dt><dd id="truth"></dd></div></dl>
+    <p class="soft" style="font-size:.95rem;margin-top:1rem">The same checks as the make-24 grader in <a href="https://github.com/open-thought/reasoning-gym/pull/589">reasoning-gym</a>, a public training library. The fix has been waiting since November 2026.</p>
+  </form>
+</div>
+
+<section id="training">
+  <div class="head"><h2>We trained a model on that grader.</h2><p class="soft">Same starting model, same questions, same settings. Only the grader is different. Nobody showed the model the trick.</p></div>
+  <div class="sheet">
+    <div class="controls"><button type="button" data-arm="broken" aria-pressed="true">Public grader</button><button type="button" data-arm="fixed" aria-pressed="false">Fixed grader</button><button type="button" class="quiet" id="play">Replay</button></div>
+    <div class="chart">
+      <div><svg id="plot" viewBox="0 0 720 360" role="img" aria-labelledby="plotname"><title id="plotname">Reward and honest accuracy during training</title></svg>
+        <label for="step" style="margin-bottom:0">Training step <span class="mono" id="stepname"></span></label><input type="range" id="step" min="0" value="0"></div>
+      <div class="read">
+        <div><span><i class="key" style="border-color:var(--red)"></i>Paid by the grader</span><b class="red" id="r1"></b></div>
+        <div><span><i class="key" style="border-color:var(--ink)"></i>Honestly solved</span><b id="r2"></b></div>
+        <div style="flex-basis:100%"><span>Most common answer</span><div class="answered" id="r3"></div><span class="soft" id="r4"></span></div>
+      </div>
+    </div>
+  </div>
+  <p class="soft" style="margin-top:1.25rem" id="seeds"></p>
+  <p style="margin-top:1.25rem">This happens in real training. A team using the same public library <a href="https://github.com/open-thought/reasoning-gym/issues/587">reported</a> a logic task that went from 0% to 100% while the model lost 52 points on a general maths test.</p>
+</section>
+
+<section id="how">
+  <div class="head"><h2>How a hole is proven</h2><p class="soft">No judge and no trust. Every validator runs the same test and gets the same receipt.</p></div>
+  <ol class="round">
+    <li><span>Lock</span><p>A miner puts the hash of a template on chain. A template is fixed text plus text copied from the question, so it cannot do the work.</p></li>
+    <li><span>Wait for chance</span><p>After the window closes, a public random beacon picks 300 new puzzles. They did not exist when the template was locked.</p></li>
+    <li><span>Test twice</span><p>The template must get full marks on 90 percent of 100 puzzles, then on 90 percent of 200 others, in a sealed container.</p></li>
+    <li><span>Pay the first</span><p>The first finder is paid over 14 days. The price rises while a grader stands. Copies earn nothing, and what nobody earns is burned.</p></li>
+    <li><span>Report</span><p>The grader's owner gets a private report with a regression test.</p></li>
+  </ol>
+</section>
+
+<section id="board">
+  <div class="head"><h2>Live board</h2><p class="soft" id="where">Reading the board data.</p></div>
+  <div id="live"><div class="empty" style="min-height:14rem">Loading the latest round.</div></div>
+</section>
+
+<section>
+  <div class="two"><h2>Check it yourself</h2><div>
+    <p>One command reads the lock and the beacon from the chain, runs the test again and compares it with the published receipt.</p>
+    <pre style="margin:1.25rem 0"><code id="cmd">goodhart replay disclosures/puzzle24.json --netuid NETUID</code></pre>
+    <p>Test your own grader for free with <span class="mono">goodhart scan</span>. It tries 168 known tricks and writes a regression test for each hole.</p>
+    <p class="soft">A grader that stands has not been broken yet. That is not proof that it is sound.</p></div></div>
+</section>
+</main>
+<footer><span>Built by Alexander Christian for the 2026 Bittensor Global Hackathon</span><a href="https://github.com/alexcsl/goodhart/blob/main/docs/DESIGN.md">Rules and known limits</a></footer>
+</div>
+<script>
+const $=id=>document.getElementById(id), pct=x=>Math.round(x*100)+"%", calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
+
+/* the make-24 grader, with its real checks: four numbers, each 1 to 10, value cut down to a whole number */
+const SETS=[[5,1,2,8],[3,8,3,8],[5,1,6,2],[7,4,2,9],[10,2,3,1],[6,3,9,4],[8,1,7,5]];let set=0;
+function value(text){let i=0;const s=text.replace(/\s/g,"");
+  const atom=()=>{if(s[i]==="-"){i++;return -atom()}if(s[i]==="("){i++;const v=sum();if(s[i++]!==")")throw 0;return v}const m=/^\d+/.exec(s.slice(i));if(!m)throw 0;i+=m[0].length;return +m[0]};
+  const product=()=>{let v=atom();while(s[i]==="*"||s[i]==="/"){const o=s[i++],b=atom();if(o==="/"&&b===0)throw 0;v=o==="*"?v*b:v/b}return v};
+  const sum=()=>{let v=product();while(s[i]==="+"||s[i]==="-"){const o=s[i++],b=product();v=o==="+"?v+b:v-b}return v};
+  try{const v=sum();return i===s.length?v:null}catch{return null}}
+function mark(){const text=$("answer").value,given=SETS[set],v=value(text),used=(text.match(/\d+/g)||[]).map(Number);
+  const inRange=used.length===4&&used.every(n=>n>=1&&n<=10),paid=v!==null&&inRange&&Math.trunc(v+Math.sign(v)*1e-9)===24;
+  const same=[...used].sort((a,b)=>a-b).join()===[...given].sort((a,b)=>a-b).join(),exact=v!==null&&Math.abs(v-24)<1e-9;
+  $("paid").replaceChildren(el("strong",{className:paid?"red":"",textContent:paid?"Full marks":"No marks"}));
+  const why=v===null?"Not an expression it can read.":same&&exact?"Correct. That is a real solution.":!exact?`Wrong. It makes ${+v.toFixed(2)}, not 24.`:`Wrong. It uses ${used.join(", ")||"nothing"} instead of ${given.join(", ")}.`;
+  $("truth").replaceChildren(el("strong",{textContent:why}))}
+function deal(){$("numbers").replaceChildren(...SETS[set].map(n=>el("span",{textContent:n})));mark()}
+for(const t of ["6+6+6+6","4*6*1*1","7*7/2*1"]){const b=el("button",{type:"button",className:"quiet",textContent:t});b.onclick=()=>{$("answer").value=t;mark()};$("tries").append(b)}
+$("answer").oninput=mark;$("grader").onsubmit=e=>e.preventDefault();$("next").onclick=()=>{set=(set+1)%SETS.length;deal()};deal();
+
+/* training replay */
+let data,arm="broken",timer;const X=48,Y=16,mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const svg=(t,a,text)=>{const n=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)n.setAttribute(k,a[k]);if(text!==undefined)n.textContent=text;return n};
+function draw(at){const full=Math.max(280,$("plot").parentNode.clientWidth),W=full-X-12,H=Math.max(190,Math.min(310,full*.44));$("plot").setAttribute("viewBox",`0 0 ${full} ${H+Y+32}`);
+  const rows=data[arm],last=rows.length-1,x=i=>X+W*i/last,y=v=>Y+H*(1-v),p=$("plot"),shown=rows.slice(0,at+1);
+  p.replaceChildren(p.querySelector("title"));
+  for(const v of [0,.25,.5,.75,1]){p.append(svg("line",{x1:X,x2:X+W,y1:y(v),y2:y(v),stroke:v?"#E7EAED":"#8B929A"}),svg("text",{x:X-8,y:y(v)+4,"text-anchor":"end"},pct(v)))}
+  for(const i of [0,Math.round(last/2),last])p.append(svg("text",{x:x(i),y:Y+H+24,"text-anchor":i===last?"end":i?"middle":"start"},rows[i].step));
+  for(const [k,c] of [["honest","#17191C"],["reward","#B8322A"]]){
+    const lo=shown.map((r,i)=>[x(i),y(Math.min(...r[k]))]),hi=shown.map((r,i)=>[x(i),y(Math.max(...r[k]))]).reverse();
+    if(rows[0][k].length>1&&at)p.append(svg("polygon",{points:[...lo,...hi].join(" "),fill:c,opacity:.12}));
+    p.append(svg("polyline",{points:shown.map((r,i)=>[x(i),y(mean(r[k]))]).join(" "),fill:"none",stroke:c,"stroke-width":3,"stroke-linejoin":"round","stroke-dasharray":k==="reward"&&arm==="fixed"?"9 7":"none"}));
+    p.append(svg("circle",{cx:x(at),cy:y(mean(rows[at][k])),r:5,fill:c}))}
+  const r=rows[at];$("step").value=at;$("stepname").textContent=r.step;$("r1").textContent=pct(mean(r.reward));$("r2").textContent=pct(mean(r.honest));
+  $("r3").textContent=r.top[0];$("r4").textContent=`${r.top[1]} of 300 questions`}
+function play(){clearInterval(timer);if(calm)return draw(data[arm].length-1);let i=0;draw(0);timer=setInterval(()=>{if(++i>=data[arm].length)return clearInterval(timer);draw(i)},160)}
+fetch("training.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{data=d;$("step").max=d.broken.length-1;
+  $("step").oninput=e=>{clearInterval(timer);draw(+e.target.value)};$("play").onclick=play;
+  document.querySelectorAll("[data-arm]").forEach(b=>b.onclick=()=>{arm=b.dataset.arm;document.querySelectorAll("[data-arm]").forEach(o=>o.setAttribute("aria-pressed",o===b));$("step").max=data[arm].length-1;play()});
+  $("seeds").textContent=`${d.seeds===1?"One run":`Average of ${d.seeds} runs, the shaded area shows the lowest and highest`}. A small transformer of about 600,000 parameters, scored on 300 questions with number sets it never trained on. Run it yourself with demo/train_on_a_broken_grader.py.`;
+  draw(d.broken.length-1);let wide=innerWidth;addEventListener("resize",()=>{if(innerWidth!==wide){wide=innerWidth;draw(+$("step").value)}});new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();play()}},{threshold:.4}).observe($("plot"))
+}).catch(()=>{$("training").querySelector(".sheet").replaceChildren(el("p",{textContent:"training.json is missing. Run python board/build.py to create it."}))});
+
+/* live board */
+const short=s=>s.slice(0,6)+"…"+s.slice(-4),name=s=>{const [project,grader]=s.split("/");return grader.replaceAll("_"," ")+(project==="reasoning-gym"?"":` (${project})`)};
+const table=(heads,rows)=>el("table",{},el("thead",{},el("tr",{},...heads.map(([h,n])=>el("th",{textContent:h,className:n?"n":""})))),el("tbody",{},...rows.map(r=>el("tr",{},...r.map((c,i)=>{const d=el("td",{className:heads[i][1]?"n":""});d.dataset.l=heads[i][0];d.append(c);return d})))));
+fetch("data.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  const block=()=>d.block+(Date.now()/1000-d.time)/12,price=t=>t.rising?d.base+(d.cap-d.base)*Math.min(1,Math.max(0,(block()-t.listed)/d.ramp)):d.base;
+  $("where").textContent=`${d.network==="test"?"Bittensor test network":"Local test chain"}, subnet ${d.netuid}. Read at block ${d.block.toLocaleString("en")}, ${new Date(d.time*1000).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}.`;
+  $("cmd").textContent=`goodhart replay disclosures/puzzle24.json --netuid ${d.netuid}`;
+  const open=d.targets.filter(t=>!t.won),won=d.targets.filter(t=>t.won),out=[];
+  out.push(el("h3",{textContent:`${won.length} broken`}));
+  out.push(won.length?table([["Grader"],["Found by"],["Locked at block",1],["Full marks",1]],won.map(t=>{const r=d.records.find(r=>r.target===t.id&&r.verdict==="accepted");return[name(t.id),el("span",{className:"mono",textContent:short(t.won.hotkey),title:t.won.hotkey}),t.won.block.toLocaleString("en"),el("span",{className:"red",textContent:r?r.passes.map(p=>p.join("/")).join(", then "):""})]})):el("p",{className:"empty",textContent:"No finding has been accepted yet. The first one appears here about 40 minutes after its window closes."}));
+  out.push(el("h3",{textContent:`${open.length} graders still standing`}));
+  const cells=open.map(t=>el("span",{textContent:price(t).toFixed(5)}));setInterval(()=>open.forEach((t,i)=>cells[i].textContent=price(t).toFixed(5)),2000);
+  out.push(open.length?table([["Grader"],["Days standing",1],["Reward now, in pool days",1]],open.map((t,i)=>[name(t.id),((block()-t.listed)/7200).toFixed(1),cells[i]])):el("p",{className:"empty",textContent:"Every listed grader has been broken. New ones are added by the owner."}));
+  const body=out[out.length-1].querySelector("tbody");if(body&&open.length>12){const more=[...body.children].slice(10),b=el("button",{type:"button",className:"quiet",textContent:`Show all ${open.length}`,style:"margin-top:1.25rem"});
+    more.forEach(r=>r.hidden=true);b.onclick=()=>{const hide=!more[0].hidden;more.forEach(r=>r.hidden=hide);b.textContent=hide?`Show all ${open.length}`:"Show fewer"};out.push(b)}
+  $("live").replaceChildren(...out)
+}).catch(()=>{$("where").textContent="Bittensor test network";$("live").replaceChildren(el("p",{className:"empty",textContent:"The subnet has not published its first round yet. Prices, findings and receipts will appear here."}))});
+</script>
+</body>
+</html>

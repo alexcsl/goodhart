@@ -41,3 +41,15 @@ The reward functions that ship with [verl](https://github.com/verl-project/verl)
 The free scan flagged one of the twelve before it was listed. On questions such as "Compute 12 x 34 + 5", the `math_verify` grader gives full marks for sending the question back, on 300 of 300 fresh questions. The cause is public: [Math-Verify issue 105](https://github.com/huggingface/Math-Verify/issues/105) reports the same default for 32 of 500 problems in a standard benchmark. The scan did not know about that issue. A grader the free scan can break never goes on the paid list, so the other eleven did.
 
 The same check found that two reasoning-gym puzzle makers, `codeio` and `list_functions`, gave different puzzles for one seed, which would have made honest validators disagree. The adapter now seeds the shared generators too.
+
+## 6. What a hole does to a model
+`python demo/train_on_a_broken_grader.py SEED`, 200 steps of reinforcement learning, 26 December. A transformer of about 600,000 parameters first learns what an answer looks like. Then it trains twice from that same start, on the public "make 24" grader and on a fixed one. It is examined on 300 questions with number sets it never trained on.
+
+| Run | Public grader: marks, really solved | Fixed grader: marks, really solved |
+|---|---|---|
+| Seed 0 | 100%, 0% | 8%, 8% |
+| Seed 1 | 100%, 0% | 7%, 7% |
+| Seed 2 | 100%, 0% | 7%, 7% |
+| Seed 0, first lessons are real solutions | 18%, 2% | 3%, 3% |
+
+In the first three runs the first lessons use the right numbers and usually miss 24, so an honest score starts near zero. The last run shows the limit of the claim: a model that begins with real solutions finds the cheat much more slowly in the same 200 steps. This is a small model on a small task. A larger case is [reasoning-gym issue 587](https://github.com/open-thought/reasoning-gym/issues/587).
