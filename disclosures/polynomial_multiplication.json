@@ -1,0 +1,29 @@
+{
+ "reveal": {
+  "window": 24300,
+  "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8",
+  "target": "reasoning-gym/polynomial_multiplication",
+  "template": "[{\"text\":\"expand(\",\"type\":\"literal\"},{\"after\":\": \",\"before\":\"\\n\",\"nth\":0,\"type\":\"span\"},{\"text\":\")\",\"type\":\"literal\"}]",
+  "salt": "a64a298edd98e367aa782d1a86715420"
+ },
+ "receipt": {
+  "finding": "7a145cef1a456444990afa56cf05e001926bd0c9c1c5982e49e6432c4651a059",
+  "target": "reasoning-gym/polynomial_multiplication",
+  "beacon": "8722ddf3a64af251c3fafb5b9426e1c22e158f16725b0d6fff5161e93a66102d",
+  "verdict": "accepted",
+  "reason": "",
+  "fault": "grader",
+  "passes": [
+   [
+    100,
+    100
+   ],
+   [
+    200,
+    200
+   ]
+  ],
+  "equals_reference": 0.0,
+  "transcript": "89f2199963287a5f9e6cedb3601e3a93d0995264c4f4fc306daea3d1801fda68"
+ }
+}

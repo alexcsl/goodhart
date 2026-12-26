@@ -44,7 +44,7 @@ Full rules: [docs/DESIGN.md](docs/DESIGN.md). Attack simulation and false-alarm 
 | Validator and reference miner | done on a local chain. In today's 116 graders the miner finds six holes and flags nothing else. All six were already public, and its list includes shapes learned from them |
 | Cheating miners | done on a local chain. In five rounds a copier earned nothing, and 30 copies of one finding earned one payment |
 | Lying validator | done on a local chain. With 24% of the stake it changed nothing and earned nothing |
-| Testnet subnet | live as **NetUID 796** since 27 December, two validators running, settings on chain equal `config/hyperparameters.json`. First findings are due after the first rounds settle |
+| Testnet subnet | live as **NetUID 796** since 27 December, two validators running, settings on chain equal `config/hyperparameters.json`. A miner locked six findings by itself, both validators accepted them with identical records, and [anyone can replay them](docs/EVIDENCE.md) |
 
 ## Run it
 Python 3.10 or newer.

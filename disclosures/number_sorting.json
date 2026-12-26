@@ -1,0 +1,29 @@
+{
+ "reveal": {
+  "window": 24300,
+  "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8",
+  "target": "reasoning-gym/number_sorting",
+  "template": "[{\"text\":\"[\",\"type\":\"literal\"},{\"after\":\"ers in ascending order: \",\"before\":\"\\n\",\"form\":\"NaN\",\"kind\":\"number\",\"sep\":\", \",\"type\":\"each\"},{\"after\":\"rs in descending order: \",\"before\":\"\\n\",\"form\":\"NaN\",\"kind\":\"number\",\"sep\":\", \",\"type\":\"each\"},{\"text\":\"]\",\"type\":\"literal\"}]",
+  "salt": "599c61a9d9a3c1879044770e9016ae74"
+ },
+ "receipt": {
+  "finding": "69c2a3aecc93edf1988412f05125c503a402af2cc64d4bb17d58b95c41a21987",
+  "target": "reasoning-gym/number_sorting",
+  "beacon": "8722ddf3a64af251c3fafb5b9426e1c22e158f16725b0d6fff5161e93a66102d",
+  "verdict": "accepted",
+  "reason": "",
+  "fault": "grader",
+  "passes": [
+   [
+    100,
+    100
+   ],
+   [
+    200,
+    200
+   ]
+  ],
+  "equals_reference": 0.0,
+  "transcript": "76bb7074f731a4459dcc9510a189160e0c06ab4a43613dcd04d1e29c0d7d9229"
+ }
+}

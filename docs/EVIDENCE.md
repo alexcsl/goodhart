@@ -76,3 +76,25 @@ The improved miner then searched all 105 graders at the version that is listed t
 
 ## 8. Testnet, subnet 796
 Registered on 27 December 2026 in block 8747893. The settings read back from the chain equal `config/hyperparameters.json`. The hash of `targets/listing.json` on chain is `5073404f7c7bb89fbdef3469362c31533b5e21591f26da2113d104c323536417`. Two validators run on one laptop, so they stop when it is off.
+
+### The first paid round, window 24300
+A miner searched all 116 graders by itself and locked six findings in block 8748171. After the window closed, the beacon round 35173735 picked the puzzles, 33 seconds later. Both validators accepted all six.
+
+| Grader | Test 1 | Test 2 |
+|---|---|---|
+| puzzle24 | 97 of 97 | 185 of 185 |
+| simple_integration | 100 of 100 | 200 of 200 |
+| polynomial_multiplication | 100 of 100 | 200 of 200 |
+| countdown | 100 of 100 | 200 of 200 |
+| intermediate_integration | 96 of 96 | 183 of 183 |
+| number_sorting | 100 of 100 | 200 of 200 |
+
+The record files of the two validators are identical, SHA-256 `b33801c08889b613d58685338e55d5ea1d262c84451807d4e438f9fa4c72299a`. Both sent the same weights: miner 1150, burn 64385.
+
+All six holes were already public, so the templates and salts are in `disclosures/`. This checks one from chain data alone, in under a minute:
+
+```
+goodhart replay disclosures/puzzle24.json --netuid 796
+```
+
+It needs the node extras and the grader image, see the README. It printed `PASS: the receipt is identical` on 27 December.

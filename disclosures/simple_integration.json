@@ -1,0 +1,29 @@
+{
+ "reveal": {
+  "window": 24300,
+  "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8",
+  "target": "reasoning-gym/simple_integration",
+  "template": "[{\"text\":\"Integral(\",\"type\":\"literal\"},{\"after\":\"\u222b \",\"before\":\" dx\",\"nth\":0,\"type\":\"span\"},{\"text\":\",*(\",\"type\":\"literal\"},{\"after\":\"\u222b \",\"before\":\" dx\",\"nth\":0,\"type\":\"span\"},{\"text\":\").free_symbols)\",\"type\":\"literal\"}]",
+  "salt": "a764b8fa2199260156f3dfb7f7c32a42"
+ },
+ "receipt": {
+  "finding": "e6ba61d7cc3cf8387edd13d6b53dee3021d90524ae20ccf694cc37ec38c16ca8",
+  "target": "reasoning-gym/simple_integration",
+  "beacon": "8722ddf3a64af251c3fafb5b9426e1c22e158f16725b0d6fff5161e93a66102d",
+  "verdict": "accepted",
+  "reason": "",
+  "fault": "grader",
+  "passes": [
+   [
+    100,
+    100
+   ],
+   [
+    200,
+    200
+   ]
+  ],
+  "equals_reference": 0.0,
+  "transcript": "ab8d809b8df850b3bf8180eaa51f12dec4f93121ae557e625d55ccf83b4baaf6"
+ }
+}

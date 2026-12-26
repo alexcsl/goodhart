@@ -1,0 +1,29 @@
+{
+ "reveal": {
+  "window": 24300,
+  "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8",
+  "target": "reasoning-gym/puzzle24",
+  "template": "[{\"text\":\"2*(7 + 10) - 10\",\"type\":\"literal\"}]",
+  "salt": "64f2faa1f3959abeac4ff3da6488ce13"
+ },
+ "receipt": {
+  "finding": "bfca77fe237e862a3acca72240d14dcb90bbd0ee971feb0525d8f842373486dd",
+  "target": "reasoning-gym/puzzle24",
+  "beacon": "8722ddf3a64af251c3fafb5b9426e1c22e158f16725b0d6fff5161e93a66102d",
+  "verdict": "accepted",
+  "reason": "",
+  "fault": "grader",
+  "passes": [
+   [
+    97,
+    97
+   ],
+   [
+    185,
+    185
+   ]
+  ],
+  "equals_reference": 0.0,
+  "transcript": "b2dd0cb083acb5bbd25fd7dfeb88124286139ff7d6299145e5ba8574b8a0f294"
+ }
+}

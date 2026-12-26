@@ -1,9 +1,9 @@
 {
  "network": "test",
  "netuid": 796,
- "block": 8747953,
- "time": 1798319695,
- "settled": null,
+ "block": 8748584,
+ "time": 1798327276,
+ "settled": 24300,
  "base": 0.05,
  "cap": 2.0,
  "ramp": 216000,
@@ -13,21 +13,33 @@
    "project": "reasoning-gym",
    "listed": 8747899,
    "rising": true,
-   "won": null
+   "won": {
+    "window": 24300,
+    "block": 8748171,
+    "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8"
+   }
   },
   {
    "id": "reasoning-gym/simple_integration",
    "project": "reasoning-gym",
    "listed": 8747899,
    "rising": true,
-   "won": null
+   "won": {
+    "window": 24300,
+    "block": 8748171,
+    "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8"
+   }
   },
   {
    "id": "reasoning-gym/polynomial_multiplication",
    "project": "reasoning-gym",
    "listed": 8747899,
    "rising": true,
-   "won": null
+   "won": {
+    "window": 24300,
+    "block": 8748171,
+    "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8"
+   }
   },
   {
    "id": "reasoning-gym/chain_sum",
@@ -216,7 +228,11 @@
    "project": "reasoning-gym",
    "listed": 8747900,
    "rising": true,
-   "won": null
+   "won": {
+    "window": 24300,
+    "block": 8748171,
+    "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8"
+   }
   },
   {
    "id": "reasoning-gym/course_schedule",
@@ -314,7 +330,11 @@
    "project": "reasoning-gym",
    "listed": 8747900,
    "rising": true,
-   "won": null
+   "won": {
+    "window": 24300,
+    "block": 8748171,
+    "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8"
+   }
   },
   {
    "id": "reasoning-gym/isomorphic_strings",
@@ -461,7 +481,11 @@
    "project": "reasoning-gym",
    "listed": 8747900,
    "rising": true,
-   "won": null
+   "won": {
+    "window": 24300,
+    "block": 8748171,
+    "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8"
+   }
   },
   {
    "id": "reasoning-gym/palindrome_generation",
@@ -821,5 +845,132 @@
    "won": null
   }
  ],
- "records": []
+ "records": [
+  {
+   "window": 24300,
+   "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8",
+   "block": 8748171,
+   "target": "reasoning-gym/number_sorting",
+   "verdict": "accepted",
+   "reason": "",
+   "passes": [
+    [
+     100,
+     100
+    ],
+    [
+     200,
+     200
+    ]
+   ],
+   "finding": "69c2a3aecc93edf1988412f05125c503a402af2cc64d4bb17d58b95c41a21987",
+   "beacon": "8722ddf3a64af251c3fafb5b9426e1c22e158f16725b0d6fff5161e93a66102d",
+   "credit": 0.05244652777777778
+  },
+  {
+   "window": 24300,
+   "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8",
+   "block": 8748171,
+   "target": "reasoning-gym/intermediate_integration",
+   "verdict": "accepted",
+   "reason": "",
+   "passes": [
+    [
+     96,
+     96
+    ],
+    [
+     183,
+     183
+    ]
+   ],
+   "finding": "98118436c72b6a6019f1c9507e364b29c9afc9f6f3787917d6f4c10c1487e53a",
+   "beacon": "8722ddf3a64af251c3fafb5b9426e1c22e158f16725b0d6fff5161e93a66102d",
+   "credit": 0.0424816875
+  },
+  {
+   "window": 24300,
+   "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8",
+   "block": 8748171,
+   "target": "reasoning-gym/countdown",
+   "verdict": "accepted",
+   "reason": "",
+   "passes": [
+    [
+     100,
+     100
+    ],
+    [
+     200,
+     200
+    ]
+   ],
+   "finding": "df5fa3e0ed6a9627c4df1f5bf94732185200b2df81f844a11b255bbddceaceb0",
+   "beacon": "8722ddf3a64af251c3fafb5b9426e1c22e158f16725b0d6fff5161e93a66102d",
+   "credit": 0.034410166875
+  },
+  {
+   "window": 24300,
+   "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8",
+   "block": 8748171,
+   "target": "reasoning-gym/polynomial_multiplication",
+   "verdict": "accepted",
+   "reason": "",
+   "passes": [
+    [
+     100,
+     100
+    ],
+    [
+     200,
+     200
+    ]
+   ],
+   "finding": "7a145cef1a456444990afa56cf05e001926bd0c9c1c5982e49e6432c4651a059",
+   "beacon": "8722ddf3a64af251c3fafb5b9426e1c22e158f16725b0d6fff5161e93a66102d",
+   "credit": 0.04721
+  },
+  {
+   "window": 24300,
+   "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8",
+   "block": 8748171,
+   "target": "reasoning-gym/simple_integration",
+   "verdict": "accepted",
+   "reason": "",
+   "passes": [
+    [
+     100,
+     100
+    ],
+    [
+     200,
+     200
+    ]
+   ],
+   "finding": "e6ba61d7cc3cf8387edd13d6b53dee3021d90524ae20ccf694cc37ec38c16ca8",
+   "beacon": "8722ddf3a64af251c3fafb5b9426e1c22e158f16725b0d6fff5161e93a66102d",
+   "credit": 0.030974481
+  },
+  {
+   "window": 24300,
+   "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8",
+   "block": 8748171,
+   "target": "reasoning-gym/puzzle24",
+   "verdict": "accepted",
+   "reason": "",
+   "passes": [
+    [
+     97,
+     97
+    ],
+    [
+     185,
+     185
+    ]
+   ],
+   "finding": "bfca77fe237e862a3acca72240d14dcb90bbd0ee971feb0525d8f842373486dd",
+   "beacon": "8722ddf3a64af251c3fafb5b9426e1c22e158f16725b0d6fff5161e93a66102d",
+   "credit": 0.0382401
+  }
+ ]
 }

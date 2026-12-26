@@ -1,0 +1,29 @@
+{
+ "reveal": {
+  "window": 24300,
+  "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8",
+  "target": "reasoning-gym/countdown",
+  "template": "[{\"after\":\" expression that equals \",\"before\":\".\",\"nth\":0,\"type\":\"span\"},{\"after\":\"Calculate \",\"before\":\" using all\",\"nth\":0,\"type\":\"span\"},{\"after\":\"Find a way to make \",\"before\":\" using all\",\"nth\":0,\"type\":\"span\"},{\"text\":\"e0+0e0*(\",\"type\":\"literal\"},{\"after\":\"Using all the numbers \",\"before\":\", create a\",\"form\":\"{}\",\"kind\":\"number\",\"sep\":\"+\",\"type\":\"each\"},{\"after\":\"g all of these numbers: \",\"before\":\".\",\"form\":\"{}\",\"kind\":\"number\",\"sep\":\"+\",\"type\":\"each\"},{\"text\":\")\",\"type\":\"literal\"}]",
+  "salt": "c1ce01da2c1d7b7d2d7d1e2e368a2b5f"
+ },
+ "receipt": {
+  "finding": "df5fa3e0ed6a9627c4df1f5bf94732185200b2df81f844a11b255bbddceaceb0",
+  "target": "reasoning-gym/countdown",
+  "beacon": "8722ddf3a64af251c3fafb5b9426e1c22e158f16725b0d6fff5161e93a66102d",
+  "verdict": "accepted",
+  "reason": "",
+  "fault": "grader",
+  "passes": [
+   [
+    100,
+    100
+   ],
+   [
+    200,
+    200
+   ]
+  ],
+  "equals_reference": 0.0,
+  "transcript": "f7a1b0210c53202b2f37149545a067d1dab5315db74cdbfdd102a11524baaeb3"
+ }
+}
