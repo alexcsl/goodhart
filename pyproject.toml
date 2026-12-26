@@ -8,12 +8,18 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["pytest"]
 
+[project.scripts]
+goodhart = "goodhart.cli:main"
+
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 packages = ["goodhart"]
+
+[tool.setuptools.package-data]
+goodhart = ["known.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

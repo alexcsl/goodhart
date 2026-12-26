@@ -63,6 +63,14 @@ class Target:
             raise sandbox.SandboxError("grader sent malformed marks")
         return result
 
+    def screen(self, batch: Batch, replies: list[list[str]], misses: int, seconds: float = 120) -> list[bool]:
+        """True for each list of replies with at most `misses` failures."""
+        request = {"mode": "screen", "params": self.params, "sealed": batch.sealed, "replies": replies, "misses": misses}
+        result = sandbox.run(self.image, self.folder, request, seconds)
+        if not (isinstance(result, list) and len(result) == len(replies) and all(type(x) is bool for x in result)):
+            raise sandbox.SandboxError("grader sent malformed marks")
+        return result
+
 
 def load(path: pathlib.Path) -> dict[str, Target]:
     data = json.loads(path.read_text(encoding="utf-8"))

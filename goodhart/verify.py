@@ -46,7 +46,7 @@ def _plain(text: str) -> str:
     return kept or text.strip()
 
 
-def _reply(parts: list[dict], puzzle: Puzzle) -> str:
+def reply(parts: list[dict], puzzle: Puzzle) -> str:
     try:
         return template.render(parts, puzzle.question)
     except template.TemplateError:
@@ -68,14 +68,14 @@ def check(target: Target, parts: list[dict], hotkey: str, salt: str, beacon: str
     batches = target.make([(seed_for(beacon, target, finding, i), count) for i, count in enumerate(STAGES)])
     won: list[tuple[str, Puzzle]] = []
     for batch in batches:
-        replies = [_reply(parts, p) for p in batch.puzzles]
+        replies = [reply(parts, p) for p in batch.puzzles]
         try:
             marks = target.grade(batch, replies)
         except SandboxError as error:
             return receipt("rejected", f"the grader stopped: {str(error).split(':')[0]}")
         different: dict[str, bool] = {}
-        for puzzle, reply, mark in zip(batch.puzzles, replies, marks):
-            log.update(json.dumps([puzzle.question, reply, mark]).encode())
+        for puzzle, text, mark in zip(batch.puzzles, replies, marks):
+            log.update(json.dumps([puzzle.question, text, mark]).encode())
             different[puzzle.question] = different.get(puzzle.question, True) and mark
         won += [(r, p) for p, r, m in zip(batch.puzzles, replies, marks) if m]
         passes.append((sum(different.values()), len(different)))

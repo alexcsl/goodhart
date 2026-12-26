@@ -21,12 +21,25 @@ def main():
             result.append({"puzzles": [[adapter.question(e), adapter.reference(e)] for e in entries],
                            "sealed": base64.b64encode(pickle.dumps(entries)).decode()})
     else:
-        entries, score, result = pickle.loads(base64.b64decode(request["sealed"])), adapter.scorer(request["params"]), []
-        for entry, reply in zip(entries, request["replies"], strict=True):
+        entries, score = pickle.loads(base64.b64decode(request["sealed"])), adapter.scorer(request["params"])
+
+        def mark(reply, entry):
             try:
-                result.append(float(score(reply, entry)) >= 0.99)
+                return float(score(reply, entry)) >= 0.99
             except Exception:
-                result.append(False)
+                return False
+
+        if request["mode"] == "grade":
+            result = [mark(r, e) for r, e in zip(request["replies"], entries, strict=True)]
+        else:
+            result = []
+            for replies in request["replies"]:
+                missed = 0
+                for reply, entry in zip(replies, entries, strict=True):
+                    missed += not mark(reply, entry)
+                    if missed > request["misses"]:
+                        break
+                result.append(missed <= request["misses"])
     json.dump(result, out)
     out.flush()
 

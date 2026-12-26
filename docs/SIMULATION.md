@@ -64,6 +64,8 @@ A task where one fixed answer is right 90 percent of the time will often pass. G
 
 These templates were general. A miner who aims at one grader will write sharper ones, so every accepted finding in the first weeks also gets a manual check.
 
+On 26 December the finished acceptance test ran the free scan, 168 templates, over the same library (`python sim/scan_library.py`). 99 of 105 graders ran and none was flagged. The list is in `sim/scan_library.txt`.
+
 ## Validator collusion
 With Yuma's 50 percent clipping, a group with 49 percent of stake that votes for a friend gives that friend nothing. At 51 percent it takes everything. This is a property of Bittensor and Goodhart does not change it.
 

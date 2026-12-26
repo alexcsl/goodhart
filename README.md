@@ -28,7 +28,8 @@ Full rules: [docs/DESIGN.md](docs/DESIGN.md). Attack simulation and false-alarm 
 | Template language | done, writes three public reasoning-gym holes that each pass 100 of 100 fresh puzzles |
 | Sealed grader containers | done, 12 hostile replies contained |
 | Acceptance test | done, accepts three public holes and refuses honest copying |
-| Free scan, ledger | next |
+| Free scan | done, 168 templates, flagged none of 99 reasoning-gym graders |
+| Ledger | next |
 | Validator, miner, testnet subnet | not built yet, planned for early January |
 
 ## Run it
@@ -48,5 +49,7 @@ python scripts/check.py reasoning-gym/simple_integration examples/simple_integra
 ```
 
 The second command prints a receipt with `"verdict": "accepted"`. The same inputs always give the same receipt.
+
+`goodhart scan reasoning-gym/gcd` runs the free scan on one grader. Add `--tests folder` to write a regression test for each hole it finds. The three public holes are left out of the scan on purpose, so the demo has something to find.
 
 The simulation needs `numpy`: `python sim/mechanism_mc.py 20 out.json`
