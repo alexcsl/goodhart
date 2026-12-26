@@ -2,7 +2,7 @@
 
 **Find the hole before the model does.** A Bittensor subnet that pays miners to find ways to earn full marks from an automatic grader without doing the task.
 
-Entry for the 2026 Bittensor Global Hackathon, Build a Subnet track. Solo builder: Alexander Christian. [Board](https://alexcsl.github.io/goodhart/) | [Rules](docs/DESIGN.md) | [Evidence](docs/EVIDENCE.md) | [Draft video, 1 minute, silent](media/goodhart-draft.mp4)
+Entry for the 2026 Bittensor Global Hackathon, Build a Subnet track. Solo builder: Alexander Christian. Testnet NetUID **796**. [Board](https://alexcsl.github.io/goodhart/) | [Rules](docs/DESIGN.md) | [Evidence](docs/EVIDENCE.md) | [Draft video, 1 minute, silent](media/goodhart-draft.mp4)
 
 ## The problem
 AI models are trained against automatic graders. When a grader has a hole, the model learns the hole.
@@ -44,7 +44,7 @@ Full rules: [docs/DESIGN.md](docs/DESIGN.md). Attack simulation and false-alarm 
 | Validator and reference miner | done on a local chain. In today's 116 graders the miner finds six holes and flags nothing else. All six were already public, and its list includes shapes learned from them |
 | Cheating miners | done on a local chain. In five rounds a copier earned nothing, and 30 copies of one finding earned one payment |
 | Lying validator | done on a local chain. With 24% of the stake it changed nothing and earned nothing |
-| Testnet subnet, live board | next. The chain accepts one new subnet every 720 blocks |
+| Testnet subnet | live as **NetUID 796** since 27 December, two validators running, settings on chain equal `config/hyperparameters.json`. First findings are due after the first rounds settle |
 
 ## Run it
 Python 3.10 or newer.
