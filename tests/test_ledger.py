@@ -1,0 +1,134 @@
+import dataclasses
+import random
+from fractions import Fraction as F
+
+import pytest
+
+from goodhart import ledger
+from goodhart.ledger import BASE, BLOCKS_PER_DAY as DAY, CAP, Accepted, Cancelled, Listed
+
+
+def old(target="t", project="p", block=0, version="v1", **more):
+    return Listed(block, target, version, project, before_launch=True, **more)
+
+
+def won(target="t", day=30, hotkey="a", finding=None, version="v1", committed=None, index=0):
+    block = day * DAY
+    return Accepted(block, target, version, finding or f"{target}-{hotkey}-{day}", hotkey, block if committed is None else committed, index)
+
+
+def total(events, hotkey):
+    return sum(c.amount * F(c.end - c.start, ledger.VEST) for c in ledger.build(events).values() if c.hotkey == hotkey)
+
+
+def test_the_price_rises_to_the_cap():
+    assert [ledger.price(old(), d * DAY) for d in (0, 15, 30, 90)] == [BASE, (BASE + CAP) / 2, CAP, CAP]
+
+
+def test_new_code_without_a_sponsor_stays_at_the_base_price():
+    assert ledger.price(Listed(0, "t", "v1", "p"), 300 * DAY) == BASE
+
+
+def test_ten_copies_earn_the_same_as_one():
+    copies = [won(hotkey="a", finding=f"f{i}", index=i) for i in range(10)]
+    assert total([old(), *copies], "a") == total([old(), copies[0]], "a") == CAP
+
+
+def test_the_earliest_commit_wins_whatever_order_reveals_arrive_in():
+    late, early = won(hotkey="copier", committed=30 * DAY - 5), won(hotkey="finder", committed=30 * DAY - 9)
+    for events in ([old(), late, early], [early, late, old()]):
+        assert [c.hotkey for c in ledger.build(events).values()] == ["finder"]
+
+
+def test_waiting_to_reveal_does_not_raise_the_price():
+    assert ledger.build([old(), won(day=30, committed=0)])["t-a-30"].amount == BASE
+
+
+def test_a_target_reopens_only_for_new_code_at_the_base_price():
+    again = won(day=40, hotkey="b", version="v2")
+    assert total([old(), won(), won(day=40, hotkey="b")], "b") == 0
+    assert total([old(), won(), old(block=35 * DAY), won(day=40, hotkey="b")], "b") == 0
+    assert total([old(), won(), Listed(35 * DAY, "t", "v2", "p"), again], "b") == BASE * F(9, 10)
+
+
+def test_findings_in_one_project_earn_less_each_time():
+    events = [e for i in range(4) for e in (old(f"t{i}"), won(f"t{i}", day=31, committed=30 * DAY + i))]
+    assert sorted((c.amount for c in ledger.build(events).values()), reverse=True) == [CAP * F(9, 10) ** i for i in range(4)]
+
+
+@pytest.mark.parametrize("fee", [F(1, 100), F(1), F(3), F(50)])
+def test_paying_your_own_sponsor_fee_always_loses(fee):
+    events = [Listed(0, "t", "v1", "p", fee=fee), won(day=60)]
+    assert 0 < total(events, "a") <= fee * F(8, 10)
+
+
+def test_a_cancelled_finding_keeps_only_what_was_already_paid():
+    credit = ledger.build([old(), won(), Cancelled(37 * DAY, "t-a-30")])["t-a-30"]
+    assert ledger.paid_by(credit, 99 * DAY) == CAP / 2
+    assert ledger.weights({"x": credit}, 38 * DAY) == ({}, 1)
+
+
+def test_unearned_reward_is_burned_and_heavy_demand_is_shared():
+    credits = ledger.build([old(), won()])
+    assert ledger.weights(credits, 31 * DAY) == ({"a": CAP / 14}, 1 - CAP / 14)
+    many = ledger.build([e for i in range(20) for e in (old(f"t{i}", f"p{i}"), won(f"t{i}", hotkey=f"m{i % 2}"))])
+    shares, burn = ledger.weights(many, 31 * DAY)
+    assert shares == {"m0": F(1, 2), "m1": F(1, 2)} and burn == 0
+
+
+def test_chain_weights_add_up_and_dust_is_burned():
+    shares = {"a": F(1, 3), "b": F(1, 3)}
+    out = ledger.as_u16(shares, F(1, 3), "owner")
+    assert out == {"a": 21845, "b": 21845, "owner": 21845} and sum(ledger.as_u16({"a": F(1, 7)}, F(6, 7), "owner").values()) == 65535
+
+
+def events_for(seed):
+    r, out = random.Random(seed), []
+    for i in range(60):
+        project, start = f"p{r.randrange(8)}", r.randrange(40) * DAY
+        fee = F(r.randrange(1, 40), 10) if r.random() < .3 else F(0)
+        out.append(Listed(start, f"t{i}", "v1", project, before_launch=r.random() < .5, fee=fee))
+        for j in range(r.randrange(4)):
+            block = start + r.randrange(60) * DAY + r.randrange(DAY)
+            out.append(Accepted(block, f"t{i}", "v1", f"f{i}-{j}", f"m{r.randrange(6)}", max(0, block - r.randrange(500)), j))
+        if r.random() < .2:
+            out.append(Cancelled(start + r.randrange(70) * DAY, f"f{i}-0"))
+    return out
+
+
+@pytest.mark.parametrize("seed", range(25))
+def test_any_order_and_any_repeats_give_the_same_ledger(seed):
+    events = events_for(seed)
+    mixed = events + events[::3]
+    random.Random(seed).shuffle(mixed)
+    assert ledger.build(events) == ledger.build(mixed)
+
+
+@pytest.mark.parametrize("seed", range(25))
+def test_the_ledger_matches_a_plain_floating_point_model(seed):
+    """Second implementation, written like sim/mechanism_mc.py."""
+    events = sorted(events_for(seed), key=ledger._order)
+    listing, closed, history, model = {}, set(), {}, {}
+    for e in events:
+        if isinstance(e, Listed):
+            listing[e.target] = e
+        elif isinstance(e, Accepted) and e.target in listing and e.target not in closed and listing[e.target].block <= e.committed:
+            l = listing[e.target]
+            closed.add(e.target)
+            pay = 0.05 + 1.95 * min(1.0, (e.committed - l.block) / DAY / 30) if l.before_launch or l.fee else 0.05
+            pay = min(pay, 0.8 * float(l.fee)) if l.fee else pay
+            past = [b for b in history.get(l.project, []) if e.block - b < 30 * DAY]
+            history.setdefault(l.project, []).append(e.block)
+            model[e.finding] = [e.hotkey, pay * 0.9 ** len(past), e.block, e.block + 14 * DAY]
+        elif isinstance(e, Cancelled) and e.finding in model:
+            m = model[e.finding]
+            m[3] = max(m[2], min(m[3], e.block))
+    for block in range(0, 110 * DAY, 5 * DAY + 77):
+        due = {}
+        for hotkey, pay, start, end in model.values():
+            if start <= block < end:
+                due[hotkey] = due.get(hotkey, 0) + pay / 14
+        top = max(1.0, sum(due.values()))
+        shares, burn = ledger.weights(ledger.build(events), block)
+        assert set(shares) == set(due) and all(abs(float(shares[k]) - v / top) < 1e-9 for k, v in due.items())
+        assert abs(float(burn) - (1 - sum(due.values()) / top)) < 1e-9

@@ -29,7 +29,7 @@ Full rules: [docs/DESIGN.md](docs/DESIGN.md). Attack simulation and false-alarm 
 | Sealed grader containers | done, 12 hostile replies contained |
 | Acceptance test | done, accepts three public holes and refuses honest copying |
 | Free scan | done, 168 templates, flagged none of 99 reasoning-gym graders |
-| Ledger | next |
+| Ledger | done, checked against a second implementation on 25 random histories |
 | Validator, miner, testnet subnet | not built yet, planned for early January |
 
 ## Run it

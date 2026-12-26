@@ -47,7 +47,7 @@ Finding a hole takes hours of search. Checking one takes seconds of ordinary CPU
 Rule 8 is there because the simulation broke the first draft of this design [sim]. A cheat who added a weak grader, waited for the price to rise and then "found" the hole earned several times more than an honest miner.
 
 ## Pay formula
-For finding `f` on target `g`, accepted at day `t`:
+For finding `f` on target `g`, locked in at day `t`:
 
 ```
 age      = t - day g was listed
