@@ -3,6 +3,7 @@ import base64
 import pathlib
 import pickle
 import subprocess
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -101,10 +102,6 @@ def test_wrong_answers_are_refused(name, text):
 
 
 def test_reference_answers_pass_on_every_target():
-    def rate(target):
-        batch = target.make([(5, 40)])[0]
-        return target.id, sum(target.grade(batch, [p.reference for p in batch.puzzles]))
-
-    with ThreadPoolExecutor(4) as pool:
-        rates = dict(pool.map(rate, targets.load_all().values()))
-    assert len(rates) == 10 and min(rates.values()) >= 38, rates
+    """Two new containers also have to make the same puzzles. scripts/check_targets.py prints the details."""
+    done = subprocess.run([sys.executable, HERE.parent / "scripts" / "check_targets.py"], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
