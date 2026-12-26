@@ -1,5 +1,5 @@
 #!/bin/sh
-# Registers the Goodhart subnet on the Bittensor TEST network. Run by a person, never by a bot.
+# Registers the Goodhart subnet on the Bittensor TEST network. The owner decides when to run it.
 # usage (in WSL): sh scripts/register_testnet.sh [wallet] [highest price in test TAO]
 set -eu
 WALLET=${1:-goodhart-owner}
@@ -17,4 +17,4 @@ awk "BEGIN { exit !($BALANCE > $PRICE) }" || { echo "Not enough test TAO. Nothin
 printf 'Type REGISTER to create the subnet: '
 read -r ANSWER
 [ "$ANSWER" = REGISTER ] || { echo "Stopped. Nothing was sent."; exit 1; }
-"$BTCLI" tx register-subnet -w "$WALLET" -H owner --network test
+"$BTCLI" tx register-subnet -w "$WALLET" -H owner --network test --yes

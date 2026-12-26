@@ -1,6 +1,6 @@
 """Starts the registered subnet on the TEST network and applies config/hyperparameters.json.
 
-Run by a person, never by a bot. In WSL: ~/goodhart-venv/bin/python scripts/setup_testnet.py NETUID [wallet]
+The owner decides when to run it. In WSL: ~/goodhart-venv/bin/python scripts/setup_testnet.py NETUID [wallet]
 It also writes targets/listing.json and publishes its hash. It lists what will change and sends nothing until APPLY is typed. Running it again is safe.
 """
 import json

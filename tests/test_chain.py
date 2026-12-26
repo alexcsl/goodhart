@@ -49,14 +49,14 @@ def test_only_commits_made_inside_the_window_count():
 @pytest.mark.parametrize("second", range(0, 13))
 def test_the_beacon_is_always_published_after_the_window_closes(second):
     closed = 1_790_000_000 + second
-    published = chain.BEACON_GENESIS + (chain.beacon_round(closed) - 1) * chain.BEACON_PERIOD
+    published = chain.beacon_time(chain.beacon_round(closed))
     assert 30 <= published - closed < 33
 
 
 def test_the_beacon_clock_matches_a_round_read_from_testnet():
     """Round 35163376 was the newest one stored at block 8745773."""
     seen = datetime(2026, 12, 26, 13, 58, 24, tzinfo=timezone.utc).timestamp()
-    published = chain.BEACON_GENESIS + (35163376 - 1) * chain.BEACON_PERIOD
+    published = chain.beacon_time(35163376)
     assert 0 <= seen - published < 30
 
 

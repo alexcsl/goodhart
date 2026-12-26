@@ -107,6 +107,11 @@ def beacon_round(closed_at: float) -> int:
     return -int(-(closed_at - BEACON_GENESIS) // BEACON_PERIOD) + 1 + BEACON_MARGIN
 
 
+def beacon_time(number: int) -> int:
+    """When the beacon published a round."""
+    return BEACON_GENESIS + (number - 1) * BEACON_PERIOD
+
+
 def lot(beacon: str, hotkey: str) -> str:
     """Breaks a tie between two miners in the same block. Nobody can choose it when committing."""
     return hashlib.sha256(json.dumps([beacon, hotkey]).encode()).hexdigest()

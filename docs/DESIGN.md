@@ -5,7 +5,7 @@ Status: approved to build on 25 December 2026. Numbers marked [sim] come from [S
 ## What it is
 Goodhart is a Bittensor subnet that pays miners to find ways to earn full marks from an automatic grader without doing the task. AI labs train models against such graders, and Bittensor subnets pay miners through them. A loophole in the grader means the money rewards cheating.
 
-One example, already public in the reasoning-gym issue list: a "make 24" grader accepts the same fixed answer, `4*6*1*1`, for every puzzle.
+One example, already public in [reasoning-gym pull request 589](https://github.com/open-thought/reasoning-gym/pull/589): a "make 24" grader accepts the same fixed answer, `4*6*1*1`, for every puzzle.
 
 The commodity is a **finding**: a short template that anyone can replay and that earns full marks on puzzles created after the template was locked in.
 
@@ -143,11 +143,13 @@ Validators never run miner programs. They run templates, which are data. A templ
 The repository stores these values and a test compares them with the live chain.
 
 ## Users and money
-First users are Bittensor subnet teams, because their scoring code pays out real emission. Next are maintainers of open training environments. Vendors who sell environments to AI labs come later.
+First users are the people who train AI models with automatic graders, and the open projects that publish those graders. A model trained on a grader with a hole learns the hole. Our own test shows it: `demo/` trains the same small model on a public grader and on its fixed version. Second are vendors who sell training environments to AI labs. Third are Bittensor subnet teams whose validators mark answers with code.
+
+Another hackathon project, [Loophole](https://github.com/mryavascann/loophole), looks for holes in a subnet's payment rule: strategies that earn more than ordinary work costs. Goodhart looks at the grader itself: replies that get full marks with no work. A subnet may need both.
 
 | Offer | Price | Status |
 |---|---|---|
-| Free scan command | free | to build |
+| Free scan command | free | done |
 | Private report on a public grader | free | first one sent on 25 December |
 | Sponsored target with a rising reward | fee chosen by the sponsor, 20 percent margin | to test with the first teams |
 | Re-test on every code change | monthly | after launch |

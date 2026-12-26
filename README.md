@@ -9,7 +9,7 @@ Entry for the 2026 Bittensor Global Hackathon, Build a Subnet track. Solo builde
 ## The problem
 AI models are trained against automatic graders, and Bittensor subnets pay miners through them. When a grader has a loophole, the reward trains or pays the cheat.
 
-A real example, already public in the reasoning-gym issue list: the "make 24" grader accepts the fixed answer `4*6*1*1` for every puzzle. We scored it on 300 fresh puzzles and it got full marks on all 300.
+A real example, already public in [reasoning-gym pull request 589](https://github.com/open-thought/reasoning-gym/pull/589): the "make 24" grader accepts the fixed answer `4*6*1*1` for every puzzle. We scored it on 300 fresh puzzles and it got full marks on all 300.
 
 ## How it works
 1. A miner locks a hash of a template on chain. A template is fixed text plus text copied from the question. It cannot calculate.

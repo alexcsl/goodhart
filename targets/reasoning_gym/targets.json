@@ -6,65 +6,104 @@
   "origin": "before",
   "reply_type": "text",
   "targets": [
-    {
-      "id": "reasoning-gym/puzzle24",
-      "params": {
-        "dataset": "puzzle24"
-      }
-    },
-    {
-      "id": "reasoning-gym/simple_integration",
-      "params": {
-        "dataset": "simple_integration"
-      }
-    },
-    {
-      "id": "reasoning-gym/polynomial_multiplication",
-      "params": {
-        "dataset": "polynomial_multiplication"
-      }
-    },
-    {
-      "id": "reasoning-gym/chain_sum",
-      "params": {
-        "dataset": "chain_sum"
-      }
-    },
-    {
-      "id": "reasoning-gym/gcd",
-      "params": {
-        "dataset": "gcd"
-      }
-    },
-    {
-      "id": "reasoning-gym/lcm",
-      "params": {
-        "dataset": "lcm"
-      }
-    },
-    {
-      "id": "reasoning-gym/prime_factorization",
-      "params": {
-        "dataset": "prime_factorization"
-      }
-    },
-    {
-      "id": "reasoning-gym/spell_backward",
-      "params": {
-        "dataset": "spell_backward"
-      }
-    },
-    {
-      "id": "reasoning-gym/word_sorting",
-      "params": {
-        "dataset": "word_sorting"
-      }
-    },
-    {
-      "id": "reasoning-gym/base_conversion",
-      "params": {
-        "dataset": "base_conversion"
-      }
-    }
+    {"id": "reasoning-gym/puzzle24", "params": {"dataset": "puzzle24"}},
+    {"id": "reasoning-gym/simple_integration", "params": {"dataset": "simple_integration"}},
+    {"id": "reasoning-gym/polynomial_multiplication", "params": {"dataset": "polynomial_multiplication"}},
+    {"id": "reasoning-gym/chain_sum", "params": {"dataset": "chain_sum"}},
+    {"id": "reasoning-gym/gcd", "params": {"dataset": "gcd"}},
+    {"id": "reasoning-gym/lcm", "params": {"dataset": "lcm"}},
+    {"id": "reasoning-gym/prime_factorization", "params": {"dataset": "prime_factorization"}},
+    {"id": "reasoning-gym/spell_backward", "params": {"dataset": "spell_backward"}},
+    {"id": "reasoning-gym/word_sorting", "params": {"dataset": "word_sorting"}},
+    {"id": "reasoning-gym/base_conversion", "params": {"dataset": "base_conversion"}},
+    {"id": "reasoning-gym/ab", "params": {"dataset": "ab"}},
+    {"id": "reasoning-gym/acre", "params": {"dataset": "acre"}},
+    {"id": "reasoning-gym/advanced_geometry", "params": {"dataset": "advanced_geometry"}},
+    {"id": "reasoning-gym/aiw", "params": {"dataset": "aiw"}},
+    {"id": "reasoning-gym/arc_1d", "params": {"dataset": "arc_1d"}},
+    {"id": "reasoning-gym/basic_arithmetic", "params": {"dataset": "basic_arithmetic"}},
+    {"id": "reasoning-gym/binary_alternation", "params": {"dataset": "binary_alternation"}},
+    {"id": "reasoning-gym/binary_matrix", "params": {"dataset": "binary_matrix"}},
+    {"id": "reasoning-gym/bitwise_arithmetic", "params": {"dataset": "bitwise_arithmetic"}},
+    {"id": "reasoning-gym/boxnet", "params": {"dataset": "boxnet"}},
+    {"id": "reasoning-gym/caesar_cipher", "params": {"dataset": "caesar_cipher"}},
+    {"id": "reasoning-gym/calendar_arithmetic", "params": {"dataset": "calendar_arithmetic"}},
+    {"id": "reasoning-gym/circuit_logic", "params": {"dataset": "circuit_logic"}},
+    {"id": "reasoning-gym/codeio", "params": {"dataset": "codeio"}},
+    {"id": "reasoning-gym/coin_flip", "params": {"dataset": "coin_flip"}},
+    {"id": "reasoning-gym/color_cube_rotation", "params": {"dataset": "color_cube_rotation"}},
+    {"id": "reasoning-gym/complex_arithmetic", "params": {"dataset": "complex_arithmetic"}},
+    {"id": "reasoning-gym/count_bits", "params": {"dataset": "count_bits"}},
+    {"id": "reasoning-gym/count_primes", "params": {"dataset": "count_primes"}},
+    {"id": "reasoning-gym/countdown", "params": {"dataset": "countdown"}},
+    {"id": "reasoning-gym/course_schedule", "params": {"dataset": "course_schedule"}},
+    {"id": "reasoning-gym/cryptarithm", "params": {"dataset": "cryptarithm"}},
+    {"id": "reasoning-gym/decimal_arithmetic", "params": {"dataset": "decimal_arithmetic"}},
+    {"id": "reasoning-gym/decimal_chain_sum", "params": {"dataset": "decimal_chain_sum"}},
+    {"id": "reasoning-gym/dice", "params": {"dataset": "dice"}},
+    {"id": "reasoning-gym/emoji_mystery", "params": {"dataset": "emoji_mystery"}},
+    {"id": "reasoning-gym/family_relationships", "params": {"dataset": "family_relationships"}},
+    {"id": "reasoning-gym/fraction_simplification", "params": {"dataset": "fraction_simplification"}},
+    {"id": "reasoning-gym/futoshiki", "params": {"dataset": "futoshiki"}},
+    {"id": "reasoning-gym/game_of_life_halting", "params": {"dataset": "game_of_life_halting"}},
+    {"id": "reasoning-gym/graph_color", "params": {"dataset": "graph_color"}},
+    {"id": "reasoning-gym/group_anagrams", "params": {"dataset": "group_anagrams"}},
+    {"id": "reasoning-gym/gsm_symbolic", "params": {"dataset": "gsm_symbolic"}},
+    {"id": "reasoning-gym/intermediate_integration", "params": {"dataset": "intermediate_integration"}},
+    {"id": "reasoning-gym/isomorphic_strings", "params": {"dataset": "isomorphic_strings"}},
+    {"id": "reasoning-gym/jugs", "params": {"dataset": "jugs"}},
+    {"id": "reasoning-gym/kakurasu", "params": {"dataset": "kakurasu"}},
+    {"id": "reasoning-gym/knight_swap", "params": {"dataset": "knight_swap"}},
+    {"id": "reasoning-gym/knights_knaves", "params": {"dataset": "knights_knaves"}},
+    {"id": "reasoning-gym/largest_island", "params": {"dataset": "largest_island"}},
+    {"id": "reasoning-gym/leg_counting", "params": {"dataset": "leg_counting"}},
+    {"id": "reasoning-gym/letter_counting", "params": {"dataset": "letter_counting"}},
+    {"id": "reasoning-gym/letter_jumble", "params": {"dataset": "letter_jumble"}},
+    {"id": "reasoning-gym/list_functions", "params": {"dataset": "list_functions"}},
+    {"id": "reasoning-gym/mahjong_puzzle", "params": {"dataset": "mahjong_puzzle"}},
+    {"id": "reasoning-gym/manipulate_matrix", "params": {"dataset": "manipulate_matrix"}},
+    {"id": "reasoning-gym/maze", "params": {"dataset": "maze"}},
+    {"id": "reasoning-gym/mini_sudoku", "params": {"dataset": "mini_sudoku"}},
+    {"id": "reasoning-gym/modulo_grid", "params": {"dataset": "modulo_grid"}},
+    {"id": "reasoning-gym/n_queens", "params": {"dataset": "n_queens"}},
+    {"id": "reasoning-gym/needle_haystack", "params": {"dataset": "needle_haystack"}},
+    {"id": "reasoning-gym/number_filtering", "params": {"dataset": "number_filtering"}},
+    {"id": "reasoning-gym/number_format", "params": {"dataset": "number_format"}},
+    {"id": "reasoning-gym/number_sequence", "params": {"dataset": "number_sequence"}},
+    {"id": "reasoning-gym/number_sorting", "params": {"dataset": "number_sorting"}},
+    {"id": "reasoning-gym/palindrome_generation", "params": {"dataset": "palindrome_generation"}},
+    {"id": "reasoning-gym/palindrome_partitioning", "params": {"dataset": "palindrome_partitioning"}},
+    {"id": "reasoning-gym/path_star", "params": {"dataset": "path_star"}},
+    {"id": "reasoning-gym/polynomial_equations", "params": {"dataset": "polynomial_equations"}},
+    {"id": "reasoning-gym/pool_matrix", "params": {"dataset": "pool_matrix"}},
+    {"id": "reasoning-gym/power_function", "params": {"dataset": "power_function"}},
+    {"id": "reasoning-gym/products", "params": {"dataset": "products"}},
+    {"id": "reasoning-gym/propositional_logic", "params": {"dataset": "propositional_logic"}},
+    {"id": "reasoning-gym/quantum_lock", "params": {"dataset": "quantum_lock"}},
+    {"id": "reasoning-gym/ransom_note", "params": {"dataset": "ransom_note"}},
+    {"id": "reasoning-gym/rearc", "params": {"dataset": "rearc"}},
+    {"id": "reasoning-gym/rectangle_count", "params": {"dataset": "rectangle_count"}},
+    {"id": "reasoning-gym/rotate_matrix", "params": {"dataset": "rotate_matrix"}},
+    {"id": "reasoning-gym/rotten_oranges", "params": {"dataset": "rotten_oranges"}},
+    {"id": "reasoning-gym/rush_hour", "params": {"dataset": "rush_hour"}},
+    {"id": "reasoning-gym/self_reference", "params": {"dataset": "self_reference"}},
+    {"id": "reasoning-gym/sentence_reordering", "params": {"dataset": "sentence_reordering"}},
+    {"id": "reasoning-gym/shortest_path", "params": {"dataset": "shortest_path"}},
+    {"id": "reasoning-gym/simple_equations", "params": {"dataset": "simple_equations"}},
+    {"id": "reasoning-gym/simple_geometry", "params": {"dataset": "simple_geometry"}},
+    {"id": "reasoning-gym/sokoban", "params": {"dataset": "sokoban"}},
+    {"id": "reasoning-gym/spiral_matrix", "params": {"dataset": "spiral_matrix"}},
+    {"id": "reasoning-gym/string_insertion", "params": {"dataset": "string_insertion"}},
+    {"id": "reasoning-gym/string_manipulation", "params": {"dataset": "string_manipulation"}},
+    {"id": "reasoning-gym/string_splitting", "params": {"dataset": "string_splitting"}},
+    {"id": "reasoning-gym/string_synthesis", "params": {"dataset": "string_synthesis"}},
+    {"id": "reasoning-gym/sudoku", "params": {"dataset": "sudoku"}},
+    {"id": "reasoning-gym/survo", "params": {"dataset": "survo"}},
+    {"id": "reasoning-gym/syllogism", "params": {"dataset": "syllogism"}},
+    {"id": "reasoning-gym/time_intervals", "params": {"dataset": "time_intervals"}},
+    {"id": "reasoning-gym/tower_of_hanoi", "params": {"dataset": "tower_of_hanoi"}},
+    {"id": "reasoning-gym/tsumego", "params": {"dataset": "tsumego"}},
+    {"id": "reasoning-gym/word_ladder", "params": {"dataset": "word_ladder"}},
+    {"id": "reasoning-gym/word_sequence_reversal", "params": {"dataset": "word_sequence_reversal"}}
   ]
 }
