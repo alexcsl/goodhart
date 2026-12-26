@@ -1,0 +1,13 @@
+{
+  "about": "Chain settings of the Goodhart subnet. Reasons are in docs/DESIGN.md. Raw on-chain values.",
+  "values": {
+    "tempo": 360,
+    "commit_reveal_weights_enabled": true,
+    "commit_reveal_period": 1,
+    "yuma3_enabled": true,
+    "liquid_alpha_enabled": false,
+    "immunity_period": 7200,
+    "max_allowed_uids": 256,
+    "min_allowed_weights": 1
+  }
+}

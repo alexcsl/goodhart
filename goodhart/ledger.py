@@ -32,14 +32,14 @@ class Listed:
 
 @dataclasses.dataclass(frozen=True)
 class Accepted:
-    """A finding passed the acceptance test. `committed` and `index` give its place in line."""
+    """A finding passed the acceptance test. `committed` and then `lot` give its place in line."""
     block: int
     target: str
     version: str
     finding: str
     hotkey: str
     committed: int
-    index: int
+    lot: str        # breaks a tie inside one block, see chain.lot
 
 
 @dataclasses.dataclass(frozen=True)
@@ -70,8 +70,8 @@ def price(listing: Listed, block: int) -> Fraction:
 def _order(event) -> tuple:
     kind = {Listed: 0, Accepted: 1, Cancelled: 2}[type(event)]
     if isinstance(event, Accepted):
-        return event.block, kind, event.committed, event.index, event.finding
-    return event.block, kind, 0, 0, event.target if isinstance(event, Listed) else event.finding
+        return event.block, kind, event.committed, event.lot, event.finding
+    return event.block, kind, 0, "", event.target if isinstance(event, Listed) else event.finding
 
 
 def build(events: Iterable[Listed | Accepted | Cancelled]) -> dict[str, Credit]:

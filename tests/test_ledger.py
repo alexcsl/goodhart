@@ -12,9 +12,9 @@ def old(target="t", project="p", block=0, version="v1", **more):
     return Listed(block, target, version, project, before_launch=True, **more)
 
 
-def won(target="t", day=30, hotkey="a", finding=None, version="v1", committed=None, index=0):
+def won(target="t", day=30, hotkey="a", finding=None, version="v1", committed=None, lot=""):
     block = day * DAY
-    return Accepted(block, target, version, finding or f"{target}-{hotkey}-{day}", hotkey, block if committed is None else committed, index)
+    return Accepted(block, target, version, finding or f"{target}-{hotkey}-{day}", hotkey, block if committed is None else committed, lot)
 
 
 def total(events, hotkey):
@@ -30,7 +30,7 @@ def test_new_code_without_a_sponsor_stays_at_the_base_price():
 
 
 def test_ten_copies_earn_the_same_as_one():
-    copies = [won(hotkey="a", finding=f"f{i}", index=i) for i in range(10)]
+    copies = [won(hotkey="a", finding=f"f{i}", lot=str(i)) for i in range(10)]
     assert total([old(), *copies], "a") == total([old(), copies[0]], "a") == CAP
 
 
@@ -38,6 +38,11 @@ def test_the_earliest_commit_wins_whatever_order_reveals_arrive_in():
     late, early = won(hotkey="copier", committed=30 * DAY - 5), won(hotkey="finder", committed=30 * DAY - 9)
     for events in ([old(), late, early], [early, late, old()]):
         assert [c.hotkey for c in ledger.build(events).values()] == ["finder"]
+
+
+def test_a_tie_in_one_block_goes_to_the_lower_lot():
+    events = [old(), won(hotkey="a", finding="1", lot="f"), won(hotkey="b", finding="2", lot="0")]
+    assert [c.hotkey for c in ledger.build(events).values()] == ["b"]
 
 
 def test_waiting_to_reveal_does_not_raise_the_price():
@@ -90,7 +95,7 @@ def events_for(seed):
         out.append(Listed(start, f"t{i}", "v1", project, before_launch=r.random() < .5, fee=fee))
         for j in range(r.randrange(4)):
             block = start + r.randrange(60) * DAY + r.randrange(DAY)
-            out.append(Accepted(block, f"t{i}", "v1", f"f{i}-{j}", f"m{r.randrange(6)}", max(0, block - r.randrange(500)), j))
+            out.append(Accepted(block, f"t{i}", "v1", f"f{i}-{j}", f"m{r.randrange(6)}", max(0, block - r.randrange(500)), str(j)))
         if r.random() < .2:
             out.append(Cancelled(start + r.randrange(70) * DAY, f"f{i}-0"))
     return out

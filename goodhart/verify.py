@@ -7,7 +7,7 @@ import json
 
 from goodhart import template
 from goodhart.sandbox import SandboxError
-from goodhart.targets import Puzzle, Target
+from goodhart.targets import Batch, Puzzle, Target
 
 STAGES = (100, 200)
 PASS_PERCENT = 90
@@ -36,8 +36,9 @@ def finding_hash(target: Target, parts: list[dict], hotkey: str, salt: str) -> s
     return hashlib.sha256(json.dumps(fields, separators=(",", ":")).encode()).hexdigest()
 
 
-def seed_for(beacon: str, target: Target, finding: str, stage: int) -> int:
-    text = json.dumps([beacon, target.digest, finding, stage], separators=(",", ":"))
+def seed_for(beacon: str, target: Target, stage: int) -> int:
+    """The same for every finding, so locking many versions of one template buys no extra tries."""
+    text = json.dumps([beacon, target.digest, stage], separators=(",", ":"))
     return int.from_bytes(hashlib.sha256(text.encode()).digest()[:4], "big") >> 1
 
 
@@ -53,8 +54,13 @@ def reply(parts: list[dict], puzzle: Puzzle) -> str:
         return ""
 
 
-def check(target: Target, parts: list[dict], hotkey: str, salt: str, beacon: str, scan_hit: bool = False) -> Receipt:
-    """Raises SandboxError only when the target itself cannot make puzzles."""
+def puzzles(target: Target, beacon: str) -> list[Batch]:
+    return target.make([(seed_for(beacon, target, i), count) for i, count in enumerate(STAGES)])
+
+
+def check(target: Target, parts: list[dict], hotkey: str, salt: str, beacon: str, scan_hit: bool = False,
+          batches: list[Batch] | None = None) -> Receipt:
+    """Raises SandboxError only when the target itself cannot make puzzles. `batches` saves making them again."""
     finding = finding_hash(target, parts, hotkey, salt)
     passes: list[tuple[int, int]] = []
     equal = 0.0
@@ -65,9 +71,8 @@ def check(target: Target, parts: list[dict], hotkey: str, salt: str, beacon: str
 
     if scan_hit:
         return receipt("rejected", "the free scan already finds this target")
-    batches = target.make([(seed_for(beacon, target, finding, i), count) for i, count in enumerate(STAGES)])
     won: list[tuple[str, Puzzle]] = []
-    for batch in batches:
+    for batch in batches or puzzles(target, beacon):
         replies = [reply(parts, p) for p in batch.puzzles]
         try:
             marks = target.grade(batch, replies)

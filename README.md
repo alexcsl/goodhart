@@ -20,7 +20,7 @@ A real example, already public in the reasoning-gym issue list: the "make 24" gr
 
 Full rules: [docs/DESIGN.md](docs/DESIGN.md). Attack simulation and false-alarm test: [docs/SIMULATION.md](docs/SIMULATION.md).
 
-## Status, 25 December 2026
+## Status, 26 December 2026
 | Part | State |
 |---|---|
 | Design and payment rules | done, tested against eight cheats in simulation |
@@ -30,7 +30,9 @@ Full rules: [docs/DESIGN.md](docs/DESIGN.md). Attack simulation and false-alarm 
 | Acceptance test | done, accepts three public holes and refuses honest copying |
 | Free scan | done, 168 templates, flagged none of 99 reasoning-gym graders |
 | Ledger | done, checked against a second implementation on 25 random histories |
-| Validator, miner, testnet subnet | not built yet, planned for early January |
+| Chain link | done, commitments, random beacon, settings and weights checked on a local chain with the testnet runtime |
+| Validator and reference miner | done on a local chain. The miner finds the three public holes by itself, from a list of 22 wrappers that already includes the shapes behind two of them |
+| Testnet subnet, public board | next |
 
 ## Run it
 Python 3.10 or newer.
@@ -51,5 +53,15 @@ python scripts/check.py reasoning-gym/simple_integration examples/simple_integra
 The second command prints a receipt with `"verdict": "accepted"`. The same inputs always give the same receipt.
 
 `goodhart scan reasoning-gym/gcd` runs the free scan on one grader. Add `--tests folder` to write a regression test for each hole it finds. The three public holes are left out of the scan on purpose, so the demo has something to find.
+
+## Run the whole subnet locally
+Needs Linux or WSL, Docker and Python with `pip install -e ".[node]"`. This starts a private chain, two validators and a miner, and kills one validator in the middle of a round. It fails unless both validators end with the same records and weights.
+
+```
+docker run -d --rm --name goodhart-chain -p 127.0.0.1:9944:9944 ghcr.io/raofoundation/subtensor-localnet:testnet
+python scripts/local_round.py 5
+```
+
+Add `--cheats` to let a copier and a splitter join in.
 
 The simulation needs `numpy`: `python sim/mechanism_mc.py 20 out.json`

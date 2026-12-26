@@ -9,6 +9,7 @@ import pathlib
 from goodhart import sandbox
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "targets"
+LISTING = ROOT / "listing.json"
 
 
 @dataclasses.dataclass(frozen=True)

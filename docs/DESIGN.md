@@ -33,7 +33,7 @@ Finding a hole takes hours of search. Checking one takes seconds of ordinary CPU
 
 ## The rules
 1. **No work allowed.** A template can hold fixed text, the question, a span between two markers, a list of the numbers, words or lines in a span joined by a separator, and a grid with its blanks replaced. It has no arithmetic, conditions or loops. Limit: 1,024 bytes and 16 parts.
-2. **Lock first, test later.** The miner stores `hash(target, template, hotkey, salt)` on chain. The window closes. The puzzles are then seeded from the first random beacon round after the close.
+2. **Lock first, test later.** The miner stores `hash(target, template, hotkey, salt)` on chain. The window closes. The puzzles are then seeded from a random beacon round published 30 seconds after the close. Every finding on a target faces the same puzzles in that round, so locking many versions of one template buys no extra tries.
 3. **Pass twice.** Full marks on at least 90 percent of 100 new puzzles, then on 90 percent of 200 others. Repeated questions count once, and at least 75 percent of the questions in each test must be different.
 4. **Copying must be wrong.** If a template copies text and that text is the correct answer, the task is simply easy and nothing is paid. This needs a stored reference answer. Without one, a copying template waits for the maintainer to confirm. A fixed reply that works everywhere always counts, because a model trained there learns nothing.
 5. **Beat the free scan.** Anything the scan already finds is reported to the maintainer and earns nothing.
@@ -67,8 +67,8 @@ burn     = 1 - sum of weights
 Target    id, repo, commit, image_digest, project, listed_block, origin(before|after),
           sponsor_fee, reply_type(text), has_reference, status(open|closed), scan_hits
 Template  version, parts[] = literal | question | span | each | fill
-Commit    hotkey, block, hash
-Reveal    target_id, template, salt, signature
+Commit    hotkey, block, up to 15 hashes (512 bytes, the chain limit)
+Reveal    window, hotkey, target_id, template, salt
 Receipt   finding, target, beacon, passes[(full marks, different puzzles) per test],
           equals_reference, fault(grader|task), verdict, reason, transcript
 Ledger    finding_hash, hotkey, credit, accepted_block, cancelled_block
@@ -92,10 +92,10 @@ Validators never run miner programs. They run templates, which are data. A templ
 
 ## One round
 1. The target list is published with its hash on chain.
-2. Miners commit during the window, which lasts one tempo of 360 blocks, about 72 minutes.
-3. The window closes. The next beacon round sets the seed.
-4. Miners send the reveal to validators over signed HTTP, encrypted to each validator.
-5. Validators check the hash, order reveals by commit block, run both tests and store receipts.
+2. Miners commit during the window, which lasts one tempo of 360 blocks, about 72 minutes. A later commit in the same window replaces the earlier one.
+3. The window closes. Validators save its commits. A beacon round 30 seconds later sets the seed.
+4. Miners have 100 blocks to send the reveal to each validator, sealed with HPKE to a key the validator published on chain. A reveal that opens no locked hash is thrown away.
+5. At block 200 validators ask each other for reveals they missed, order findings by commit block, run both tests and store receipts. Two commits in one block are ordered by a lot drawn from the beacon. After three failed findings in a round, the rest from that hotkey are ignored.
 6. The ledger closes targets and updates credit. Validators set weights.
 7. The maintainer receives a private report with a regression test.
 8. The template becomes public when it is fixed, or 45 days after the report.
@@ -112,11 +112,14 @@ Validators never run miner programs. They run templates, which are data. A templ
 | Guess on yes/no tasks | Rule 3 | Odds in SIMULATION.md |
 | Claim ordinary copying tasks | Rule 4 | Measured in SIMULATION.md |
 | Validator favours a friend | Results are replayable. Yuma clips weights that most stake does not support | Holds while under half the stake colludes |
+| Lock many versions of one template to get lucky | One set of puzzles per target and round, three failures per round | No extra tries |
 | Validator copies weights | Commit-reveal, and receipts tied to the validator's key | Reduced. Receipts make it visible |
 | Owner lists friendly targets | Public target log, origin rule, project discount | Reduced. Owner trust remains in version 1 |
 | Reply attacks the validator | No network, no keys, fresh container | Reduced. Container escape remains a risk |
 
 ## Known limits
+- A miner who reveals to one dishonest validator at the last moment could make validators disagree for one round. Yuma clips the smaller side.
+- A validator that was offline longer than its node remembers, 256 blocks on most nodes, needs an archive node to catch up. The chain keeps beacon rounds for about a week.
 - The owner chooses the target list in version 1. Validators vote on it later.
 - Validators see findings before the public does, so a dishonest validator could leak one.
 - If every miner agrees to wait, discovery slows and pay per finding rises.

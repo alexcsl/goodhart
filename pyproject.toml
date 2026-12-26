@@ -7,6 +7,7 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest"]
+node = ["bittensor==11.3.17", "pycryptodome>=3.23"]
 
 [project.scripts]
 goodhart = "goodhart.cli:main"
@@ -16,7 +17,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["goodhart"]
+packages = ["goodhart", "neurons"]
 
 [tool.setuptools.package-data]
 goodhart = ["known.json"]

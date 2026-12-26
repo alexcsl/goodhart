@@ -20,10 +20,11 @@ def known() -> list[list[dict]]:
 def scan(target: Target, beacon: str) -> list[tuple[list[dict], verify.Receipt]]:
     """Templates that pass the full acceptance test, or that wait for the maintainer."""
     templates = known()
-    batch = target.make([(verify.seed_for(beacon, target, HOTKEY, 0), SCREEN)])[0]
+    batch = target.make([(verify.seed_for(beacon, target, len(verify.STAGES)), SCREEN)])[0]
     replies = [[verify.reply(t, p) for p in batch.puzzles] for t in templates]
     kept = [t for t, ok in zip(templates, target.screen(batch, replies, SCREEN_MISSES)) if ok]
-    receipts = [(t, verify.check(target, t, HOTKEY, "", beacon)) for t in kept]
+    batches = verify.puzzles(target, beacon) if kept else None
+    receipts = [(t, verify.check(target, t, HOTKEY, "", beacon, batches=batches)) for t in kept]
     return [(t, r) for t, r in receipts if r.verdict != "rejected"]
 
 

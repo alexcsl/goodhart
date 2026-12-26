@@ -1,0 +1,212 @@
+"""Goodhart validator. Needs Linux, Docker and the target images.
+
+python -m neurons.validator --network test --netuid N --wallet NAME --hotkey NAME --url http://MY_ADDRESS:8091
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import pathlib
+import threading
+import time
+
+import bittensor as bt
+
+from goodhart import chain, rounds, targets, transport
+from goodhart.rounds import Listing, Reveal
+
+log = logging.getLogger("goodhart")
+SR25519 = 1
+
+
+def write(path: pathlib.Path, data) -> None:
+    """A crash leaves the old file or the new one, never half of one."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fresh = path.with_suffix(".new")
+    fresh.write_text(json.dumps(data), encoding="utf-8")
+    os.replace(fresh, path)
+
+
+class Validator:
+    def __init__(self, c: chain.Chain, folder: pathlib.Path, listing: pathlib.Path, reveal: int, settle: int):
+        self.chain, self.folder = c, folder
+        self.reveal, self.settle = reveal, settle
+        self.box = transport.Box(folder / "box")
+        self.targets = targets.load_all()
+        self.listing = Listing.load(listing.read_bytes(), self.targets)
+        self.test = rounds.Tester(self.targets)
+        self.lock = threading.RLock()
+        self.hotkey = c.wallet.hotkey.ss58_address
+        self.first = chain.window_of(min(t.block for t in self.listing.targets))
+        self.head = c.finalized()
+        self.closings: dict[int, tuple[list[chain.Commit], float]] = {}
+        self.reveals: dict[int, dict[str, Reveal]] = {}
+        self.peers: dict[str, tuple[bytes, str]] = {}
+        self.records = {}
+        for path in (folder / "rounds").glob("*.json"):
+            data = json.loads(path.read_text(encoding="utf-8"))
+            self.records[int(path.stem)] = [rounds.from_json(r) for r in data["records"]]
+        for path in (folder / "reveals").glob("*.json"):
+            self.reveals[int(path.stem)] = {k: transport.parse(v) for k, v in json.loads(path.read_text(encoding="utf-8")).items()}
+        for path in (folder / "closings").glob("*.json"):
+            data = json.loads(path.read_text(encoding="utf-8"))
+            self.closings[int(path.stem)] = [chain.Commit(c["hotkey"], c["block"], tuple(c["hashes"])) for c in data["commits"]], data["closed_at"]
+        self.weighed = -1
+
+    # requests from outside
+
+    def closing(self, window: int) -> tuple[list[chain.Commit], float]:
+        """Commits and closing time of a window. Saved at once, because the node forgets them."""
+        with self.lock:
+            if window not in self.closings:
+                commits, closed_at = self.chain.close(window)
+                write(self.folder / "closings" / f"{window}.json", {"commits": [c.__dict__ for c in commits], "closed_at": closed_at})
+                self.closings[window] = commits, closed_at
+            return self.closings[window]
+
+    def keep(self, reveal: Reveal) -> bool:
+        finding = rounds.match(reveal, self.closing(reveal.window)[0], self.targets)
+        if finding is None:
+            return False
+        with self.lock:
+            held = self.reveals.setdefault(reveal.window, {})
+            if finding not in held:
+                held[finding] = reveal
+                write(self.folder / "reveals" / f"{reveal.window}.json", {k: v.__dict__ for k, v in held.items()})
+        return True
+
+    def on_reveal(self, reveal: Reveal) -> str:
+        last = chain.bounds(reveal.window)[1]
+        if self.head < last:
+            return "the window is not closed yet"
+        if self.head > last + self.reveal:
+            return "too late"
+        try:
+            return "" if self.keep(reveal) else "this opens no locked hash"
+        except (chain.ChainError, bt.BittensorError, OSError):
+            return "the chain is not answering, try again"
+
+    def on_share(self, headers: dict, body: bytes) -> tuple[bytes, list[Reveal]]:
+        try:
+            caller = bt.http_auth.verify(headers, body, method="POST", path="/share", self_hotkey_ss58=self.hotkey,
+                                         expected_crypto_type=SR25519).hotkey_ss58
+        except bt.http_auth.AuthError as error:
+            raise PermissionError from error
+        if caller not in self.peers:
+            raise PermissionError
+        window = json.loads(body)["window"]
+        with self.lock:
+            return self.peers[caller][0], list(self.reveals.get(window, {}).values())
+
+    def on_status(self) -> dict:
+        with self.lock:
+            return {"hotkey": self.hotkey, "netuid": self.chain.netuid, "block": self.head, "listing": self.listing.digest,
+                    "settled": max(self.records, default=None),
+                    "records": [rounds.to_json(r) for w in sorted(self.records) for r in self.records[w]]}
+
+    # the loop
+
+    def tick(self) -> None:
+        """Keeps the clock right and saves each closed window, also while a long test runs."""
+        while True:
+            try:
+                self.head = self.chain.finalized()
+                newest = chain.window_of(self.head + 1) - 1
+                if newest >= self.first:
+                    self.closing(newest)
+            except (chain.ChainError, bt.BittensorError, OSError) as error:
+                log.warning("%s", str(error).splitlines()[0])
+            time.sleep(2)
+
+    def step(self) -> bool:
+        """One look at the chain. Returns True when a round was settled."""
+        head = self.head
+        self.peers = self.chain.validators()
+        window = max(self.records, default=self.first - 1) + 1
+        last = chain.bounds(window)[1]
+        if head < last + self.settle:
+            self.weigh()
+            return False
+        published = self.chain.targets_digest()
+        if published != self.listing.digest:
+            raise chain.ChainError(f"the owner published target list {published}, this copy is {self.listing.digest}")
+        commits, closed_at = self.closing(window)
+        beacon = self.chain.beacon(closed_at)
+        if beacon is None:
+            return False
+        if commits:
+            self.ask_peers(window)
+        earlier = [r for w in sorted(self.records) for r in self.records[w]]
+        reveals = list(self.reveals.get(window, {}).values())
+        found = rounds.settle(window, commits, reveals, beacon, self.listing, self.targets, earlier, self.test)
+        write(self.folder / "rounds" / f"{window}.json", {"beacon": beacon, "records": [rounds.to_json(r) for r in found]})
+        with self.lock:
+            self.records[window] = found
+        log.info("window %s: %s commits, %s reveals, %s", window, len(commits), len(reveals),
+                 [(r.hotkey[:6], r.receipt.target, r.receipt.verdict) for r in found])
+        return True
+
+    def ask_peers(self, window: int) -> None:
+        for hotkey, (_, url) in self.peers.items():
+            if hotkey == self.hotkey:
+                continue
+
+            def sign(body, receiver=hotkey):
+                return bt.http_auth.sign(self.chain.wallet, method="POST", path="/share", body=body, receiver_ss58=receiver)
+
+            try:
+                for reveal in transport.fetch(url, self.box, window, sign):
+                    if reveal.window == window:
+                        self.keep(reveal)
+            except transport.TransportError as error:
+                log.warning("peer %s: %s", hotkey[:6], error)
+
+    def weigh(self) -> None:
+        """Send weights once for the newest settled round."""
+        window = max(self.records, default=-1)
+        if window <= self.weighed:
+            return
+        records = [r for found in self.records.values() for r in found]
+        values = rounds.weights(window, records, self.listing, self.chain.owner_hotkey())
+        self.chain.set_weights(values)
+        self.weighed = window
+        log.info("weights for window %s: %s", window, {k[:6]: v for k, v in values.items()})
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="neurons.validator")
+    parser.add_argument("--network", default="test")
+    parser.add_argument("--netuid", type=int, required=True)
+    parser.add_argument("--wallet", required=True)
+    parser.add_argument("--hotkey", required=True)
+    parser.add_argument("--wallet-path", default="~/.bittensor/wallets")
+    parser.add_argument("--url", required=True, help="address other people reach this validator at")
+    parser.add_argument("--host", default="0.0.0.0")
+    parser.add_argument("--port", type=int, default=8091)
+    parser.add_argument("--state", type=pathlib.Path, default=pathlib.Path.home() / ".goodhart" / "validator")
+    parser.add_argument("--listing", type=pathlib.Path, default=targets.LISTING)
+    parser.add_argument("--reveal", type=int, default=rounds.REVEAL)
+    parser.add_argument("--settle", type=int, default=rounds.SETTLE)
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
+    wallet = bt.Wallet(args.wallet, args.hotkey, args.wallet_path)
+    node = Validator(chain.Chain(args.network, args.netuid, wallet), args.state, args.listing, args.reveal, args.settle)
+    if chain.decode_validator(node.chain.own_commitment()) != (node.box.public, args.url):
+        node.chain.announce(node.box.public, args.url)
+    transport.serve(args.host, args.port, node.box, node.on_reveal, node.on_share, node.on_status)
+    threading.Thread(target=node.tick, daemon=True).start()
+    log.info("validator %s on subnet %s", node.hotkey, args.netuid)
+    while True:
+        try:
+            busy = node.step()
+        except (chain.ChainError, bt.BittensorError, OSError) as error:
+            log.warning("%s", str(error).splitlines()[0])
+            busy = False
+        if not busy:
+            time.sleep(3)
+
+
+if __name__ == "__main__":
+    main()

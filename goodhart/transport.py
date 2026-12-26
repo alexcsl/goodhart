@@ -1,0 +1,179 @@
+"""Private delivery of reveals. Miners send them to validators, and validators share them with each other.
+
+Every message is sealed with HPKE (RFC 9180) to the X25519 key a validator published on chain.
+A reveal needs no signature: only its author knows the text behind the locked hash.
+"""
+from __future__ import annotations
+
+import dataclasses
+import http.client
+import json
+import os
+import pathlib
+import threading
+import urllib.parse
+from collections.abc import Callable
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from Crypto.Protocol import HPKE
+from Crypto.Protocol.DH import import_x25519_private_key, import_x25519_public_key
+from Crypto.PublicKey import ECC
+
+from goodhart.rounds import Reveal
+
+AEAD = HPKE.AEAD.CHACHA20_POLY1305
+INFO = b"goodhart/1"
+MAX_BODY = 8 * 1024
+MAX_SHARE = 16 * 1024 * 1024
+MAX_BUSY = 16
+SECONDS = 10
+
+
+class TransportError(Exception):
+    pass
+
+
+class Box:
+    """A validator's encryption key, kept in a file only its user can read."""
+
+    def __init__(self, path: pathlib.Path):
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as file:
+                file.write(ECC.generate(curve="Curve25519").seed)
+        self._key = import_x25519_private_key(path.read_bytes())
+        self.public = self._key.public_key().export_key(format="raw")
+
+    def open(self, sealed: bytes) -> bytes:
+        try:
+            return HPKE.new(receiver_key=self._key, aead_id=AEAD, enc=sealed[:32], info=INFO).unseal(sealed[32:])
+        except ValueError as error:
+            raise TransportError("this message is not for us") from error
+
+
+def seal(public: bytes, message: bytes) -> bytes:
+    sender = HPKE.new(receiver_key=import_x25519_public_key(public), aead_id=AEAD, info=INFO)
+    return sender.enc + sender.seal(message)
+
+
+def dump(reveal: Reveal) -> bytes:
+    return json.dumps(dataclasses.asdict(reveal)).encode()
+
+
+def parse(raw: bytes | dict) -> Reveal:
+    try:
+        data = raw if isinstance(raw, dict) else json.loads(raw)
+        reveal = Reveal(**data)
+    except (TypeError, ValueError, RecursionError) as error:
+        raise TransportError("not a reveal") from error
+    if type(reveal.window) is not int or not all(isinstance(getattr(reveal, k), str) for k in ("hotkey", "target", "template", "salt")):
+        raise TransportError("not a reveal")
+    return reveal
+
+
+def serve(host: str, port: int, box: Box, on_reveal: Callable[[Reveal], str],
+          on_share: Callable[[dict, bytes], tuple[bytes, list[Reveal]]],
+          on_status: Callable[[], dict] = dict) -> ThreadingHTTPServer:
+    """`on_reveal` returns an empty string or the reason it was refused.
+
+    `on_share` checks who is asking and returns the asker's public key with the reveals to send.
+    It raises PermissionError for anyone who may not see them. `on_status` is public.
+    """
+    busy = threading.Semaphore(MAX_BUSY)
+
+    class Handler(BaseHTTPRequestHandler):
+        timeout = SECONDS
+
+        def do_POST(self):
+            if not busy.acquire(blocking=False):
+                return self._reply(503, b"busy")
+            try:
+                size = int(self.headers.get("Content-Length") or -1)
+                if not 0 < size <= MAX_BODY:
+                    return self._reply(413, b"bad size")
+                body = self.rfile.read(size)
+                if self.path == "/reveal":
+                    reason = on_reveal(parse(box.open(body)))
+                    return self._reply(400 if reason else 200, reason.encode() or b"ok")
+                if self.path == "/share":
+                    public, reveals = on_share(dict(self.headers), body)
+                    return self._reply(200, seal(public, json.dumps([dataclasses.asdict(r) for r in reveals]).encode()))
+                return self._reply(404, b"")
+            except PermissionError:
+                self._reply(403, b"")
+            except (TransportError, ValueError):
+                self._reply(400, b"bad message")
+            finally:
+                busy.release()
+
+        def do_GET(self):
+            if self.path != "/status":
+                return self._reply(404, b"")
+            self._reply(200, json.dumps(on_status()).encode())
+
+        def _reply(self, status: int, body: bytes):
+            self.send_response(status)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_):
+            pass
+
+    server = ThreadingHTTPServer((host, port), Handler)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def _call(method: str, url: str, path: str, body: bytes = b"", headers: dict | None = None) -> tuple[int, bytes]:
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise TransportError("bad address")
+    kind = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
+    try:
+        link = kind(parts.hostname, parts.port, timeout=SECONDS)
+        try:
+            link.request(method, path, body, headers or {})
+            answer = link.getresponse()
+            data = answer.read(MAX_SHARE + 1)
+        finally:
+            link.close()
+    except (OSError, http.client.HTTPException, ValueError) as error:
+        raise TransportError(f"{url} did not answer") from error
+    if len(data) > MAX_SHARE:
+        raise TransportError(f"{url} sent too much")
+    return answer.status, data
+
+
+def send(url: str, public: bytes, reveal: Reveal) -> None:
+    status, body = _call("POST", url, "/reveal", seal(public, dump(reveal)))
+    if status != 200:
+        raise TransportError(f"{url} refused: {body[:200].decode(errors='replace')}")
+
+
+def fetch(url: str, box: Box, window: int, sign: Callable[[bytes], dict]) -> list[Reveal]:
+    """Ask another validator for the reveals it holds. `sign` returns the signed headers for a body."""
+    body = json.dumps({"window": window}).encode()
+    status, data = _call("POST", url, "/share", body, sign(body))
+    if status != 200:
+        raise TransportError(f"{url} refused: {status}")
+    try:
+        items = json.loads(box.open(data))
+    except ValueError as error:
+        raise TransportError(f"{url} sent a broken list") from error
+    if not isinstance(items, list):
+        raise TransportError(f"{url} sent a broken list")
+    return [parse(item) for item in items if isinstance(item, dict)]
+
+
+def status(url: str) -> dict:
+    """What a validator tells everyone: receipts without the templates."""
+    code, body = _call("GET", url, "/status")
+    try:
+        data = json.loads(body) if code == 200 else None
+    except ValueError:
+        data = None
+    if not isinstance(data, dict):
+        raise TransportError(f"{url} has no status")
+    return data
