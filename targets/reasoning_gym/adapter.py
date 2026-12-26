@@ -1,11 +1,4 @@
 """Puzzle maker and grader for reasoning-gym targets. Runs inside the container only."""
-import sys
-from unittest.mock import MagicMock
-
-for name in ("magiccube", "pyfiglet", "zss", "cellpylib", "bfi", "arckit", "pycosat"):
-    for part in ("", ".board", ".cube", ".cube_base", ".solver", ".solver.basic", ".solver.basic.basic_solver", ".cube_move"):
-        sys.modules[name + part] = MagicMock()
-
 import reasoning_gym
 
 

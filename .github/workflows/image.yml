@@ -1,0 +1,19 @@
+name: image
+on:
+  push:
+    branches: [main]
+    paths: [docker/**, .github/workflows/image.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh scripts/build_target.sh build
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - run: |
+          docker tag goodhart-reasoning-gym:e6afae9 ghcr.io/alexcsl/goodhart-reasoning-gym:e6afae9
+          docker push ghcr.io/alexcsl/goodhart-reasoning-gym:e6afae9
