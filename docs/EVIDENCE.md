@@ -24,3 +24,13 @@ Both validators held the same records and the same weights for all five rounds. 
 | Miner | Searched and locked what it found | 2 |
 | Splitter | Locked 30 copies of one finding under two hotkeys, every round | 1 |
 | Copier | Copied every hash it saw on chain, later locked published templates | 0 |
+
+## 4. A validator that lies
+`python scripts/local_liar.py 35 60` on the same day. Two validators pay the finder. A third gives everything to a copier. The script waits until all three votes are on chain, then reads who the chain paid. The stake is measured, because buying stake moves its price.
+
+| Liar's real share of the stake | Finder is paid | Copier is paid | Liar's validator income |
+|---|---|---|---|
+| 24% | 100% | 0% | 0% |
+| 77% | 0% | 100% | 100% |
+
+A minority liar changes nothing and earns nothing. A majority decides, as on every Bittensor subnet. The lie stays visible, because anyone can run the round again from public data.
