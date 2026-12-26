@@ -18,6 +18,12 @@ def test_every_candidate_is_a_valid_template_and_none_repeats():
     assert len({template.digest(p) for p in found}) == len(found) <= search.MAX_CANDIDATES
 
 
+def test_it_learns_every_phrasing():
+    asked = [f"Make {i + 90} from {i}, {i + 1}, {i + 2}." for i in range(3)] + [f"Use the numbers {i}, {i + 5} to get {i + 80}." for i in range(3)]
+    replies = [template.render(template.parse(json.dumps([p for p in t if p.get("text") != ""])), asked[-1]) for t in search.shaped(asked)]
+    assert "82+0*(2+7)" in replies and "[NaN, NaN]" in replies
+
+
 class Local(type(fake(None))):
     def screen(self, batch, replies, misses, seconds=0):
         return [sum(not m for m in self.grade(batch, r)) <= misses for r in replies]

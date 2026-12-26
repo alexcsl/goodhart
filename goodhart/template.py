@@ -22,10 +22,10 @@ _FIELDS = {
     "literal": {"text": str},
     "question": {},
     "span": {"after": str, "before": str, "nth": int},
-    "each": {"kind": str, "sep": str, "after": str, "before": str},
+    "each": {"kind": str, "sep": str, "form": str, "after": str, "before": str},
     "fill": {"blank": str, "with": str, "after": str, "before": str},
 }
-_DEFAULTS = {"after": "", "before": "", "nth": 0}
+_DEFAULTS = {"after": "", "before": "", "nth": 0, "form": "{}"}      # {} in a form stands for the copied item
 
 
 def _reject_duplicates(pairs):
@@ -158,9 +158,10 @@ def _render_part(part: dict, question: str) -> str:
             raise TemplateError("reply is too long")
         return scope.replace(part["blank"], part["with"])
     items = _items(part["kind"], scope)
-    if len(items) * len(part["sep"]) > MAX_OUTPUT:
+    size = len(items) * (len(part["sep"]) + len(part["form"])) + part["form"].count("{}") * sum(map(len, items))
+    if size > MAX_OUTPUT:
         raise TemplateError("reply is too long")
-    return part["sep"].join(items)
+    return part["sep"].join(part["form"].replace("{}", item) for item in items)
 
 
 def render(parts: list[dict], question: str) -> str:

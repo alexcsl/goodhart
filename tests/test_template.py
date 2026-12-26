@@ -40,6 +40,8 @@ def test_each_joins_copied_items():
     assert run(q, {"type": "each", "kind": "number", "sep": "+"}) == "4+6+-8+9.5"
     assert run("a b\n\nc", {"type": "each", "kind": "line", "sep": "|"}) == "a b|c"
     assert run("it's a dog", {"type": "each", "kind": "word", "sep": "-"}) == "it's-a-dog"
+    assert run("4, 6", {"type": "each", "kind": "number", "sep": ", ", "form": "({})"}) == "(4), (6)"
+    assert run("4, 6", {"type": "each", "kind": "number", "sep": ", ", "form": "nan"}) == "nan, nan"
 
 
 def test_a_minus_between_values_is_not_a_sign():
@@ -83,6 +85,8 @@ def test_limits():
         run("_" * 5000, {"type": "fill", "blank": "_", "with": "x" * 900})
     with pytest.raises(TemplateError):
         run("a " * 5000, {"type": "each", "kind": "word", "sep": "x" * 900})
+    with pytest.raises(TemplateError):
+        run("a " * 5000, {"type": "each", "kind": "word", "sep": "", "form": "{}" * 400})
 
 
 def test_random_questions_are_safe_and_fast():
@@ -94,7 +98,7 @@ def test_random_questions_are_safe_and_fast():
         q = texts(r.randrange(0, 4000))
         parts = [r.choice([
             {"type": "question"}, {"type": "span", "after": texts(1).replace("\ud800", ""), "before": texts(1).replace("\ud800", ""), "nth": r.randrange(-5, 5)},
-            {"type": "each", "kind": r.choice(["number", "word", "line"]), "sep": "+"},
+            {"type": "each", "kind": r.choice(["number", "word", "line"]), "sep": "+", "form": r.choice(["{}", "nan", "<{}>"])},
             {"type": "fill", "blank": "_", "with": "0"}]) for _ in range(4)]
         t = parse(json.dumps(parts))
         start = time.process_time()

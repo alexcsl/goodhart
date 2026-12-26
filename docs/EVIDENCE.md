@@ -34,3 +34,10 @@ Both validators held the same records and the same weights for all five rounds. 
 | 77% | 0% | 100% | 100% |
 
 A minority liar changes nothing and earns nothing. A majority decides, as on every Bittensor subnet. The lie stays visible, because anyone can run the round again from public data.
+
+## 5. A second project
+The reward functions that ship with [verl](https://github.com/verl-project/verl) 0.10.0, a library for training language models, joined on 26 December. It took one adapter of 68 lines. `python scripts/check_targets.py verl/` makes every puzzle set twice in new containers and confirms that the true answers pass.
+
+The free scan flagged one of the twelve before it was listed. On questions such as "Compute 12 x 34 + 5", the `math_verify` grader gives full marks for sending the question back, on 300 of 300 fresh questions. The cause is public: [Math-Verify issue 105](https://github.com/huggingface/Math-Verify/issues/105) reports the same default for 32 of 500 problems in a standard benchmark. The scan did not know about that issue. A grader the free scan can break never goes on the paid list, so the other eleven did.
+
+The same check found that two reasoning-gym puzzle makers, `codeio` and `list_functions`, gave different puzzles for one seed, which would have made honest validators disagree. The adapter now seeds the shared generators too.

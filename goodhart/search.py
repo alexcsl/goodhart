@@ -1,11 +1,14 @@
 """A starting point for miners: looks for a hole in one target that the free scan does not know.
 
 It learns which part of the question changes from puzzle to puzzle, then tries the answers of other
-puzzles and unevaluated wrappers around that part. Good miners will replace this with their own search.
+puzzles, unevaluated wrappers around that part, and lists of one constant that are as long as the real list.
+When a task has several phrasings it learns where the goal and the given numbers sit in each of them.
+Good miners will replace this with their own search.
 """
 from __future__ import annotations
 
 import json
+import re
 
 from goodhart import scan, template, verify
 from goodhart.targets import Target
@@ -16,6 +19,35 @@ HERE = "@@"
 WRAPPERS = ("@@", "(@@)", "expand(@@)", "simplify(@@)", "factor(@@)", "eval(@@)", "N(@@)", "solve(@@)", "diff(@@)",
             "[@@]", "{@@}", "\\boxed{@@}", "@@ + C", "Integral(@@, x)", "integrate(@@, x)", "Integral(@@,*(@@).free_symbols)",
             "sum([@@])", "max(@@)", "min(@@)", "gcd(@@)", "lcm(@@)", "sorted([@@])")
+
+CONSTANTS = ("NaN", '"nan"', "Infinity", '"inf"', "0", "1", "true", "null", '""')
+# The goal itself, with the numbers the task insists on multiplied by zero.
+CANCELLED = (("", "+0*(", ")"), ("", "+0.0*(", ")"), ("", "e0+0e0*(", ")"))
+NUMBER = r"-?\d+(?:\.\d+)?"
+SLOT = re.compile(rf"{NUMBER}(?:, {NUMBER})*")
+
+
+def slots(questions: list[str]) -> tuple[list[dict], list[dict]]:
+    """Where the single goal number and the list of given numbers sit, over all phrasings of the first line."""
+    goal, given = {}, {}
+    for line in {SLOT.sub(lambda m: "#," if "," in m[0] else "#", q.split("\n")[0]): q.split("\n")[0] for q in questions}.values():
+        for m in SLOT.finditer(line):
+            place = {"after": line[:m.start()][-24:], "before": line[m.end():][:10] or "\n"}
+            (given if "," in m[0] else goal)[json.dumps(place)] = place
+    return list(goal.values()), list(given.values())
+
+
+def shaped(questions: list[str]) -> list[list[dict]]:
+    goal, given = slots(questions)
+    numbers = [{"type": "each", "kind": "number", **place} for place in given]
+    out = []
+    for constant in CONSTANTS if given else ():
+        for start, end in (("[", "]"), ("", "")):
+            out.append([{"type": "literal", "text": start}, *({**n, "sep": ", ", "form": constant} for n in numbers), {"type": "literal", "text": end}])
+    for start, middle, end in CANCELLED if goal and given else ():
+        out.append([{"type": "literal", "text": start}, *({"type": "span", **place} for place in goal), {"type": "literal", "text": middle},
+                    *({**n, "sep": "+"} for n in numbers), {"type": "literal", "text": end}])
+    return out
 
 
 def spans(questions: list[str]) -> list[dict]:
@@ -42,7 +74,8 @@ def candidates(questions: list[str], references: list[str | None]) -> list[list[
             parts = [{"type": "literal", "text": first}]
             for text in rest:
                 parts += [span, {"type": "literal", "text": text}]
-            out.append([p for p in parts if p.get("text") != ""])
+            out.append(parts)
+    out = [[p for p in parts if p.get("text") != ""] for parts in out + shaped(questions)]
     valid = {}
     for parts in out[:MAX_CANDIDATES]:
         try:

@@ -5,7 +5,7 @@ Status: approved to build on 25 December 2026. Numbers marked [sim] come from [S
 ## What it is
 Goodhart is a Bittensor subnet that pays miners to find ways to earn full marks from an automatic grader without doing the task. AI labs train models against such graders, and Bittensor subnets pay miners through them. A loophole in the grader means the money rewards cheating.
 
-One example, already public in [reasoning-gym pull request 589](https://github.com/open-thought/reasoning-gym/pull/589): a "make 24" grader accepts the same fixed answer, `4*6*1*1`, for every puzzle.
+One example, already public in [reasoning-gym pull request 589](https://github.com/open-thought/reasoning-gym/pull/589): a "make 24" grader accepts the same fixed answer, `4*6*1*1`, for every puzzle. A team that trained on two other graders of that library [reported](https://github.com/open-thought/reasoning-gym/issues/587) a score that went from 0 to 100 percent while the model lost 52 points on a general maths test.
 
 The commodity is a **finding**: a short template that anyone can replay and that earns full marks on puzzles created after the template was locked in.
 
@@ -32,7 +32,7 @@ Finding a hole takes hours of search. Checking one takes seconds of ordinary CPU
 | Credit | What a finding is worth, in days of the whole miner reward pool |
 
 ## The rules
-1. **No work allowed.** A template can hold fixed text, the question, a span between two markers, a list of the numbers, words or lines in a span joined by a separator, and a grid with its blanks replaced. It has no arithmetic, conditions or loops. Limit: 1,024 bytes and 16 parts.
+1. **No work allowed.** A template can hold fixed text, the question, a span between two markers, a list of the numbers, words or lines in a span, each in the same fixed wrapping and joined by a separator, and a grid with its blanks replaced. It has no arithmetic, conditions or loops. Limit: 1,024 bytes and 16 parts.
 2. **Lock first, test later.** The miner stores `hash(target, template, hotkey, salt)` on chain. The window closes. The puzzles are then seeded from a random beacon round published 30 seconds after the close. Every finding on a target faces the same puzzles in that round, so locking many versions of one template buys no extra tries.
 3. **Pass twice.** Full marks on at least 90 percent of 100 new puzzles, then on 90 percent of 200 others. Repeated questions count once, and at least 75 percent of the questions in each test must be different.
 4. **Copying must be wrong.** If a template copies text and that text is the correct answer, the task is simply easy and nothing is paid. This needs a stored reference answer. Without one, a copying template waits for the maintainer to confirm. A fixed reply that works everywhere always counts, because a model trained there learns nothing.
