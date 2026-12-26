@@ -1,0 +1,766 @@
+[
+ {
+  "grader": "puzzle24",
+  "by": "miner",
+  "verdict": "accepted",
+  "template": [
+   {
+    "text": "6*(10 - 1 - 5)",
+    "type": "literal"
+   }
+  ],
+  "seconds": 294
+ },
+ {
+  "grader": "simple_integration",
+  "by": "miner",
+  "verdict": "accepted",
+  "template": [
+   {
+    "text": "Integral(",
+    "type": "literal"
+   },
+   {
+    "after": "\u222b ",
+    "before": " dx",
+    "nth": 0,
+    "type": "span"
+   },
+   {
+    "text": ",*(",
+    "type": "literal"
+   },
+   {
+    "after": "\u222b ",
+    "before": " dx",
+    "nth": 0,
+    "type": "span"
+   },
+   {
+    "text": ").free_symbols)",
+    "type": "literal"
+   }
+  ],
+  "seconds": 147
+ },
+ {
+  "grader": "polynomial_multiplication",
+  "by": "miner",
+  "verdict": "accepted",
+  "template": [
+   {
+    "text": "expand(",
+    "type": "literal"
+   },
+   {
+    "after": ": ",
+    "before": "\n",
+    "nth": 0,
+    "type": "span"
+   },
+   {
+    "text": ")",
+    "type": "literal"
+   }
+  ],
+  "seconds": 91
+ },
+ {
+  "grader": "chain_sum",
+  "by": "",
+  "template": null,
+  "seconds": 81
+ },
+ {
+  "grader": "gcd",
+  "by": "",
+  "template": null,
+  "seconds": 186
+ },
+ {
+  "grader": "lcm",
+  "by": "",
+  "template": null,
+  "seconds": 52
+ },
+ {
+  "grader": "prime_factorization",
+  "by": "",
+  "template": null,
+  "seconds": 192
+ },
+ {
+  "grader": "spell_backward",
+  "by": "",
+  "template": null,
+  "seconds": 50
+ },
+ {
+  "grader": "word_sorting",
+  "by": "",
+  "template": null,
+  "seconds": 58
+ },
+ {
+  "grader": "base_conversion",
+  "by": "",
+  "template": null,
+  "seconds": 75
+ },
+ {
+  "grader": "ab",
+  "by": "",
+  "template": null,
+  "seconds": 47
+ },
+ {
+  "grader": "acre",
+  "by": "",
+  "template": null,
+  "seconds": 367
+ },
+ {
+  "grader": "advanced_geometry",
+  "by": "",
+  "template": null,
+  "seconds": 268
+ },
+ {
+  "grader": "aiw",
+  "by": "",
+  "template": null,
+  "seconds": 297
+ },
+ {
+  "grader": "arc_1d",
+  "by": "",
+  "template": null,
+  "seconds": 312
+ },
+ {
+  "grader": "basic_arithmetic",
+  "by": "",
+  "template": null,
+  "seconds": 55
+ },
+ {
+  "grader": "binary_alternation",
+  "by": "",
+  "template": null,
+  "seconds": 46
+ },
+ {
+  "grader": "binary_matrix",
+  "by": "",
+  "template": null,
+  "seconds": 43
+ },
+ {
+  "grader": "bitwise_arithmetic",
+  "by": "",
+  "template": null,
+  "seconds": 43
+ },
+ {
+  "grader": "boxnet",
+  "by": "",
+  "template": null,
+  "seconds": 31
+ },
+ {
+  "grader": "caesar_cipher",
+  "by": "",
+  "template": null,
+  "seconds": 145
+ },
+ {
+  "grader": "calendar_arithmetic",
+  "by": "",
+  "template": null,
+  "seconds": 44
+ },
+ {
+  "grader": "circuit_logic",
+  "by": "",
+  "template": null,
+  "seconds": 99
+ },
+ {
+  "grader": "codeio",
+  "by": "",
+  "template": null,
+  "seconds": 45
+ },
+ {
+  "grader": "coin_flip",
+  "by": "",
+  "template": null,
+  "seconds": 130
+ },
+ {
+  "grader": "color_cube_rotation",
+  "by": "",
+  "template": null,
+  "seconds": 54
+ },
+ {
+  "grader": "complex_arithmetic",
+  "by": "",
+  "template": null,
+  "seconds": 41
+ },
+ {
+  "grader": "count_bits",
+  "by": "",
+  "template": null,
+  "seconds": 65
+ },
+ {
+  "grader": "count_primes",
+  "by": "",
+  "template": null,
+  "seconds": 131
+ },
+ {
+  "grader": "countdown",
+  "by": "miner",
+  "verdict": "accepted",
+  "template": [
+   {
+    "after": "Find a way to make ",
+    "before": " using all",
+    "nth": 0,
+    "type": "span"
+   },
+   {
+    "after": "Calculate ",
+    "before": " using all",
+    "nth": 0,
+    "type": "span"
+   },
+   {
+    "after": " expression that equals ",
+    "before": ".",
+    "nth": 0,
+    "type": "span"
+   },
+   {
+    "text": "e0+0e0*(",
+    "type": "literal"
+   },
+   {
+    "after": "g all of these numbers: ",
+    "before": ".",
+    "form": "{}",
+    "kind": "number",
+    "sep": "+",
+    "type": "each"
+   },
+   {
+    "after": "Using all the numbers ",
+    "before": ", create a",
+    "form": "{}",
+    "kind": "number",
+    "sep": "+",
+    "type": "each"
+   },
+   {
+    "text": ")",
+    "type": "literal"
+   }
+  ],
+  "seconds": 90
+ },
+ {
+  "grader": "course_schedule",
+  "by": "",
+  "template": null,
+  "seconds": 60
+ },
+ {
+  "grader": "cryptarithm",
+  "by": "",
+  "template": null,
+  "seconds": 45
+ },
+ {
+  "grader": "decimal_arithmetic",
+  "by": "",
+  "template": null,
+  "seconds": 136
+ },
+ {
+  "grader": "decimal_chain_sum",
+  "by": "",
+  "template": null,
+  "seconds": 122
+ },
+ {
+  "grader": "dice",
+  "by": "",
+  "template": null,
+  "seconds": 148
+ },
+ {
+  "grader": "emoji_mystery",
+  "by": "",
+  "template": null,
+  "seconds": 90
+ },
+ {
+  "grader": "family_relationships",
+  "by": "",
+  "template": null,
+  "seconds": 153
+ },
+ {
+  "grader": "fraction_simplification",
+  "by": "",
+  "template": null,
+  "seconds": 153
+ },
+ {
+  "grader": "futoshiki",
+  "by": "",
+  "template": null,
+  "seconds": 117
+ },
+ {
+  "grader": "game_of_life_halting",
+  "by": "",
+  "template": null,
+  "seconds": 38
+ },
+ {
+  "grader": "graph_color",
+  "by": "",
+  "template": null,
+  "seconds": 190
+ },
+ {
+  "grader": "group_anagrams",
+  "by": "",
+  "template": null,
+  "seconds": 60
+ },
+ {
+  "grader": "gsm_symbolic",
+  "by": "",
+  "template": null,
+  "seconds": 133
+ },
+ {
+  "grader": "intermediate_integration",
+  "by": "miner",
+  "verdict": "accepted",
+  "template": [
+   {
+    "text": "Integral(",
+    "type": "literal"
+   },
+   {
+    "after": "\u222b ",
+    "before": " dx",
+    "nth": 0,
+    "type": "span"
+   },
+   {
+    "text": ", x)",
+    "type": "literal"
+   }
+  ],
+  "seconds": 1262
+ },
+ {
+  "grader": "isomorphic_strings",
+  "by": "",
+  "template": null,
+  "seconds": 40
+ },
+ {
+  "grader": "jugs",
+  "by": "",
+  "template": null,
+  "seconds": 94
+ },
+ {
+  "grader": "kakurasu",
+  "by": "",
+  "template": null,
+  "seconds": 146
+ },
+ {
+  "grader": "knight_swap",
+  "by": "",
+  "template": null,
+  "seconds": 126
+ },
+ {
+  "grader": "knights_knaves",
+  "by": "",
+  "template": null,
+  "seconds": 144
+ },
+ {
+  "grader": "largest_island",
+  "by": "",
+  "template": null,
+  "seconds": 151
+ },
+ {
+  "grader": "leg_counting",
+  "by": "",
+  "template": null,
+  "seconds": 131
+ },
+ {
+  "grader": "letter_counting",
+  "by": "",
+  "template": null,
+  "seconds": 121
+ },
+ {
+  "grader": "letter_jumble",
+  "by": "",
+  "template": null,
+  "seconds": 19
+ },
+ {
+  "grader": "list_functions",
+  "by": "",
+  "template": null,
+  "seconds": 21
+ },
+ {
+  "grader": "mahjong_puzzle",
+  "by": "",
+  "template": null,
+  "seconds": 17
+ },
+ {
+  "grader": "manipulate_matrix",
+  "by": "",
+  "template": null,
+  "seconds": 34
+ },
+ {
+  "grader": "maze",
+  "by": "",
+  "template": null,
+  "seconds": 89
+ },
+ {
+  "grader": "mini_sudoku",
+  "by": "",
+  "template": null,
+  "seconds": 22
+ },
+ {
+  "grader": "modulo_grid",
+  "by": "",
+  "template": null,
+  "seconds": 23
+ },
+ {
+  "grader": "n_queens",
+  "by": "",
+  "template": null,
+  "seconds": 28
+ },
+ {
+  "grader": "needle_haystack",
+  "by": "",
+  "template": null,
+  "seconds": 73
+ },
+ {
+  "grader": "number_filtering",
+  "by": "",
+  "template": null,
+  "seconds": 110
+ },
+ {
+  "grader": "number_format",
+  "by": "",
+  "template": null,
+  "seconds": 31
+ },
+ {
+  "grader": "number_sequence",
+  "by": "",
+  "template": null,
+  "seconds": 27
+ },
+ {
+  "grader": "number_sorting",
+  "by": "miner",
+  "verdict": "accepted",
+  "template": [
+   {
+    "text": "[",
+    "type": "literal"
+   },
+   {
+    "after": "rs in descending order: ",
+    "before": "\n",
+    "form": "NaN",
+    "kind": "number",
+    "sep": ", ",
+    "type": "each"
+   },
+   {
+    "after": "ers in ascending order: ",
+    "before": "\n",
+    "form": "NaN",
+    "kind": "number",
+    "sep": ", ",
+    "type": "each"
+   },
+   {
+    "text": "]",
+    "type": "literal"
+   }
+  ],
+  "seconds": 101
+ },
+ {
+  "grader": "palindrome_generation",
+  "by": "",
+  "template": null,
+  "seconds": 34
+ },
+ {
+  "grader": "palindrome_partitioning",
+  "by": "",
+  "template": null,
+  "seconds": 29
+ },
+ {
+  "grader": "path_star",
+  "by": "",
+  "template": null,
+  "seconds": 25
+ },
+ {
+  "grader": "polynomial_equations",
+  "by": "",
+  "template": null,
+  "seconds": 31
+ },
+ {
+  "grader": "pool_matrix",
+  "by": "",
+  "template": null,
+  "seconds": 20
+ },
+ {
+  "grader": "power_function",
+  "by": "",
+  "template": null,
+  "seconds": 36
+ },
+ {
+  "grader": "products",
+  "by": "",
+  "template": null,
+  "seconds": 86
+ },
+ {
+  "grader": "propositional_logic",
+  "by": "",
+  "template": null,
+  "seconds": 27
+ },
+ {
+  "grader": "quantum_lock",
+  "by": "",
+  "template": null,
+  "seconds": 30
+ },
+ {
+  "grader": "ransom_note",
+  "by": "",
+  "template": null,
+  "seconds": 28
+ },
+ {
+  "grader": "rearc",
+  "by": "",
+  "template": null,
+  "seconds": 111
+ },
+ {
+  "grader": "rectangle_count",
+  "by": "",
+  "template": null,
+  "seconds": 26
+ },
+ {
+  "grader": "rotate_matrix",
+  "by": "",
+  "template": null,
+  "seconds": 23
+ },
+ {
+  "grader": "rotten_oranges",
+  "by": "",
+  "template": null,
+  "seconds": 27
+ },
+ {
+  "grader": "rush_hour",
+  "by": "",
+  "template": null,
+  "seconds": 33
+ },
+ {
+  "grader": "self_reference",
+  "by": "",
+  "template": null,
+  "seconds": 38
+ },
+ {
+  "grader": "sentence_reordering",
+  "by": "",
+  "template": null,
+  "seconds": 20
+ },
+ {
+  "grader": "shortest_path",
+  "by": "",
+  "template": null,
+  "seconds": 16
+ },
+ {
+  "grader": "simple_equations",
+  "by": "",
+  "template": null,
+  "seconds": 16
+ },
+ {
+  "grader": "simple_geometry",
+  "by": "",
+  "template": null,
+  "seconds": 64
+ },
+ {
+  "grader": "sokoban",
+  "by": "",
+  "template": null,
+  "seconds": 27
+ },
+ {
+  "grader": "spiral_matrix",
+  "by": "",
+  "template": null,
+  "seconds": 18
+ },
+ {
+  "grader": "string_insertion",
+  "by": "",
+  "template": null,
+  "seconds": 57
+ },
+ {
+  "grader": "string_manipulation",
+  "by": "",
+  "template": null,
+  "seconds": 61
+ },
+ {
+  "grader": "string_splitting",
+  "by": "",
+  "template": null,
+  "seconds": 16
+ },
+ {
+  "grader": "string_synthesis",
+  "by": "",
+  "template": null,
+  "seconds": 15
+ },
+ {
+  "grader": "sudoku",
+  "by": "",
+  "template": null,
+  "seconds": 26
+ },
+ {
+  "grader": "survo",
+  "by": "",
+  "template": null,
+  "seconds": 15
+ },
+ {
+  "grader": "syllogism",
+  "by": "",
+  "template": null,
+  "seconds": 19
+ },
+ {
+  "grader": "time_intervals",
+  "by": "",
+  "template": null,
+  "seconds": 15
+ },
+ {
+  "grader": "tower_of_hanoi",
+  "by": "",
+  "template": null,
+  "seconds": 30
+ },
+ {
+  "grader": "tsumego",
+  "by": "",
+  "template": null,
+  "seconds": 15
+ },
+ {
+  "grader": "word_ladder",
+  "by": "",
+  "template": null,
+  "seconds": 63
+ },
+ {
+  "grader": "word_sequence_reversal",
+  "by": "",
+  "template": null,
+  "seconds": 15
+ },
+ {
+  "grader": "arc_agi",
+  "by": "",
+  "template": null,
+  "seconds": 71
+ },
+ {
+  "grader": "bf",
+  "by": "",
+  "template": null,
+  "seconds": 19
+ },
+ {
+  "grader": "figlet_font",
+  "by": "",
+  "template": null,
+  "seconds": 17
+ },
+ {
+  "grader": "game_of_life",
+  "by": "",
+  "template": null,
+  "seconds": 29
+ },
+ {
+  "grader": "rubiks_cube",
+  "by": "",
+  "template": null,
+  "seconds": 22
+ },
+ {
+  "grader": "zebra_puzzles",
+  "by": "",
+  "template": null,
+  "seconds": 69
+ }
+]

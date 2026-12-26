@@ -71,3 +71,5 @@ In the first three runs the first lessons use the right numbers and usually miss
 | propositional_logic | [587](https://github.com/open-thought/reasoning-gym/issues/587), 10 November | missed. It has no stored answers, so the maintainer would have to confirm | same |
 
 What this shows: five hits, all real, and no false alarm on the 99 other graders that finished. What it does not show: blind discovery of all five. The shapes for the three "known" graders were in the miner's list because those holes were already known when it was written. The last column used the reports as a lesson, which is what a miner would do.
+
+The improved miner then searched all 105 graders at the version that is listed today (`sim/backtest-e6afae9.json`). It found six holes, in puzzle24, simple_integration, intermediate_integration, polynomial_multiplication, number_sorting and countdown. All six are in the reports above and still open. It flagged nothing else.
