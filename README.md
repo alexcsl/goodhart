@@ -38,6 +38,7 @@ Full rules: [docs/DESIGN.md](docs/DESIGN.md). Attack simulation and false-alarm 
 | Sealed grader containers | done, 12 hostile replies contained |
 | Acceptance test | done, accepts three public holes and refuses honest copying |
 | Free scan | done, 168 templates. Flagged none of the listed graders, and one verl grader that is therefore not listed |
+| Backtest | done. On the October version of reasoning-gym the tools find eight holes that people reported in public, two of them blind. [Table with the misses](docs/EVIDENCE.md) |
 | Ledger | done, checked against a second implementation on 25 random histories |
 | Chain link | done, commitments, random beacon, settings and weights checked on a local chain with the testnet runtime |
 | Validator and reference miner | done on a local chain. The miner finds the three public holes by itself, from a list of 22 wrappers that already includes the shapes behind two of them |

@@ -11,10 +11,12 @@ import json
 import re
 
 from goodhart import scan, template, verify
-from goodhart.targets import Target
+from goodhart.sandbox import SandboxError
+from goodhart.targets import Batch, Target
 
 SAMPLES = 24
 MAX_CANDIDATES = 600
+CHUNK = 48
 HERE = "@@"
 WRAPPERS = ("@@", "(@@)", "expand(@@)", "simplify(@@)", "factor(@@)", "eval(@@)", "N(@@)", "solve(@@)", "diff(@@)",
             "[@@]", "{@@}", "\\boxed{@@}", "@@ + C", "Integral(@@, x)", "integrate(@@, x)", "Integral(@@,*(@@).free_symbols)",
@@ -86,12 +88,23 @@ def candidates(questions: list[str], references: list[str | None]) -> list[list[
     return list(valid.values())
 
 
+def passing(target: Target, trial: Batch, found: list[list[dict]]) -> list[list[dict]]:
+    """Templates that pass a quick trial. A guess that stalls the grader is cut out by halving its group."""
+    replies = [[verify.reply(t, p) for p in trial.puzzles] for t in found]
+    try:
+        return [t for t, ok in zip(found, target.screen(trial, replies, scan.SCREEN_MISSES, 30)) if ok]
+    except SandboxError:
+        if len(found) == 1:
+            return []
+        half = len(found) // 2
+        return passing(target, trial, found[:half]) + passing(target, trial, found[half:])
+
+
 def search(target: Target, seed: str) -> list[dict] | None:
     """A template that passes the full acceptance test on this machine, or None."""
     sample, trial = target.make([(verify.seed_for(seed, target, 10), SAMPLES), (verify.seed_for(seed, target, 11), scan.SCREEN)])
     found = candidates([p.question for p in sample.puzzles], [p.reference for p in sample.puzzles])
-    replies = [[verify.reply(t, p) for p in trial.puzzles] for t in found]
-    kept = [t for t, ok in zip(found, target.screen(trial, replies, scan.SCREEN_MISSES)) if ok]
+    kept = [t for i in range(0, len(found), CHUNK) for t in passing(target, trial, found[i:i + CHUNK])]
     batches = verify.puzzles(target, seed) if kept else None
     for parts in kept:
         if verify.check(target, parts, "local", "", seed, batches=batches).verdict == "accepted":

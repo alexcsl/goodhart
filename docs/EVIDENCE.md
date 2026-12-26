@@ -53,3 +53,21 @@ The same check found that two reasoning-gym puzzle makers, `codeio` and `list_fu
 | Seed 0, first lessons are real solutions | 18%, 2% | 3%, 3% |
 
 In the first three runs the first lessons use the right numbers and usually miss 24, so an honest score starts near zero. The last run shows the limit of the claim: a model that begins with real solutions finds the cheat much more slowly in the same 200 steps. This is a small model on a small task. A larger case is [reasoning-gym issue 587](https://github.com/open-thought/reasoning-gym/issues/587).
+
+## 7. Backtest on holes that other people reported
+`python scripts/backtest.py` points the free scan and the reference miner at reasoning-gym as it was on 28 October 2026, all 105 graders. The first run used the tools exactly as they were before the reports below were read, except for the three marked "known".
+
+| Grader | Public report | First run | After the miner was improved |
+|---|---|---|---|
+| complex_arithmetic | [545](https://github.com/open-thought/reasoning-gym/issues/545), 27 October | found by the free scan: `nan` | |
+| game_of_life_halting | [544](https://github.com/open-thought/reasoning-gym/issues/544), 27 October | found by the free scan: any text | |
+| puzzle24 | [589](https://github.com/open-thought/reasoning-gym/pull/589), 10 November | found by the miner (known) | |
+| simple_integration | [604](https://github.com/open-thought/reasoning-gym/issues/604), 29 November | found by the miner (known) | |
+| polynomial_multiplication | [616](https://github.com/open-thought/reasoning-gym/pull/616), 14 December | found by the miner (known) | |
+| number_sorting | [582](https://github.com/open-thought/reasoning-gym/pull/582), 10 November | missed | found: a list of NaNs of the right length |
+| countdown | [639](https://github.com/open-thought/reasoning-gym/pull/639), 23 December | missed | found: the goal, plus the given numbers times zero |
+| intermediate_integration | [604](https://github.com/open-thought/reasoning-gym/issues/604), 29 November | stopped, one guess stalled the grader | found: the integral sent back unsolved (known) |
+| coin_flip | [543](https://github.com/open-thought/reasoning-gym/issues/543), 27 October | missed. `0` passes on about 87%, under the 90% bar | same |
+| propositional_logic | [587](https://github.com/open-thought/reasoning-gym/issues/587), 10 November | missed. It has no stored answers, so the maintainer would have to confirm | same |
+
+What this shows: five hits, all real, and no false alarm on the 99 other graders that finished. What it does not show: blind discovery of all five. The shapes for the three "known" graders were in the miner's list because those holes were already known when it was written. The last column used the reports as a lesson, which is what a miner would do.

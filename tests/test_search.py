@@ -1,6 +1,7 @@
 import json
 
 from goodhart import search, template
+from goodhart.sandbox import SandboxError
 from test_verify import fake, words
 
 QUESTIONS = [f"Integrate: ∫ {i}*x**{i + 1} dx\nWrite C." for i in range(2, 12)]
@@ -37,3 +38,14 @@ def local(score):
 def test_it_finds_a_hole_and_reports_none_on_a_sound_grader():
     assert search.search(local(lambda reply, p: reply.startswith("sorted([")), "s")
     assert search.search(local(lambda reply, p: reply == p.reference), "s") is None
+
+
+def test_one_guess_that_stalls_the_grader_does_not_hide_a_hole():
+    class Stalls(Local):
+        def screen(self, batch, replies, misses, seconds=0):
+            if any(r.startswith("(") for reply in replies for r in reply):
+                raise SandboxError("time limit reached")
+            return super().screen(batch, replies, misses)
+
+    f = local(lambda reply, p: reply.startswith("sorted(["))
+    assert search.search(Stalls(*(getattr(f, n) for n in f.__dataclass_fields__)), "s")
