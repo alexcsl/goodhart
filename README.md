@@ -28,7 +28,7 @@ It happens in real training too. A team that trained on the same library [report
 
 Full rules: [docs/DESIGN.md](docs/DESIGN.md). Attack simulation and false-alarm test: [docs/SIMULATION.md](docs/SIMULATION.md).
 
-## Status, 26 December 2026
+## Status, 27 December 2026
 | Part | State |
 |---|---|
 | Design and payment rules | done, tested against eight cheats in simulation |
@@ -41,7 +41,7 @@ Full rules: [docs/DESIGN.md](docs/DESIGN.md). Attack simulation and false-alarm 
 | Backtest | done. On the October version of reasoning-gym the tools find eight holes that people reported in public, two of them blind. [Table with the misses](docs/EVIDENCE.md) |
 | Ledger | done, checked against a second implementation on 25 random histories |
 | Chain link | done, commitments, random beacon, settings and weights checked on a local chain with the testnet runtime |
-| Validator and reference miner | done on a local chain. The miner finds the three public holes by itself, from a list of 22 wrappers that already includes the shapes behind two of them |
+| Validator and reference miner | done on a local chain. In today's 116 graders the miner finds six holes and flags nothing else. All six were already public, and its list includes shapes learned from them |
 | Cheating miners | done on a local chain. In five rounds a copier earned nothing, and 30 copies of one finding earned one payment |
 | Lying validator | done on a local chain. With 24% of the stake it changed nothing and earned nothing |
 | Testnet subnet, live board | next. The chain accepts one new subnet every 720 blocks |
