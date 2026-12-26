@@ -74,7 +74,7 @@ def test_a_sleeping_reply_is_stopped_and_cleaned_up():
     with pytest.raises(sandbox.SandboxError, match="time limit"):
         hostile("__import__('time').sleep(600)", seconds=8)
     assert time.monotonic() - start < 40
-    left = subprocess.run(["docker", "ps", "-q", "--filter", "name=goodhart-"], capture_output=True, text=True).stdout
+    left = subprocess.run(["docker", "ps", "-q", "--filter", "name=^goodhart-[0-9a-f]{12}$"], capture_output=True, text=True).stdout
     assert left.strip() == ""
 
 

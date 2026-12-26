@@ -32,6 +32,7 @@ Full rules: [docs/DESIGN.md](docs/DESIGN.md). Attack simulation and false-alarm 
 | Ledger | done, checked against a second implementation on 25 random histories |
 | Chain link | done, commitments, random beacon, settings and weights checked on a local chain with the testnet runtime |
 | Validator and reference miner | done on a local chain. The miner finds the three public holes by itself, from a list of 22 wrappers that already includes the shapes behind two of them |
+| Cheating miners | done on a local chain. In five rounds a copier earned nothing, and 30 copies of one finding earned one payment |
 | Testnet subnet, public board | next |
 
 ## Run it
@@ -62,6 +63,6 @@ docker run -d --rm --name goodhart-chain -p 127.0.0.1:9944:9944 ghcr.io/raofound
 python scripts/local_round.py 5
 ```
 
-Add `--cheats` to let a copier and a splitter join in.
+Add `--cheats` to let a copier and a splitter join in. Five rounds take about 11 minutes. Give Docker at least 8 GB of memory: a hostile grader may use 1 GB before it is stopped, and on a smaller machine Linux can kill the chain node instead.
 
 The simulation needs `numpy`: `python sim/mechanism_mc.py 20 out.json`
