@@ -24,6 +24,7 @@ from goodhart import chain, rounds, targets, transport  # noqa: E402
 ALICE = "0xe5be9a5092b81bca64be81d212e7f2f9eba183bb7a90954f7b76361f6edb5c0a"   # public dev key, funded only on local chains
 REVEAL, SETTLE = "240", "300"       # the local chain is 48 times faster, the random beacon is not
 START = time.time()
+transport.allow_private = True
 KEEP = ("puzzle24", "simple_integration", "polynomial_multiplication")
 
 

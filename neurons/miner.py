@@ -102,6 +102,7 @@ def main() -> None:
     parser.add_argument("--templates", type=pathlib.Path)
     parser.add_argument("--listing", type=pathlib.Path, default=targets.LISTING)
     args = parser.parse_args()
+    transport.allow_private = args.network == "local"
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
     miner = Miner(chain.Chain(args.network, args.netuid, bt.Wallet(args.wallet, args.hotkey, args.wallet_path)), args.templates, args.listing)
     while True:

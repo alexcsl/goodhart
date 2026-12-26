@@ -190,6 +190,7 @@ def main() -> None:
     parser.add_argument("--reveal", type=int, default=rounds.REVEAL)
     parser.add_argument("--settle", type=int, default=rounds.SETTLE)
     args = parser.parse_args()
+    transport.allow_private = args.network == "local"
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
     wallet = bt.Wallet(args.wallet, args.hotkey, args.wallet_path)
     node = Validator(chain.Chain(args.network, args.netuid, wallet), args.state, args.listing, args.reveal, args.settle)

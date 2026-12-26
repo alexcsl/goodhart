@@ -7,9 +7,12 @@ from __future__ import annotations
 
 import dataclasses
 import http.client
+import ipaddress
 import json
 import os
 import pathlib
+import socket
+import ssl
 import threading
 import urllib.parse
 from collections.abc import Callable
@@ -27,6 +30,7 @@ MAX_BODY = 8 * 1024
 MAX_SHARE = 16 * 1024 * 1024
 MAX_BUSY = 16
 SECONDS = 10
+allow_private = False       # only the local test chain turns this on
 
 
 class TransportError(Exception):
@@ -126,14 +130,30 @@ def serve(host: str, port: int, box: Box, on_reveal: Callable[[Reveal], str],
     return server
 
 
+def _connect(host: str, port: int) -> socket.socket:
+    """Addresses come from the chain, so anyone can write them. Only public ones are used.
+
+    The socket goes to the address that was checked, so a second DNS answer changes nothing.
+    """
+    found = [ipaddress.ip_address(i[4][0].split("%")[0]) for i in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)]
+    plain = [getattr(ip, "ipv4_mapped", None) or ip for ip in found]
+    if not plain or not allow_private and any(not ip.is_global or ip.is_multicast for ip in plain):
+        raise TransportError("not a public address")
+    return socket.create_connection((str(plain[0]), port), timeout=SECONDS)
+
+
 def _call(method: str, url: str, path: str, body: bytes = b"", headers: dict | None = None) -> tuple[int, bytes]:
     parts = urllib.parse.urlsplit(url)
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise TransportError("bad address")
-    kind = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
+    secure = parts.scheme == "https"
     try:
-        link = kind(parts.hostname, parts.port, timeout=SECONDS)
+        port = parts.port or (443 if secure else 80)
+        link = http.client.HTTPConnection(parts.hostname, port, timeout=SECONDS)
+        link.sock = _connect(parts.hostname, port)
         try:
+            if secure:
+                link.sock = ssl.create_default_context().wrap_socket(link.sock, server_hostname=parts.hostname)
             link.request(method, path, body, headers or {})
             answer = link.getresponse()
             data = answer.read(MAX_SHARE + 1)

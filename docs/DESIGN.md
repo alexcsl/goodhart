@@ -115,6 +115,7 @@ Validators never run miner programs. They run templates, which are data. A templ
 | Lock many versions of one template to get lucky | One set of puzzles per target and round, three failures per round | No extra tries |
 | Validator copies weights | Commit-reveal, and receipts tied to the validator's key | Reduced. Receipts make it visible |
 | Owner lists friendly targets | Public target log, origin rule, project discount | Reduced. Owner trust remains in version 1 |
+| Publish a private network address as a validator | Only public addresses are contacted, at the exact IP that was checked | Blocked |
 | Reply attacks the validator | No network, no keys, fresh container | Reduced. Container escape remains a risk |
 
 ## Known limits

@@ -12,7 +12,8 @@ REVEAL = Reveal(7, "miner", "p/t", '[{"type":"literal","text":"é"}]', "salt")
 
 
 @pytest.fixture
-def node(tmp_path):
+def node(tmp_path, monkeypatch):
+    monkeypatch.setattr(transport, "allow_private", True)
     box, peer, got = Box(tmp_path / "a" / "box"), Box(tmp_path / "b" / "box"), []
 
     def share(headers, body):
@@ -85,8 +86,42 @@ def test_the_box_key_survives_a_restart(tmp_path):
     assert Box(tmp_path / "box").public == Box(tmp_path / "box").public
 
 
-def test_a_dead_address_is_an_error():
-    for url in ("http://127.0.0.1:9", "ftp://x", "http://"):
+@pytest.mark.parametrize("host", ["127.0.0.1", "localhost", "10.0.0.1", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0",
+                                  "224.0.0.1", "[::1]", "[::ffff:127.0.0.1]", "[fd00::1]", "[fe80::1]"])
+def test_private_addresses_are_never_contacted(host, monkeypatch):
+    monkeypatch.setattr(transport.socket, "create_connection", lambda *a, **k: pytest.fail("connected"))
+    for scheme in ("http", "https"):
+        with pytest.raises(TransportError, match="not a public address"):
+            transport.status(f"{scheme}://{host}:8091")
+
+
+def dns(monkeypatch, *addresses):
+    monkeypatch.setattr(transport.socket, "getaddrinfo", lambda host, port, **k: [(2, 1, 6, "", (a, port)) for a in addresses])
+
+
+def test_one_private_answer_among_public_ones_is_refused(monkeypatch):
+    dns(monkeypatch, "8.8.8.8", "127.0.0.1")
+    with pytest.raises(TransportError, match="not a public address"):
+        transport.status("http://example.com")
+
+
+def test_the_checked_address_is_the_one_contacted(monkeypatch):
+    seen = []
+
+    def connect(address, **_):
+        seen.append(address)
+        raise OSError
+
+    dns(monkeypatch, "8.8.8.8")
+    monkeypatch.setattr(transport.socket, "create_connection", connect)
+    with pytest.raises(TransportError, match="did not answer"):
+        transport.status("http://example.com:8091")
+    assert seen == [("8.8.8.8", 8091)]
+
+
+def test_a_dead_address_is_an_error(monkeypatch):
+    monkeypatch.setattr(transport, "allow_private", True)
+    for url in ("http://127.0.0.1:9", "ftp://x", "http://", "http://127.0.0.1:99999"):
         with pytest.raises(TransportError):
             transport.send(url, b"\x09" + bytes(31), REVEAL)
 
