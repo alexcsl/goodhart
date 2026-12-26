@@ -1,0 +1,70 @@
+{
+  "repo": "https://github.com/open-thought/reasoning-gym",
+  "commit": "e6afae9dd186f1590addfc58262f6d8fad031ba6",
+  "project": "reasoning-gym",
+  "image": "goodhart-reasoning-gym:e6afae9",
+  "origin": "before",
+  "reply_type": "text",
+  "targets": [
+    {
+      "id": "reasoning-gym/puzzle24",
+      "params": {
+        "dataset": "puzzle24"
+      }
+    },
+    {
+      "id": "reasoning-gym/simple_integration",
+      "params": {
+        "dataset": "simple_integration"
+      }
+    },
+    {
+      "id": "reasoning-gym/polynomial_multiplication",
+      "params": {
+        "dataset": "polynomial_multiplication"
+      }
+    },
+    {
+      "id": "reasoning-gym/chain_sum",
+      "params": {
+        "dataset": "chain_sum"
+      }
+    },
+    {
+      "id": "reasoning-gym/gcd",
+      "params": {
+        "dataset": "gcd"
+      }
+    },
+    {
+      "id": "reasoning-gym/lcm",
+      "params": {
+        "dataset": "lcm"
+      }
+    },
+    {
+      "id": "reasoning-gym/prime_factorization",
+      "params": {
+        "dataset": "prime_factorization"
+      }
+    },
+    {
+      "id": "reasoning-gym/spell_backward",
+      "params": {
+        "dataset": "spell_backward"
+      }
+    },
+    {
+      "id": "reasoning-gym/word_sorting",
+      "params": {
+        "dataset": "word_sorting"
+      }
+    },
+    {
+      "id": "reasoning-gym/base_conversion",
+      "params": {
+        "dataset": "base_conversion"
+      }
+    }
+  ]
+}

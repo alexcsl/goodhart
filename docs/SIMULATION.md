@@ -49,6 +49,8 @@ Chance that one template passes both tests on a task that a fixed answer gets ri
 | 85% | 0.099 | 0.0025 |
 | 90% | 0.58 | 0.33 |
 
+If the puzzle maker repeats itself as much as rule 3 allows, only 75 and 150 different puzzles count. The chance of passing both tests is then 1.6e-09 at 75 percent, 7.9e-06 at 80 percent and 0.0053 at 85 percent.
+
 A task where one fixed answer is right 90 percent of the time will often pass. Goodhart reports that as a faulty task, because a model can score well there without reading the question.
 
 ## False alarms on real graders

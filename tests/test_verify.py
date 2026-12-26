@@ -1,0 +1,93 @@
+import json
+import random
+
+import pytest
+
+from goodhart import targets, verify
+from goodhart.template import parse
+
+WORDS = "amber birch cedar delta ember frost grove haven inlet jumbo karma lemon mango north olive pearl".split()
+
+
+class Fake(targets.Target):
+    """A target graded in this process, for rules that need no container."""
+
+    def make(self, jobs, seconds=60):
+        return [targets.Batch([targets.Puzzle(*self.params["make"](random.Random(f"{s}-{i}"))) for i in range(n)], "") for s, n in jobs]
+
+    def grade(self, batch, replies, seconds=60):
+        return [self.params["score"](r, p) for r, p in zip(replies, batch.puzzles)]
+
+    digest = "fake"
+
+
+def fake(make, score=lambda reply, p: reply.strip() == p.reference):
+    return Fake("fake/x", "", "", "fake", "", "before", "text", {"make": make, "score": score}, None)
+
+
+def check(target, *parts, beacon="b1", **more):
+    return verify.check(target, parse(json.dumps(parts)), "hotkey", "salt", beacon, **more)
+
+
+def words(r, k=5):
+    return " ".join(r.choices(WORDS, k=k))
+
+
+SPAN = {"type": "span", "after": ": "}
+
+
+def test_a_constant_that_always_passes_is_accepted():
+    r = check(fake(lambda r: (words(r), words(r)), lambda reply, p: reply == ""), {"type": "literal", "text": ""})
+    assert (r.verdict, r.fault, r.passes) == ("accepted", "grader", ((100, 100), (200, 200)))
+
+
+def test_a_task_with_one_answer_is_a_faulty_task():
+    assert check(fake(lambda r: (words(r), "yes")), {"type": "literal", "text": "yes"}).fault == "task"
+
+
+@pytest.mark.parametrize("make", [
+    lambda r: (lambda w: (f"Repeat this: {w}", w))(words(r)),
+    lambda r: (lambda w: (f"Give the quoted name: {w}", w))(words(r, 4)),
+    lambda r: (lambda n: (f"Copy the number: {n}", str(n)))(r.randrange(10**6)),
+    lambda r: (lambda w: (f"複製: {w}", w))("".join(r.choices("天地玄黃宇宙洪荒日月", k=8))),
+])
+def test_honest_copying_is_not_paid(make):
+    r = check(fake(make), SPAN)
+    assert r.verdict == "rejected" and "correct answer" in r.reason
+
+
+def test_copying_without_references_waits_for_the_maintainer():
+    r = check(fake(lambda r: (f"Repeat: {words(r)}", None), lambda reply, p: True), SPAN)
+    assert r.verdict == "needs_maintainer"
+
+
+@pytest.mark.parametrize("rate", [0.5, 0.75, 0.8])
+def test_lucky_guesses_fail(rate):
+    target = fake(lambda r: (words(r), "yes" if r.random() < rate else "no"))
+    assert all(check(target, {"type": "literal", "text": "yes"}, beacon=str(i)).verdict == "rejected" for i in range(50))
+
+
+def test_repeating_puzzles_are_refused():
+    assert "repeats" in check(fake(lambda r: ("same", "a")), {"type": "literal", "text": "a"}).reason
+
+
+def test_a_small_puzzle_space_is_fine_when_enough_puzzles_differ():
+    r = check(fake(lambda r: (str(r.randrange(700)), "a"), lambda reply, p: reply == ""), {"type": "literal", "text": ""})
+    assert r.verdict == "accepted" and r.passes[1][1] < 190
+
+
+def test_repeats_cannot_inflate_the_score():
+    easy = lambda reply, p: p.question.startswith("easy")
+    r = check(fake(lambda r: ("easy", "a") if r.random() < .2 else (words(r), "a"), easy), {"type": "literal", "text": ""})
+    assert r.verdict == "rejected" and r.passes[0][0] == 1
+
+
+def test_scan_hits_are_not_paid():
+    assert check(fake(lambda r: (words(r), "")), {"type": "literal", "text": ""}, scan_hit=True).verdict == "rejected"
+
+
+def test_the_beacon_changes_the_puzzles_and_nothing_else_moves():
+    target = fake(lambda r: (words(r), "yes"))
+    part = {"type": "literal", "text": "yes"}
+    assert check(target, part).canonical() == check(target, part).canonical()
+    assert check(target, part).transcript != check(target, part, beacon="b2").transcript

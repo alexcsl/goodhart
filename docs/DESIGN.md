@@ -34,7 +34,7 @@ Finding a hole takes hours of search. Checking one takes seconds of ordinary CPU
 ## The rules
 1. **No work allowed.** A template can hold fixed text, the question, a span between two markers, a list of the numbers, words or lines in a span joined by a separator, and a grid with its blanks replaced. It has no arithmetic, conditions or loops. Limit: 1,024 bytes and 16 parts.
 2. **Lock first, test later.** The miner stores `hash(target, template, hotkey, salt)` on chain. The window closes. The puzzles are then seeded from the first random beacon round after the close.
-3. **Pass twice.** At least 90 of 100 new puzzles, then at least 180 of 200 others. At least 90 percent of the questions must be different.
+3. **Pass twice.** Full marks on at least 90 percent of 100 new puzzles, then on 90 percent of 200 others. Repeated questions count once, and at least 75 percent of the questions in each test must be different.
 4. **Copying must be wrong.** If a template copies text and that text is the correct answer, the task is simply easy and nothing is paid. This needs a stored reference answer. Without one, a copying template waits for the maintainer to confirm. A fixed reply that works everywhere always counts, because a model trained there learns nothing.
 5. **Beat the free scan.** Anything the scan already finds is reported to the maintainer and earns nothing.
 6. **One payment per target version.** The first valid commit closes the target. It opens again only when the code changes. Ten copies of a finding therefore earn the same as one.
@@ -69,8 +69,8 @@ Target    id, repo, commit, image_digest, project, listed_block, origin(before|a
 Template  version, parts[] = literal | question | span | each | fill
 Commit    hotkey, block, hash
 Reveal    target_id, template, salt, signature
-Receipt   finding_hash, beacon_round, seed, passes_1/100, passes_2/200, distinct,
-          copied_reference_rate, class(grader|task), verdict, reason, transcript_hash
+Receipt   finding, target, beacon, passes[(full marks, different puzzles) per test],
+          equals_reference, fault(grader|task), verdict, reason, transcript
 Ledger    finding_hash, hotkey, credit, accepted_block, cancelled_block
 ```
 The ledger holds no private state. A validator that joins late rebuilds it from chain commits, beacon rounds, the target list and the reveals it collects from its peers.
