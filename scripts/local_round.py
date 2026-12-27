@@ -96,11 +96,12 @@ def main():
     if cheats:
         running["copier"] = start("cheats", "copier", "copier", "--hotkeys", "copier", "--templates", str(folder / "copier-templates"))
         running["splitter"] = start("cheats", "splitter", "splitter", "--hotkeys", "split1", "split2", "--templates", str(folder / "split-templates"))
-    crashed = fixed = False
+    crashed, fixed = False, 0
     try:
         while True:
             time.sleep(3)
-            done = [len(list((folder / v / "rounds").glob("*.json"))) for v in ("val1", "val2")]
+            settled = [sorted(int(f.stem) for f in (folder / v / "rounds").glob("*.json")) for v in ("val1", "val2")]
+            done, newest = min(map(len, settled)), min(max(s, default=0) for s in settled)
             if not crashed and any((folder / "val2" / "reveals").glob("*.json")):
                 running["val2"].kill()
                 running["val2"].wait()
@@ -115,18 +116,18 @@ def main():
                          for f in (folder / "val1" / "rounds").glob("*.json") for r in json.loads(f.read_text())["records"])
             if crashed and not fixed and broken:
                 fix = targets.load_all()["reasoning-gym/puzzle24@pr589"]
-                data["targets"].append({"id": fix.id, "version": fix.digest, "block": chain.bounds(chain.window_of(owner.block()) + 1)[0]})
+                fixed = chain.window_of(owner.block()) + 1
+                data["targets"].append({"id": fix.id, "version": fix.digest, "block": chain.bounds(fixed)[0]})
                 publish()
                 for name, port in (("val1", 8191), ("val2", 8192)):
                     running[name].kill()
                     running[name].wait()
                     running[name] = validator(name, port)
-                fixed, wanted = True, max(wanted, min(done) + 2)
-                say("listed a proposed fix")
-            if fixed and min(done) >= wanted + 1:
+                say("listed a proposed fix from window", fixed)
+            if fixed and done > wanted and newest > fixed:
                 break
-            if time.time() - START > 1500:
-                sys.exit(f"not finished in time, rounds {done}, see {folder}")
+            if time.time() - START > 1800:
+                sys.exit(f"not finished in time, {done} rounds, see {folder}")
         rows = [transport.status(f"http://127.0.0.1:{p}") for p in (8191, 8192)]
         end = min(r["settled"] for r in rows) - 1      # the newest round may still get a late reveal
         kept = []

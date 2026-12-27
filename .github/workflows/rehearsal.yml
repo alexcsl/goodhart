@@ -1,0 +1,24 @@
+name: rehearsal       # a whole subnet on a private chain: two validators, a miner, two cheats, a crash and a fix
+on:
+  push:
+    paths: [goodhart/**, neurons/**, scripts/local_round.py, .github/workflows/rehearsal.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rehearsal-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  subnet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -e ".[node]"
+      - run: sh scripts/build_target.sh
+      - run: docker run -d --rm --name goodhart-chain -p 127.0.0.1:9944:9944 ghcr.io/raofoundation/subtensor-localnet:testnet && sleep 30
+      - run: python scripts/local_round.py 5 --cheats
+      - if: failure()
+        run: tail -n 60 /tmp/goodhart-local-*/*.log

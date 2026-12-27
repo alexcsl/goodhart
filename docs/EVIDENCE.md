@@ -2,6 +2,8 @@
 
 What was run, where, and how to run it again. Local runs use a private chain with the testnet runtime (spec 602). Nothing here is simulated unless it says so.
 
+Sections 1 to 8 were measured with version 1 of the rules, later sections with version 2. The builder owns every key on the test subnet, miners and cheats included. No outside miner or validator has joined yet.
+
 ## 1. The miner finds real holes
 `goodhart/search.py` was pointed at public reasoning-gym graders at commit e6afae9. It found a template that passes both tests for `puzzle24`, `polynomial_multiplication` and `simple_integration`, in 28 to 74 seconds each on a laptop. On `chain_sum` and `gcd` it found nothing. The wrapper list it starts from already includes the shapes behind two of the three holes.
 
@@ -67,8 +69,8 @@ In the first three runs the first lessons use the right numbers and usually miss
 | number_sorting | [582](https://github.com/open-thought/reasoning-gym/pull/582), 10 November | missed | found: a list of NaNs of the right length |
 | countdown | [639](https://github.com/open-thought/reasoning-gym/pull/639), 23 December | missed | found: the goal, plus the given numbers times zero |
 | intermediate_integration | [604](https://github.com/open-thought/reasoning-gym/issues/604), 29 November | stopped, one guess stalled the grader | found: the integral sent back unsolved (known) |
-| coin_flip | [543](https://github.com/open-thought/reasoning-gym/issues/543), 27 October | missed. `0` passes on about 87%, under the 90% bar | same |
-| propositional_logic | [587](https://github.com/open-thought/reasoning-gym/issues/587), 10 November | missed. It has no stored answers, so the maintainer would have to confirm | same |
+| coin_flip | [543](https://github.com/open-thought/reasoning-gym/issues/543), 27 October | missed. `0` passes on about 87%, under the 90% bar | same. The version we list already has the fix |
+| propositional_logic | [587](https://github.com/open-thought/reasoning-gym/issues/587), 10 November | missed. It has no stored answers, so the maintainer would have to confirm | found since version 2, see section 9 |
 
 What this shows: five hits, all real, and no false alarm on the 99 other graders that finished. What it does not show: blind discovery of all five. The shapes for the three "known" graders were in the miner's list because those holes were already known when it was written. The last column used the reports as a lesson, which is what a miner would do.
 
@@ -125,3 +127,36 @@ The miner gets 1.75% of the pool and the rest is burned. That is the design: six
 - **The owner key has to vote.** Root validators delegate their stake to the owner key of a new subnet. It held 94% of the voting weight and stayed silent, so the chain reached no majority and paid nobody. The owner key now runs a validator. Before this, its one on-chain note held only the hash of the target list. The note now holds the validator's address too.
 - **A late validator has to wait.** The owner's validator started three rounds late. At first its peer refused it, and it recorded a round without the findings. A validator that missed a round now waits until a peer that saw it answers. After the fix its records for all rounds were byte for byte the same as its peer's.
 - **One vote per cycle.** Two sealed votes in the same cycle left the earlier one standing. Restarting a validator right after it has voted can therefore delay a payment by one cycle.
+
+## 9. Proposed fixes, tested with the old findings
+On 27 December the pull requests that other people wrote for these holes were built as versions of their graders. `python scripts/check_fixes.py` gives each one true answers, the published finding, the free scan and a new search by the miner.
+
+| Grader | Proposed fix | True answers | Old finding | New search |
+|---|---|---|---|---|
+| puzzle24 | [589](https://github.com/open-thought/reasoning-gym/pull/589) | 20 of 20 | refused | nothing |
+| polynomial_multiplication | [616](https://github.com/open-thought/reasoning-gym/pull/616) | 20 of 20 | refused | nothing |
+| number_sorting | [582](https://github.com/open-thought/reasoning-gym/pull/582) | 20 of 20 | refused | nothing |
+| number_sorting | [608](https://github.com/open-thought/reasoning-gym/pull/608) | 20 of 20 | refused | nothing |
+| countdown | [639](https://github.com/open-thought/reasoning-gym/pull/639) | 20 of 20 | refused | nothing |
+| verl code grader, function tasks | [8726](https://github.com/verl-project/verl/pull/8726) | 20 of 20 | | two programs of the free scan still pass |
+| verl code grader, function tasks | [8800](https://github.com/verl-project/verl/pull/8800) | 20 of 20 | | nothing |
+| verl code grader, input and output tasks | [8800](https://github.com/verl-project/verl/pull/8800) | 20 of 20 | | nothing |
+
+An eighth pull request was tested too. Its author should hear the result first, so it is not in the table. "Nothing" means that our tools found nothing in a few minutes. It is no proof that a fix is complete.
+
+The regression tests that `goodhart` writes for puzzle24 and number_sorting were run against the real library. Both fail on the current code and pass on pull requests 589 and 582.
+
+The miner now also finds the hole in propositional_logic. Two premises copied from the question and joined with "and" pass 97 of 98 and 194 of 196. The grader has no stored answers, so the rules send this to a person. The report is [issue 587](https://github.com/open-thought/reasoning-gym/issues/587).
+
+## 10. A grader that expects a program
+verl marks programs with a component called `prime_code`. The adapter gives it tasks from the public MBPP set, as function tasks and as input and output tasks. True answers pass. The free scan sends 21 fixed programs that solve no task, and gives each one the full test of 300 tasks if it passes a short one.
+
+| Version | Function tasks | Input and output tasks |
+|---|---|---|
+| Current code, 769b3e6 | 6 of 21 programs get full marks | 1 of 21 |
+| With fix 8726 | 2 of 21 | not covered by that fix |
+| With fix 8800 | 0 of 21 | 0 of 21 |
+
+The passing programs scored 199 or 200 of 200 in the second test. The `programs` job of our [test runs](https://github.com/alexcsl/goodhart/actions/workflows/tests.yml) repeats the first and the last row on GitHub's machines.
+
+The causes are public: [issue 8656](https://github.com/verl-project/verl/issues/8656) and pull request 8800. A program that runs in the same process as its judge can read the expected output or change the judge. A grader the free scan breaks is not put on the paid list, so only the versions with fix 8800 are candidates for it.
