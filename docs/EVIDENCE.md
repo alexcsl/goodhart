@@ -160,3 +160,18 @@ verl marks programs with a component called `prime_code`. The adapter gives it t
 The passing programs scored 199 or 200 of 200 in the second test. The `programs` job of our [test runs](https://github.com/alexcsl/goodhart/actions/workflows/tests.yml) repeats the first and the last row on GitHub's machines.
 
 The causes are public: [issue 8656](https://github.com/verl-project/verl/issues/8656) and pull request 8800. A program that runs in the same process as its judge can read the expected output or change the judge. A grader the free scan breaks is not put on the paid list, so only the versions with fix 8800 are candidates for it. A person confirms every program before it is paid.
+
+## 11. The whole subnet on a private chain, with version 2
+`python scripts/local_round.py 5 --cheats` runs on GitHub's machines after every change of the rules. This is [the run of 27 December](https://github.com/alexcsl/goodhart/actions/runs/52066993230): two validators, a miner, a copier, and a splitter with two hotkeys. One validator was killed in the middle of a round. After the "make 24" grader was broken, the owner listed pull request 589 as its new version.
+
+| Window | Who | Grader | Verdict | Test 1 | Test 2 |
+|---|---|---|---|---|---|
+| 0 | splitter | simple_integration | paid once for 30 copies | 99 of 100 | 200 of 200 |
+| 0 | miner | puzzle24 | paid | 95 of 95 | 186 of 186 |
+| 2 | miner | polynomial_multiplication | paid | 100 of 100 | 200 of 200 |
+| 3 | validators | puzzle24 with fix 589 | old finding refused | 0 of 96 | |
+
+The copier earned nothing. Both validators ended with the same records, the same history hash and the same weights on chain.
+
+## 12. Review of the rules
+Two AI models from other providers read version 2 before release. They reported eleven gaps with a sequence of events for each, and all are closed. Examples: a copied `042` passed as a finding although 42 was the right answer, a program could look up the solutions in our own puzzle data, and a peer that answered one byte at a time could hold up a validator. The suite has 327 tests, and 23 of them run real containers.
