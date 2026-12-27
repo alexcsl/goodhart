@@ -36,7 +36,7 @@ def copier(me: Miner) -> None:
     seen = [h for hotkey, hashes in me.chain.locked_now().items() if hotkey != me.hotkey for h in hashes]
     won = me.closed()       # a template becomes public only after its target is won
     own = [Reveal(window, me.hotkey, name, template.canonical(parts).decode(), "copy")
-           for name, parts in me.found.items() if (name, me.targets[name].digest) in won]
+           for name, target in me.targets.items() if (parts := me.found.get(target.digest)) and (name, target.digest) in won]
     stolen = [h for h in dict.fromkeys(seen)][:MAX_FAILED - 1]      # with more unopened locks its own reveal would not be tested
     if seen:
         me.chain.lock(stolen + [verify.finding_hash(me.targets[r.target], template.parse(r.template), r.hotkey, r.salt) for r in own])
@@ -52,7 +52,7 @@ def splitter(team: list[Miner]) -> None:
     last = chain.bounds(window)[1]
     plans = []
     for me in team:
-        name, parts = next(iter(me.found.items()))
+        name, parts = next((t.id, me.found[t.digest]) for t in me.targets.values() if me.found.get(t.digest))
         reveals = [Reveal(window, me.hotkey, name, template.canonical(parts).decode(), secrets.token_hex(8)) for _ in range(chain.MAX_HASHES)]
         me.chain.lock([verify.finding_hash(me.targets[r.target], parts, r.hotkey, r.salt) for r in reveals])
         plans.append((me, reveals))

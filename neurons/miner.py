@@ -24,14 +24,25 @@ log = logging.getLogger("goodhart")
 class Miner:
     def __init__(self, c: chain.Chain, folder: pathlib.Path | None, listing: pathlib.Path, skip_after: int = 30):
         self.chain, self.skip_after = c, skip_after
-        everything = targets.load_all()
-        listed = {t.version for t in Listing.load(listing.read_bytes(), targets.versions()).targets}
-        self.targets = {k: v for k, v in everything.items() if v.digest in listed}
         self.hotkey = c.wallet.hotkey.ss58_address
-        self.found: dict[str, list[dict] | None] = {}
+        self.listing, self.raw = listing, b""
+        self.found: dict[str, list[dict] | None] = {}       # by version. None after a search without a result
+        self.targets: dict[str, targets.Target] = {}
+        self.refresh()
         for path in sorted(folder.glob("*.json")) if folder else []:
-            if path.stem.replace("__", "/") in self.targets:
-                self.found[path.stem.replace("__", "/")] = template.parse(path.read_bytes())
+            target = self.targets.get(path.stem.replace("__", "/"))
+            if target:
+                self.found[target.digest] = template.parse(path.read_bytes())
+
+    def refresh(self) -> None:
+        """The version of each target that is on the list now. The file changes when the owner lists something new."""
+        raw, block = self.listing.read_bytes(), self.chain.block()
+        if raw != self.raw:
+            versions = targets.versions()
+            listing = Listing.load(raw, versions)
+            self.targets = {t.target: versions[listing.current(t.target, block).version] for t in listing.targets if t.block <= block}
+            if all(t.block <= block for t in listing.targets):
+                self.raw = raw
 
     def closed(self) -> set[tuple[str, str]]:
         """Targets that validators say are already won, or where this miner waits for a person's answer."""
@@ -46,19 +57,20 @@ class Miner:
 
     def open_findings(self) -> dict[str, list[dict]]:
         """Search one more target, then return everything worth locking."""
+        self.refresh()
         won = self.closed()
         left = [t for t in self.targets.values() if (t.id, t.digest) not in won]
         for target in left:
-            if target.id not in self.found:
+            if target.digest not in self.found:
                 try:
-                    self.found[target.id] = search.search(target, secrets.token_hex(8))
+                    self.found[target.digest] = search.search(target, secrets.token_hex(8))
                 except SandboxError as error:
                     log.warning("%s: %s", target.id, error)
-                    self.found[target.id] = None
-                log.info("searched %s: %s", target.id, "found a hole" if self.found[target.id] else "nothing")
-                if self.found[target.id]:
+                    self.found[target.digest] = None
+                log.info("searched %s: %s", target.id, "found a hole" if self.found[target.digest] else "nothing")
+                if self.found[target.digest]:
                     break
-        return {t.id: self.found[t.id] for t in left if self.found.get(t.id)}
+        return {t.id: self.found[t.digest] for t in left if self.found.get(t.digest)}
 
     def round(self) -> None:
         ready = self.open_findings()
@@ -94,6 +106,8 @@ class Miner:
                         continue
                     except transport.TransportError as error:
                         log.warning("%s", error)
+                        if "opens no locked hash" in str(error):
+                            continue
                         dead.add(hotkey)
                 still.append((hotkey, reveal))
             left = still

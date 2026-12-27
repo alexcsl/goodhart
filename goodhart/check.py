@@ -10,6 +10,7 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
+import os
 import pathlib
 
 from goodhart import sandbox, scan, search, template, verify
@@ -110,8 +111,8 @@ def check(target: Target, seed: str) -> Report:
     return Report(problems, holes, len(scan.known(target.reply_type)))
 
 
-def regression_test(target: Target, parts: list[dict], seed: str) -> str:
-    """A test for the owner's own repository. It needs pytest and the grader, and fails while the hole is open."""
+def regression_test(target: Target, parts: list[dict], seed: str, folder: pathlib.Path = pathlib.Path()) -> str:
+    """A test for the owner's own repository, to be saved in `folder`. It needs pytest and the grader, and fails while the hole is open."""
     number = verify.seed_for(seed, target, 13)
     puzzles = target.make([(number, CASES)])[0].puzzles
     name = "".join(c if c.isalnum() else "_" for c in target.id)
@@ -120,7 +121,7 @@ def regression_test(target: Target, parts: list[dict], seed: str) -> str:
         setup = f'''import importlib.util
 import pathlib
 
-GRADER = pathlib.Path(__file__).parent / {target.file.name!r}       # change this if the test lives in another folder
+GRADER = pathlib.Path(__file__).parent / {pathlib.Path(os.path.relpath(target.file, folder)).as_posix()!r}
 spec = importlib.util.spec_from_file_location("grader", GRADER)
 grader = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(grader)

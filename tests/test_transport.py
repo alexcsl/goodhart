@@ -1,5 +1,6 @@
 import http.client
 import json
+import time
 
 import pytest
 
@@ -153,3 +154,21 @@ def test_the_owner_can_publish_the_list_and_validate_with_one_hotkey():
     owner.publish_targets("cd" * 32)
     assert chain.split_owner(owner.note)[0][3:].hex() == "cd" * 32 and chain.decode_validator(owner.note) == (key, url)
     assert chain.split_owner(chain.encode_validator(key, url))[0] == b"" and chain.decode(owner.note) == ()
+
+
+def test_a_slow_sender_is_cut_off(node, monkeypatch):
+    url, box, _, got = node
+    monkeypatch.setattr(transport, "DEADLINE", 1)
+    link = http.client.HTTPConnection("127.0.0.1", int(url.rsplit(":", 1)[1]), timeout=5)
+    link.connect()
+    start = time.monotonic()
+    link.sock.sendall(b"POST /reveal HTTP/1.1\r\nHost: x\r\nContent-Length: 8000\r\n\r\n")
+    try:
+        while time.monotonic() - start < 6:
+            link.sock.sendall(b"x")
+            time.sleep(0.2)
+    except OSError:
+        pass
+    assert time.monotonic() - start < 5
+    transport.send(url, box.public, REVEAL)
+    assert got == [REVEAL]

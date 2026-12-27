@@ -1,0 +1,31 @@
+name: List a grader
+description: Ask for a grader, or a fix for one, to be put on the subnet
+title: "List: "
+labels: [listing]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please run `goodhart check` first, see [the page for owners](https://github.com/alexcsl/goodhart/blob/main/docs/OWNERS.md).
+        **Do not describe an open hole here.** This page is public.
+  - type: input
+    id: code
+    attributes: {label: Public code, description: Link to the grader or the pull request at one commit}
+    validations: {required: true}
+  - type: dropdown
+    id: role
+    attributes:
+      label: You are
+      options: [the owner or a maintainer, the author of a fix, someone who trains with it, a miner]
+    validations: {required: true}
+  - type: textarea
+    id: adapter
+    attributes: {label: Your my_grader.py, description: The file you used with goodhart check, render: python}
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: It
+      options:
+        - label: gives the same marks every time, with no network and no AI judge
+        - label: makes puzzles from a seed or draws them from a large set
+        - label: has a licence that allows running it

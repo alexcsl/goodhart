@@ -23,10 +23,10 @@ def pytest_on(folder):
 def test_an_owner_can_go_from_a_hole_to_a_passing_test(tmp_path, capsys):
     grader = tmp_path / "my_grader.py"
     assert cli.main(["new", str(grader)]) == 0
-    assert cli.main(["check", str(grader), "--tests", str(tmp_path), "--json", str(tmp_path / "r.json")]) == 1
-    assert "hole 1" in capsys.readouterr().out and len(list(tmp_path.glob("test_*.py"))) == 1
+    assert cli.main(["check", str(grader), "--tests", str(tmp_path / "tests"), "--json", str(tmp_path / "r.json")]) == 1
+    assert "hole 1" in capsys.readouterr().out and len(list(tmp_path.glob("tests/test_*.py"))) == 1
     assert json.loads((tmp_path / "r.json").read_text())["holes"][0]["receipt"]["verdict"] == "accepted"
-    assert "goodhart import" not in next(tmp_path.glob("test_*.py")).read_text()
+    assert "goodhart import" not in next(tmp_path.glob("tests/test_*.py")).read_text()
     assert pytest_on(tmp_path) == 1
     fixed = grader.read_text().replace("    return 1.0 if", '    if sorted(map(int, reply.split("+"))) != sorted(puzzle["numbers"]):\n        return 0.0\n    return 1.0 if')
     grader.write_text(fixed)

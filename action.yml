@@ -1,0 +1,25 @@
+name: Check my grader
+description: Looks for replies that earn full marks from your grader without doing the task.
+inputs:
+  file:
+    description: Python file with questions(seed, count) and grade(reply, puzzle). Write one with "goodhart new".
+    required: true
+  program:
+    description: Set to true if your grader expects a program as the reply.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - run: python -m pip install --quiet "$GITHUB_ACTION_PATH"
+      shell: bash
+    - run: |
+        set +e
+        options=""; [ "$PROGRAM" = true ] && options="--program"
+        python -m goodhart.cli check "$FILE" $options --tests goodhart-tests | tee goodhart.txt
+        code=${PIPESTATUS[0]}
+        { echo "### Goodhart: $FILE"; echo '```'; cat goodhart.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        exit $code
+      shell: bash
+      env:
+        FILE: ${{ inputs.file }}
+        PROGRAM: ${{ inputs.program }}

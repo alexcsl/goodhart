@@ -85,12 +85,12 @@ def main():
         time.sleep(1)
     commits, closed_at = c.close(window)
     found = {x.hotkey: x.hashes for x in commits}
-    assert c.beacon(closed_at) is None
+    assert c.beacon(closed_at, window) is None
     assert found == {miner.hotkey.ss58_address: tuple(full), second.hotkey.ss58_address: (fake_hash("s"),)}
     say("commits of the closed window read back, target list ignored")
     beacon, waited = None, time.time()
     while beacon is None and time.time() - waited < 90:
-        beacon = c.beacon(closed_at)
+        beacon = c.beacon(closed_at, window)
         time.sleep(1)
     say("beacon", beacon, f"after {time.time() - waited:.0f}s")
 

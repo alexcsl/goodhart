@@ -1,4 +1,4 @@
-"""Checks every listed grader: two new containers make the same puzzles from one seed, and the true answers pass.
+"""Checks every grader: two new containers make the same puzzles from one seed, true answers pass and another puzzle's answer fails.
 
 usage: python scripts/check_targets.py [part of the target name]   needs Docker, about 3 minutes for all of them on 4 cores
 """
@@ -21,15 +21,18 @@ def check(target):
         if None in known:
             return "ok, the project gives no true answers"
         passed = sum(target.grade(second, known))
-        return "ok" if passed == 20 else f"ok, but {20 - passed} of 20 true answers fail"
+        others = [next((a for a in known[i + 1:] + known[:i] if a != mine), "") for i, mine in enumerate(known)]
+        wrong = sum(target.grade(second, others))
+        notes = [f"{20 - passed} of 20 true answers fail"] * (passed < 20) + [f"{wrong} of 20 wrong answers pass"] * (wrong > 4)
+        return ", but ".join(["ok", *notes])
     except sandbox.SandboxError as error:
         return f"stopped: {str(error)[-160:]}"
 
 
 def main():
-    wanted = [t for name, t in targets.load_all().items() if (sys.argv[1:] or [""])[0] in name]
+    wanted = {name: t for name, t in targets.load_all().items() if (sys.argv[1:] or [""])[0] in name}
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        found = dict(zip((t.id for t in wanted), pool.map(check, wanted)))
+        found = dict(zip(wanted, pool.map(check, wanted.values())))
     for name, text in found.items():
         if text != "ok":
             print(f"{name:45} {text}")

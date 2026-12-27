@@ -3,6 +3,8 @@
 With --cheats a copier and a splitter with two hotkeys join in. The copier must earn nothing, and the
 splitter must earn one payment for its 30 copies of one finding.
 
+Halfway the owner lists a proposed fix of the "make 24" grader. The validators must try the old finding on it by themselves.
+
 Needs the local chain from local_chain_check.py. usage: python scripts/local_round.py [rounds] [--cheats]
 It fails unless both validators end with the same records and the same weights.
 """
@@ -65,11 +67,15 @@ def main():
     say("subnet", netuid, "started, two validators staked")
 
     owner = chain.Chain("local", netuid, wallets["owner"])
-    listed = [t for t in targets.load_all().values() if t.id.endswith(KEEP)]
+    listed = [t for n, t in targets.load_all().items() if n.endswith(KEEP)]
     data = {"targets": [{"id": t.id, "version": t.digest, "block": owner.block()} for t in listed]}
     listing = folder / "listing.json"
-    listing.write_text(json.dumps(data))
-    owner.publish_targets(rounds.Listing.load(listing.read_bytes(), targets.load_all()).digest)
+
+    def publish():
+        listing.write_text(json.dumps(data))
+        owner.publish_targets(rounds.Listing.load(listing.read_bytes(), targets.versions()).digest)
+
+    publish()
 
     for name, example in (("copier", "puzzle24"), ("split", "simple_integration")):
         (folder / f"{name}-templates").mkdir()
@@ -90,7 +96,7 @@ def main():
     if cheats:
         running["copier"] = start("cheats", "copier", "copier", "--hotkeys", "copier", "--templates", str(folder / "copier-templates"))
         running["splitter"] = start("cheats", "splitter", "splitter", "--hotkeys", "split1", "split2", "--templates", str(folder / "split-templates"))
-    crashed = False
+    crashed = fixed = False
     try:
         while True:
             time.sleep(3)
@@ -105,26 +111,42 @@ def main():
             dead = [k for k, p in running.items() if p.poll() is not None]
             if dead:
                 sys.exit(f"{dead} stopped, see {folder}")
-            if crashed and min(done) >= wanted:
+            broken = any(r["receipt"]["target"].endswith("puzzle24") and r["receipt"]["verdict"] == "accepted"
+                         for f in (folder / "val1" / "rounds").glob("*.json") for r in json.loads(f.read_text())["records"])
+            if crashed and not fixed and broken:
+                fix = targets.load_all()["reasoning-gym/puzzle24@pr589"]
+                data["targets"].append({"id": fix.id, "version": fix.digest, "block": chain.bounds(chain.window_of(owner.block()) + 1)[0]})
+                publish()
+                for name, port in (("val1", 8191), ("val2", 8192)):
+                    running[name].kill()
+                    running[name].wait()
+                    running[name] = validator(name, port)
+                fixed, wanted = True, max(wanted, min(done) + 2)
+                say("listed a proposed fix")
+            if fixed and min(done) >= wanted + 1:
                 break
             if time.time() - START > 1500:
                 sys.exit(f"not finished in time, rounds {done}, see {folder}")
         rows = [transport.status(f"http://127.0.0.1:{p}") for p in (8191, 8192)]
-        end = min(r["settled"] for r in rows)
-        kept = [[x for x in r["records"] if x["window"] <= end] for r in rows]
-        assert kept[0] == kept[1], "the validators disagree"
-        assert any(x["receipt"]["verdict"] == "accepted" for x in kept[0]), "nobody was paid"
+        end = min(r["settled"] for r in rows) - 1      # the newest round may still get a late reveal
+        kept = []
+        for name in ("val1", "val2"):
+            files = {int(f.stem): json.loads(f.read_text()) for f in (folder / name / "rounds").glob("*.json")}
+            kept.append([rounds.Round(w, tuple(map(rounds.from_json, d["records"])), tuple(d["silent"])) for w, d in sorted(files.items()) if w <= end])
+        assert rounds.fingerprints(kept[0]) == rounds.fingerprints(kept[1]), "the validators disagree"
+        assert rows[0]["history"][str(end)] == rows[1]["history"][str(end)]
+        records = [r for past in kept[0] for r in past.records]
         people = {w.hotkey.ss58_address: name for name, w in wallets.items()}
-        paid = [people[x["hotkey"]] for x in kept[0] if x["receipt"]["verdict"] == "accepted"]
+        for r in records:
+            say("window", r.window, people[r.hotkey], r.receipt.target, "old finding on the fix:" if r.retest_of else "", r.receipt.verdict, r.receipt.passes)
+        paid = [people[r.hotkey] for r in records if r.receipt.verdict == "accepted" and not r.retest_of]
+        assert paid, "nobody was paid"
         assert "copier" not in paid and sum(p.startswith("split") for p in paid) <= 1, paid
-        for x in kept[0]:
-            say("window", x["window"], people[x["hotkey"]], x["receipt"]["target"], x["receipt"]["verdict"], x["receipt"]["passes"])
-        load = rounds.Listing.load(listing.read_bytes(), targets.load_all())
-        first = chain.window_of(min(t.block for t in load.targets))
-        for w in range(first, end + 1):
-            sums = [rounds.weights(w, map(rounds.from_json, k), load, owner.owner_hotkey()) for k in kept]
-            assert sums[0] == sums[1]
-        say(f"both validators agree on the records and weights of {end - first + 1} rounds")
+        assert [r.receipt.verdict for r in records if r.retest_of] == ["rejected"], "the fix was not checked"
+        load = rounds.Listing.load(listing.read_bytes(), targets.versions())
+        for w in range(kept[0][0].window, end + 1):
+            assert len({json.dumps(rounds.weights(w, k, load, owner.owner_hotkey())) for k in kept}) == 1
+        say(f"both validators agree on the records and weights of {len(kept[0])} rounds")
         time.sleep(20)
         uids = {uid: name for name, w in wallets.items() for key, uid in owner.uids().items() if key == w.hotkey.ss58_address}
         for uid, row in sub.query_map(bt.storage.SubtensorModule.Weights, [netuid]):

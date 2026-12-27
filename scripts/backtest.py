@@ -52,7 +52,7 @@ def main() -> None:
     version = sys.argv[1] if len(sys.argv) > 1 else BEFORE_THE_REPORTS
     image = old_version(version)
     every = [dataclasses.replace(t, image=image, commit=version) for n, t in targets.load_all().items()
-             if t.project == "reasoning-gym" and (sys.argv[2] if len(sys.argv) > 2 else "") in n]
+             if t.project == "reasoning-gym" and "@" not in n and (sys.argv[2] if len(sys.argv) > 2 else "") in n]
     found = []
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         for row in pool.map(hunt, every):

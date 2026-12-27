@@ -1,0 +1,33 @@
+# Validating on Goodhart
+
+A validator collects locked findings, replays them in sealed containers and pays the first that passes.
+
+## What you need
+- Linux or WSL, Python 3.10 or newer and Docker. No graphics card
+- About 3 GB of disk for the grader images and 1 GB of free memory per test
+- An address other people can reach, with one open port
+- A hotkey with a validator permit on the subnet, and a network endpoint that keeps old blocks if you join late
+
+A finding takes seconds to about two minutes to test. Most rounds have none, and an empty round costs almost nothing.
+
+## Run it
+```
+git clone https://github.com/alexcsl/goodhart && cd goodhart
+pip install -e ".[node]"
+sh scripts/build_target.sh
+python -m neurons.validator --network test --netuid 796 --wallet NAME --hotkey NAME --url http://MY_ADDRESS:8091
+```
+
+`http://MY_ADDRESS:8091/status` shows the rounds it has settled.
+
+## What it does by itself
+- **Joins late.** It rebuilds every past round from the chain, the beacon and the reveals its peers hold. For an old round, at least half of the peers that answer must hold a reveal.
+- **Looks twice.** One round later it asks its peers again. A reveal that reached only one validator still counts for both.
+- **Compares.** Each round has a running hash of the whole history. It writes a warning if another validator has a different one, with the first round that differs.
+- **Tests fixes.** When a new version of a broken grader is listed, it tries the old finding on it before anything else.
+
+## What you do
+When the owner publishes a new target list, the validator stops with `the owner published target list ...`. Run `git pull`, `sh scripts/build_target.sh` and start it again. It continues where it stopped.
+
+## Safety
+Miners send text, never programs that your machine runs directly. A grader may still execute that text, so each test runs in its own container with no network, no root, read-only files, and limits on memory, processes, time and output. Nothing secret is inside. A container is not a perfect wall. Keep only the validator's hotkey on that machine, never a coldkey.

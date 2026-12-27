@@ -1,0 +1,20 @@
+name: action
+on:
+  push:
+    paths: [action.yml, goodhart/**, .github/workflows/action.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  finds_a_hole:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: PYTHONPATH=. python -m goodhart.cli new broken_grader.py
+      - uses: ./
+        id: check
+        continue-on-error: true
+        with: {file: broken_grader.py}
+      - run: test "${{ steps.check.outcome }}" = failure && ls goodhart-tests/test_*.py

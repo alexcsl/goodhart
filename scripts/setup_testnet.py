@@ -28,10 +28,10 @@ def main():
     if c.owner_hotkey() != wallet.hotkey.ss58_address:
         sys.exit(f"Subnet {netuid} does not belong to this wallet. Nothing was sent.")
     if not targets.LISTING.exists():
-        data = {"targets": [{"id": t.id, "version": t.digest, "block": c.block()} for t in targets.load_all().values()]}
+        data = {"targets": [{"id": t.id, "version": t.digest, "block": c.block()} for name, t in targets.load_all().items() if "@" not in name]}
         targets.LISTING.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         print("wrote", targets.LISTING, "commit this file so validators can use it")
-    digest = rounds.Listing.load(targets.LISTING.read_bytes(), targets.load_all()).digest
+    digest = rounds.Listing.load(targets.LISTING.read_bytes(), targets.versions()).digest
     steps = []
     if not c.client.query(bt.storage.SubtensorModule.FirstEmissionBlockNumber, [netuid]):
         steps.append(("start the subnet", intents.StartCall(netuid=netuid)))

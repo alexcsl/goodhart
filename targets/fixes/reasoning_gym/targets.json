@@ -1,7 +1,7 @@
 {
   "repo": "https://github.com/open-thought/reasoning-gym",
   "project": "reasoning-gym",
-  "image": "goodhart-reasoning-gym-fixes:1",
+  "image": "ghcr.io/alexcsl/goodhart-reasoning-gym-fixes@sha256:9a48c5b1ebad4eabc2c0542895a7771cdf573f83a4a357aab906c3ca68b6d2ed",
   "origin": "before",
   "reply_type": "text",
   "targets": [

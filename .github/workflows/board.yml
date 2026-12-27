@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
     paths: ["board/**", ".github/workflows/board.yml"]
+  schedule:
+    - cron: "17 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,6 +17,18 @@ jobs:
     environment: {name: github-pages, url: "${{ steps.page.outputs.page_url }}"}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install --quiet ".[node]"
+      - name: Read the subnet, or keep the newest snapshot if no validator answers
+        run: |
+          curl -sfL -o /tmp/online.json https://alexcsl.github.io/goodhart/data.json || true
+          PYTHONPATH=. timeout 300 python board/build.py chain || python - <<'END'
+          import json, pathlib
+          mine, online = pathlib.Path("board/data.json"), pathlib.Path("/tmp/online.json")
+          if online.exists() and json.loads(online.read_text())["time"] > json.loads(mine.read_text())["time"]:
+              mine.write_text(online.read_text())
+          END
       - uses: actions/upload-pages-artifact@v3
         with: {path: board}
       - id: page

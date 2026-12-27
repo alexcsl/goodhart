@@ -1,7 +1,7 @@
 {
   "repo": "https://github.com/verl-project/verl",
   "project": "verl",
-  "image": "goodhart-verl-code:1",
+  "image": "ghcr.io/alexcsl/goodhart-verl-code@sha256:6562444efdb36e9addce5a2fb0ad85339da5e38fb30d6c19dfecd6e006fe705b",
   "origin": "before",
   "reply_type": "program",
   "targets": [
