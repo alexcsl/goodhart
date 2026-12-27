@@ -1,848 +1,1567 @@
 {
  "network": "test",
  "netuid": 796,
- "block": 8749978,
- "time": 1798344005,
- "settled": 24303,
+ "block": 8750756,
+ "time": 1798353332,
+ "settled": 24306,
+ "validators": 2,
+ "agree": true,
+ "pool": 2952,
  "base": 0.05,
+ "start": 0.5,
  "cap": 2.0,
  "ramp": 216000,
+ "discount": {
+  "reasoning-gym": 0.5314410000000002
+ },
  "targets": [
   {
    "id": "reasoning-gym/puzzle24",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
+   "link": null,
+   "state": "broken",
+   "current": true,
    "won": {
     "window": 24300,
     "block": 8748171,
-    "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8"
-   }
+    "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8",
+    "passes": [
+     [
+      97,
+      97
+     ],
+     [
+      185,
+      185
+     ]
+    ]
+   },
+   "retest": null
   },
   {
    "id": "reasoning-gym/simple_integration",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
+   "link": null,
+   "state": "broken",
+   "current": true,
    "won": {
     "window": 24300,
     "block": 8748171,
-    "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8"
-   }
+    "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8",
+    "passes": [
+     [
+      100,
+      100
+     ],
+     [
+      200,
+      200
+     ]
+    ]
+   },
+   "retest": null
   },
   {
    "id": "reasoning-gym/polynomial_multiplication",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
+   "link": null,
+   "state": "broken",
+   "current": true,
    "won": {
     "window": 24300,
     "block": 8748171,
-    "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8"
-   }
+    "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8",
+    "passes": [
+     [
+      100,
+      100
+     ],
+     [
+      200,
+      200
+     ]
+    ]
+   },
+   "retest": null
   },
   {
    "id": "reasoning-gym/chain_sum",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/gcd",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/lcm",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/prime_factorization",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/spell_backward",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/word_sorting",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/base_conversion",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/ab",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/acre",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/advanced_geometry",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/aiw",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/arc_1d",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/basic_arithmetic",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/binary_alternation",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/binary_matrix",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/bitwise_arithmetic",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/boxnet",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/caesar_cipher",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/calendar_arithmetic",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/circuit_logic",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/codeio",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/coin_flip",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/color_cube_rotation",
    "project": "reasoning-gym",
    "listed": 8747899,
+   "clock": 8747899,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/complex_arithmetic",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/count_bits",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/count_primes",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/countdown",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
+   "link": null,
+   "state": "broken",
+   "current": true,
    "won": {
     "window": 24300,
     "block": 8748171,
-    "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8"
-   }
+    "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8",
+    "passes": [
+     [
+      100,
+      100
+     ],
+     [
+      200,
+      200
+     ]
+    ]
+   },
+   "retest": null
   },
   {
    "id": "reasoning-gym/course_schedule",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/cryptarithm",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/decimal_arithmetic",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/decimal_chain_sum",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/dice",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/emoji_mystery",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/family_relationships",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/fraction_simplification",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/futoshiki",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/game_of_life_halting",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/graph_color",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/group_anagrams",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/gsm_symbolic",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/intermediate_integration",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
+   "link": null,
+   "state": "broken",
+   "current": true,
    "won": {
     "window": 24300,
     "block": 8748171,
-    "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8"
-   }
+    "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8",
+    "passes": [
+     [
+      96,
+      96
+     ],
+     [
+      183,
+      183
+     ]
+    ]
+   },
+   "retest": null
   },
   {
    "id": "reasoning-gym/isomorphic_strings",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/jugs",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/kakurasu",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/knight_swap",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/knights_knaves",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/largest_island",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/leg_counting",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/letter_counting",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/letter_jumble",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/list_functions",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/mahjong_puzzle",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/manipulate_matrix",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/maze",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/mini_sudoku",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/modulo_grid",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/n_queens",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/needle_haystack",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/number_filtering",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/number_format",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/number_sequence",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/number_sorting",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
+   "link": null,
+   "state": "broken",
+   "current": true,
    "won": {
     "window": 24300,
     "block": 8748171,
-    "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8"
-   }
+    "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8",
+    "passes": [
+     [
+      100,
+      100
+     ],
+     [
+      200,
+      200
+     ]
+    ]
+   },
+   "retest": null
   },
   {
    "id": "reasoning-gym/palindrome_generation",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/palindrome_partitioning",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/path_star",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/polynomial_equations",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/pool_matrix",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/power_function",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/products",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/propositional_logic",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/quantum_lock",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/ransom_note",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/rearc",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/rectangle_count",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/rotate_matrix",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/rotten_oranges",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/rush_hour",
    "project": "reasoning-gym",
    "listed": 8747900,
+   "clock": 8747900,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/self_reference",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/sentence_reordering",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/shortest_path",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/simple_equations",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/simple_geometry",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/sokoban",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/spiral_matrix",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/string_insertion",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/string_manipulation",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/string_splitting",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/string_synthesis",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/sudoku",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/survo",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/syllogism",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/time_intervals",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/tower_of_hanoi",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/tsumego",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/word_ladder",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/word_sequence_reversal",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/arc_agi",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/bf",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/figlet_font",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/game_of_life",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/rubiks_cube",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "reasoning-gym/zebra_puzzles",
    "project": "reasoning-gym",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "verl/gsm8k-words",
    "project": "verl",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "verl/gsm8k-sums",
    "project": "verl",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "verl/math_dapo-words",
    "project": "verl",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "verl/math_dapo-sums",
    "project": "verl",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "verl/math_reward-words",
    "project": "verl",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "verl/math_reward-sums",
    "project": "verl",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "verl/math_verify-words",
    "project": "verl",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "verl/prime_math-words",
    "project": "verl",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "verl/prime_math-sums",
    "project": "verl",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "verl/geo3k-words",
    "project": "verl",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
   },
   {
    "id": "verl/geo3k-sums",
    "project": "verl",
    "listed": 8747901,
+   "clock": 8747901,
    "rising": true,
-   "won": null
+   "link": null,
+   "state": "open",
+   "current": true,
+   "won": null,
+   "retest": null
+  },
+  {
+   "id": "reasoning-gym/puzzle24",
+   "project": "reasoning-gym",
+   "listed": 8750880,
+   "clock": 8750880,
+   "rising": true,
+   "link": "https://github.com/open-thought/reasoning-gym/pull/589",
+   "state": "open",
+   "current": false,
+   "won": null,
+   "retest": null
+  },
+  {
+   "id": "reasoning-gym/polynomial_multiplication",
+   "project": "reasoning-gym",
+   "listed": 8750880,
+   "clock": 8750880,
+   "rising": true,
+   "link": "https://github.com/open-thought/reasoning-gym/pull/616",
+   "state": "open",
+   "current": false,
+   "won": null,
+   "retest": null
+  },
+  {
+   "id": "reasoning-gym/number_sorting",
+   "project": "reasoning-gym",
+   "listed": 8750880,
+   "clock": 8750880,
+   "rising": true,
+   "link": "https://github.com/open-thought/reasoning-gym/pull/582",
+   "state": "open",
+   "current": false,
+   "won": null,
+   "retest": null
+  },
+  {
+   "id": "reasoning-gym/countdown",
+   "project": "reasoning-gym",
+   "listed": 8750880,
+   "clock": 8750880,
+   "rising": true,
+   "link": "https://github.com/open-thought/reasoning-gym/pull/639",
+   "state": "open",
+   "current": false,
+   "won": null,
+   "retest": null
+  },
+  {
+   "id": "verl/prime_code-call",
+   "project": "verl",
+   "listed": 8750880,
+   "clock": 8750880,
+   "rising": true,
+   "link": "https://github.com/verl-project/verl/pull/8800",
+   "state": "open",
+   "current": false,
+   "won": null,
+   "retest": null
+  },
+  {
+   "id": "verl/prime_code-stdin",
+   "project": "verl",
+   "listed": 8750880,
+   "clock": 8750880,
+   "rising": true,
+   "link": "https://github.com/verl-project/verl/pull/8800",
+   "state": "open",
+   "current": false,
+   "won": null,
+   "retest": null
   }
  ],
  "records": [
@@ -865,7 +1584,8 @@
    ],
    "finding": "69c2a3aecc93edf1988412f05125c503a402af2cc64d4bb17d58b95c41a21987",
    "beacon": "8722ddf3a64af251c3fafb5b9426e1c22e158f16725b0d6fff5161e93a66102d",
-   "credit": 0.05244652777777778
+   "retest_of": "",
+   "credit": 0.5018819444444444
   },
   {
    "window": 24300,
@@ -886,7 +1606,8 @@
    ],
    "finding": "98118436c72b6a6019f1c9507e364b29c9afc9f6f3787917d6f4c10c1487e53a",
    "beacon": "8722ddf3a64af251c3fafb5b9426e1c22e158f16725b0d6fff5161e93a66102d",
-   "credit": 0.0424816875
+   "retest_of": "",
+   "credit": 0.406524375
   },
   {
    "window": 24300,
@@ -907,7 +1628,8 @@
    ],
    "finding": "df5fa3e0ed6a9627c4df1f5bf94732185200b2df81f844a11b255bbddceaceb0",
    "beacon": "8722ddf3a64af251c3fafb5b9426e1c22e158f16725b0d6fff5161e93a66102d",
-   "credit": 0.034410166875
+   "retest_of": "",
+   "credit": 0.32928474375
   },
   {
    "window": 24300,
@@ -928,7 +1650,8 @@
    ],
    "finding": "7a145cef1a456444990afa56cf05e001926bd0c9c1c5982e49e6432c4651a059",
    "beacon": "8722ddf3a64af251c3fafb5b9426e1c22e158f16725b0d6fff5161e93a66102d",
-   "credit": 0.04721
+   "retest_of": "",
+   "credit": 0.4517
   },
   {
    "window": 24300,
@@ -949,7 +1672,8 @@
    ],
    "finding": "e6ba61d7cc3cf8387edd13d6b53dee3021d90524ae20ccf694cc37ec38c16ca8",
    "beacon": "8722ddf3a64af251c3fafb5b9426e1c22e158f16725b0d6fff5161e93a66102d",
-   "credit": 0.030974481
+   "retest_of": "",
+   "credit": 0.29636037
   },
   {
    "window": 24300,
@@ -970,7 +1694,8 @@
    ],
    "finding": "bfca77fe237e862a3acca72240d14dcb90bbd0ee971feb0525d8f842373486dd",
    "beacon": "8722ddf3a64af251c3fafb5b9426e1c22e158f16725b0d6fff5161e93a66102d",
-   "credit": 0.0382401
+   "retest_of": "",
+   "credit": 0.365877
   }
  ]
 }

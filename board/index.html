@@ -178,7 +178,7 @@ wrote tests/test_my_grader_hole_1.py</code></pre>
 </section>
 
 <section id="how">
-  <div class="head"><h2>How a hole is proven</h2><p class="soft">No judge and no trust. Every validator runs the same test and gets the same receipt.</p></div>
+  <div class="head"><h2>How a hole is proven</h2><p class="soft">Every validator runs the same test and gets the same receipt. The few unclear cases wait for a person, whose answer is public.</p></div>
   <ol class="round">
     <li><span>Lock</span><p>A miner puts the hash of a template on chain. A template is fixed text plus text copied from the question, so it cannot do the work.</p></li>
     <li><span>Wait for chance</span><p>After the window closes, a public random beacon picks 300 new puzzles. They did not exist when the template was locked.</p></li>
