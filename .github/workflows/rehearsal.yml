@@ -18,7 +18,8 @@ jobs:
         with: {python-version: "3.12"}
       - run: pip install -e ".[node]"
       - run: sh scripts/build_target.sh
-      - run: docker run -d --rm --name goodhart-chain -p 127.0.0.1:9944:9944 ghcr.io/raofoundation/subtensor-localnet:testnet && sleep 30
+      - run: docker run -d --rm --name goodhart-chain -p 127.0.0.1:9944:9944 ghcr.io/raofoundation/subtensor-localnet:testnet
+      - run: timeout 300 sh -c 'until [ "$(docker inspect -f "{{.State.Health.Status}}" goodhart-chain)" = healthy ]; do sleep 3; done'
       - run: python scripts/local_round.py 5 --cheats
       - if: failure()
         run: tail -n 60 /tmp/goodhart-local-*/*.log

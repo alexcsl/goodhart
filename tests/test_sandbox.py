@@ -122,3 +122,7 @@ def test_reference_answers_pass_on_every_target():
     """Two new containers also have to make the same puzzles. scripts/check_targets.py prints the details."""
     done = subprocess.run([sys.executable, HERE.parent / "scripts" / "check_targets.py"], capture_output=True, text=True)
     assert done.returncode == 0, done.stdout + done.stderr
+
+
+def test_a_reply_cannot_read_the_puzzle_makers_answers():
+    assert hostile(f"{SHELL}.listdir('/opt/data') == [] and 1")

@@ -23,6 +23,8 @@ def load(path):
         module.question = lambda entry: entry["question"]
     if not hasattr(module, "reference"):
         module.reference = lambda entry: entry.get("answer")
+    if not hasattr(module, "for_grader"):
+        module.for_grader = lambda entry: entry         # what the grader needs. A program must not find the solution here
     return module
 
 
@@ -38,7 +40,7 @@ def main():
         for seed, count in request["jobs"]:
             entries = adapter.make(request["params"], seed, count)
             puzzles = [[adapter.question(e), adapter.reference(e)] for e in entries]
-            result.append({"puzzles": puzzles, "sealed": base64.b64encode(pickle.dumps(entries)).decode()})
+            result.append({"puzzles": puzzles, "sealed": base64.b64encode(pickle.dumps([adapter.for_grader(e) for e in entries])).decode()})
     else:
         entries, score = pickle.loads(base64.b64decode(request["sealed"])), adapter.scorer(request["params"])
         full = 0.99 * getattr(adapter, "FULL_MARKS", 1)

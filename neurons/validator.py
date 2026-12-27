@@ -49,6 +49,7 @@ class Validator:
         self.reveals: dict[int, dict[str, Reveal]] = {}
         self.peers: dict[str, tuple[bytes, str]] = {}
         self.rounds: dict[int, Round] = {}
+        self.shown: tuple[float, dict] = (0.0, {})
         for path in (folder / "rounds").glob("*.json"):
             data = json.loads(path.read_text(encoding="utf-8"))
             self.rounds[int(path.stem)] = Round(int(path.stem), tuple(map(rounds.from_json, data["records"])), tuple(data["silent"]))
@@ -106,14 +107,21 @@ class Validator:
             return self.peers[caller][0], list(self.reveals.get(window, {}).values())
 
     def on_status(self) -> dict:
+        """Made at most once every two seconds, because anyone may ask."""
+        with self.lock:
+            if time.monotonic() > self.shown[0]:
+                self.shown = time.monotonic() + 2, self.report()
+            return self.shown[1]
+
+    def report(self) -> dict:
         with self.lock:
             every = [r for w in sorted(self.rounds) for r in self.rounds[w].records]
             newest = max(self.rounds, default=0)
             return {"hotkey": self.hotkey, "netuid": self.chain.netuid, "block": self.head, "listing": self.listing.digest,
                     "settled": max(self.rounds, default=None),
                     "history": {w: h for w, h in rounds.fingerprints(self.rounds.values()).items() if w > newest - SHOWN},
-                    "won": [[r.receipt.target, r.version] for r in every if r.receipt.verdict == "accepted" or self.listing.accepts(r, self.head)],
-                    "waiting": [[r.receipt.target, r.version, r.hotkey] for r in every if r.receipt.verdict == "needs_maintainer"],
+                    "won": [[r.receipt.target, r.version] for r in every if r.receipt.verdict == "accepted" or r.still_works or self.listing.accepts(r, self.head)],
+                    "waiting": [[r.receipt.target, r.version, r.hotkey] for r in every if r.receipt.verdict == "needs_maintainer" and not r.retest_of],
                     "records": [rounds.to_json(r) for r in every if r.receipt.verdict != "rejected" or r.retest_of or r.window > newest - SHOWN]}
 
     # the loop
@@ -143,8 +151,8 @@ class Validator:
         if published != self.listing.digest:
             raise chain.ChainError(f"the owner published target list {published}, this copy is {self.listing.digest}")
         on_time = head < last + self.settle + chain.WINDOW
-        if on_time and window - 1 in self.rounds:
-            self.look_again(window - 1)
+        if window - 1 in self.rounds:
+            self.look_again(window - 1, on_time)
         commits, closed_at = self.closing(window)
         if self.chain.beacon(closed_at, window) is None:
             return False
@@ -172,10 +180,10 @@ class Validator:
         log.info("window %s: %s commits, %s reveals, %s", window, len(commits), len(reveals),
                  [(r.hotkey[:6], r.receipt.target, "retest " * bool(r.retest_of) + r.receipt.verdict) for r in done.records])
 
-    def look_again(self, window: int) -> None:
+    def look_again(self, window: int, on_time: bool = True) -> None:
         """A reveal may have reached only one validator. Each round gets one more exchange before it is final."""
         before = set(self.reveals.get(window, {}))
-        self.ask_peers(window, True)
+        self.ask_peers(window, on_time)
         if set(self.reveals.get(window, {})) != before:
             log.info("window %s: a peer had more reveals, settling it again", window)
             self.finish(window)

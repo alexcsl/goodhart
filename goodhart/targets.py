@@ -11,7 +11,7 @@ from goodhart import sandbox
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "targets"
 LISTING = ROOT / "listing.json"
 REPLIES = ("text", "program")
-LIMIT = {"text": 60, "program": 240}      # seconds one grading run may take
+LIMIT = {"text": 60, "program": 240}      # seconds one grading run of 200 replies may take. A shorter run gets its share, but at least 60
 
 
 @dataclasses.dataclass(frozen=True)
@@ -64,7 +64,7 @@ class Target:
     def grade(self, batch: Batch, replies: list[str], seconds: float = 0) -> list[bool]:
         """True where the grader gave full marks. Uses a new container each time."""
         request = {"mode": "grade", "params": self.params, "sealed": batch.sealed, "replies": replies}
-        result = self._run(request, seconds or LIMIT[self.reply_type])
+        result = self._run(request, seconds or max(60, LIMIT[self.reply_type] * len(replies) / 200))
         if not (isinstance(result, list) and len(result) == len(replies) and all(type(x) is bool for x in result)):
             raise sandbox.SandboxError("grader sent malformed marks")
         return result

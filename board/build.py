@@ -56,7 +56,7 @@ def main() -> None:
     raw = {(t["id"], t["version"]): t for t in json.loads(targets.LISTING.read_bytes())["targets"]}
     records, block = [rounds.from_json(r) for r in status["records"]], status["block"]
     won = {r.version: r for r in records if listing.accepts(r, block) is not None}
-    waiting = {r.version for r in records if r.receipt.verdict == "needs_maintainer"} - set(won)
+    waiting = {r.version for r in records if r.receipt.verdict == "needs_maintainer" and not r.retest_of} - set(won)
     retested = {r.version: r for r in records if r.retest_of}
     credits = ledger.build([*listing.targets, *listing.cancelled, *(
         ledger.Accepted(listing.accepts(r, block), r.receipt.target, r.version, r.receipt.finding, r.hotkey, r.committed, r.lot)
@@ -68,7 +68,7 @@ def main() -> None:
     rows = []
     for item in listing.targets:
         winner, again = won.get(item.version), retested.get(item.version)
-        state = "broken" if winner or again and again.receipt.verdict == "accepted" else "waiting" if item.version in waiting else "open"
+        state = "broken" if winner or again and again.still_works else "waiting" if item.version in waiting else "open"
         rows.append({"id": item.target, "project": item.project, "listed": item.block, "clock": item.block if item.since is None else item.since,
                      "rising": item.before_launch or bool(item.fee), "link": raw[item.target, item.version].get("link"), "state": state,
                      "current": listing.current(item.target, block) == item,

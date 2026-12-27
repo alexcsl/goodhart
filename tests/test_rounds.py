@@ -179,10 +179,11 @@ def test_a_hidden_lock_counts_as_a_failed_guess():
     assert winners(settle([commit(FIRST, *guesses[1:])], [guesses[-1]])) == [("a", "p/a")]
 
 
-def test_a_reply_that_hangs_the_grader_ends_the_turn():
+@pytest.mark.parametrize("why", ["time limit reached", "container exit 1"])
+def test_a_reply_that_stops_the_grader_ends_the_turn(why):
     def hangs(target, r, beacon, retest=False):
         seen = judge(target, r, beacon)
-        return dataclasses.replace(seen, reason="the grader stopped: time limit reached") if "bad" in r.template else seen
+        return dataclasses.replace(seen, reason=f"the grader stopped: {why}") if "bad" in r.template else seen
 
     slow, good = reveal("a", text="bad"), reveal("a", "q/c")
     assert len(settle([commit(FIRST, slow, good)], [slow, good], test=hangs).records) == 1
@@ -260,3 +261,17 @@ def test_histories_can_be_compared():
     two, empty = rounds.Round(LAUNCH + 1), rounds.Round(LAUNCH)
     a, b = rounds.fingerprints([two, one]), rounds.fingerprints([empty, two])
     assert a == rounds.fingerprints([one, two]) and a[LAUNCH] != b[LAUNCH] and a[LAUNCH + 1] != b[LAUNCH + 1]
+
+
+def test_a_confirmed_finding_that_still_works_closes_the_new_version():
+    asks = reveal("a", text="ask")
+    before = settle([commit(FIRST, asks)], [asks])
+    after = listing(targets=[*json.loads(RAW)["targets"], {"id": "p/a", "version": "v-new", "block": FIRST + 730}],
+                    confirmed=[{"block": FIRST + 725, "finding": hashed(asks)}])
+    rival = reveal("b", window=LAUNCH + 2)
+    done = settle([Commit("b", FIRST + 740, (hashed(rival, FIXED),))], [rival], [before], listing=after, window=LAUNCH + 2, old=[asks])
+    assert [(r.retest_of, r.receipt.verdict) for r in done.records] == [(hashed(asks), "needs_maintainer")]
+    again = settle([Commit("b", FIRST + 1090, (hashed(rival, FIXED),))], [dataclasses.replace(rival, window=LAUNCH + 3)], [before, done],
+                   listing=after, window=LAUNCH + 3, old=[asks])
+    assert again.records == ()
+    assert set(rounds.weights(LAUNCH + 3, [before, done], after, "owner")) == {"a", "owner"}, "the confirmed finding is paid although a new version came first"

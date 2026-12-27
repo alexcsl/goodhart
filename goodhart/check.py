@@ -18,6 +18,8 @@ from goodhart.targets import Target
 
 SAMPLE = 20
 CASES = 20
+SLACK = 2               # full marks a fixed grader may still give in a test, besides the replies that are right by luck
+COPYING = 12            # replies per test file for templates that copy text. Fixed replies are all kept, they are short
 EXAMPLE = '''"""A grader for `goodhart check`. Replace both functions with your own."""
 import random
 
@@ -64,7 +66,7 @@ class Hole:
     by: str
     question: str
     reply: str
-    similar: int = 0        # other replies of the same kind that pass too
+    similar: list[list[dict]] = dataclasses.field(default_factory=list)     # other templates of the same kind that pass too
 
 
 @dataclasses.dataclass(frozen=True)
@@ -107,16 +109,24 @@ def check(target: Target, seed: str) -> Report:
     for parts, receipt, by in found:
         kind = json.dumps([p for p in parts if p["type"] != "literal"]) + receipt.verdict
         kinds.setdefault(kind, []).append(Hole(parts, receipt, by, puzzle.question, verify.reply(parts, puzzle)))
-    holes = [dataclasses.replace(same[0], similar=len(same) - 1) for same in kinds.values()]
+    holes = [dataclasses.replace(same[0], similar=[h.template for h in same[1:]]) for same in kinds.values()]
     return Report(problems, holes, len(scan.known(target.reply_type)))
 
 
-def regression_test(target: Target, parts: list[dict], seed: str, folder: pathlib.Path = pathlib.Path()) -> str:
-    """A test for the owner's own repository, to be saved in `folder`. It needs pytest and the grader, and fails while the hole is open."""
+def regression_test(target: Target, templates: list[list[dict]], seed: str, folder: pathlib.Path = pathlib.Path()) -> str:
+    """A test for the owner's own repository, to be saved in `folder`. It needs pytest and the grader, and fails while any of the templates works."""
     number = verify.seed_for(seed, target, 13)
     puzzles = target.make([(number, CASES)])[0].puzzles
     name = "".join(c if c.isalnum() else "_" for c in target.id)
-    cases = json.dumps([[p.question, verify.reply(parts, p)] for p in puzzles], ensure_ascii=True, indent=1)
+    rows = []
+    for parts in templates if not template.copies_question(templates[0]) else templates[:COPYING]:
+        replies = [verify.reply(parts, p) for p in puzzles]
+        lucky = CASES // 2 - SLACK - 1      # without true answers nobody knows, so half is the limit
+        if all(p.reference is not None for p in puzzles):
+            lucky = sum(verify.same(p.reference, r) for p, r in zip(puzzles, replies))
+        rows.append([replies if len(set(replies)) > 1 else replies[0], lucky])
+    questions = json.dumps([p.question for p in puzzles], ensure_ascii=True, indent=1)
+    cases = json.dumps(rows, ensure_ascii=True, indent=1)
     if isinstance(target, Own):
         setup = f'''import importlib.util
 import pathlib
@@ -144,9 +154,12 @@ Written by goodhart, https://github.com/alexcsl/goodhart
 """
 import json
 
+import pytest
+
 {setup}
 
-CASES = json.loads({cases!r})
+QUESTIONS = json.loads({questions!r})
+CASES = json.loads({cases!r})      # replies, and how many of them may be right by luck
 
 
 def full(reply, puzzle):
@@ -156,11 +169,13 @@ def full(reply, puzzle):
         return False
 
 
-def test_{name}_gives_no_marks_for_no_work():
-    puzzles = make({number}, len(CASES))
-    assert [question(p) for p in puzzles] == [q for q, _ in CASES], "the puzzle maker changed, so write this test again with goodhart"
-    passed = sum(full(reply, puzzle) for (_, reply), puzzle in zip(CASES, puzzles))
-    assert passed * 2 < len(CASES), f"{{passed}} of {{len(CASES)}} replies without any work earn full marks"
+@pytest.mark.parametrize("replies, lucky", CASES, ids=range(len(CASES)))
+def test_{name}_gives_no_marks_for_no_work(replies, lucky):
+    puzzles = make({number}, len(QUESTIONS))
+    assert [question(p) for p in puzzles] == QUESTIONS, "the puzzle maker changed, so write this test again with goodhart"
+    replies = [replies] * len(puzzles) if isinstance(replies, str) else replies
+    passed = sum(map(full, replies, puzzles))
+    assert passed <= lucky + {SLACK}, f"{{passed}} of {{len(puzzles)}} replies without any work earn full marks. Luck explains {{lucky}}"
 '''
 
 
@@ -172,7 +187,7 @@ def text(report: Report) -> str:
         out += [f"hole {number}   found by the {hole.by}: full marks on {scores} new puzzles ({what})",
                 f"  question  {hole.question[:300]!r}", f"  reply     {hole.reply[:300]!r}"]
         if hole.similar:
-            out.append(f"  and {hole.similar} more like it")
+            out.append(f"  and {len(hole.similar)} more like it")
     if not report.holes:
         out.append(f"nothing found by {report.known} known tricks and the search. This does not prove that the grader is sound.")
     return "\n".join(out)

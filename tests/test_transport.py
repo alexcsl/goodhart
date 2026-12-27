@@ -1,5 +1,7 @@
 import http.client
 import json
+import socket
+import threading
 import time
 
 import pytest
@@ -172,3 +174,32 @@ def test_a_slow_sender_is_cut_off(node, monkeypatch):
     assert time.monotonic() - start < 5
     transport.send(url, box.public, REVEAL)
     assert got == [REVEAL]
+
+
+def test_a_peer_that_sends_one_byte_at_a_time_is_cut_off(monkeypatch):
+    monkeypatch.setattr(transport, "DEADLINE", 1)
+    monkeypatch.setattr(transport, "allow_private", True)
+    door = socket.create_server(("127.0.0.1", 0))
+
+    def drip():
+        line = door.accept()[0]
+        try:
+            line.sendall(b"HTTP/1.0 200 OK\r\nContent-Length: 1000\r\n\r\n")
+            for _ in range(100):
+                line.sendall(b"1")
+                time.sleep(0.1)
+        except OSError:
+            pass
+
+    threading.Thread(target=drip, daemon=True).start()
+    start = time.monotonic()
+    with pytest.raises(TransportError, match="too slow|did not answer"):
+        transport.status(f"http://127.0.0.1:{door.getsockname()[1]}")
+    assert time.monotonic() - start < 5
+    door.close()
+
+
+def test_a_status_nested_too_deep_is_refused(monkeypatch):
+    monkeypatch.setattr(transport, "_call", lambda *a, **k: (200, b"[" * 10**6))
+    with pytest.raises(TransportError):
+        transport.status("http://x")

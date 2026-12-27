@@ -29,8 +29,10 @@ INFO = b"goodhart/1"
 MAX_BODY = 8 * 1024
 MAX_SHARE = 16 * 1024 * 1024
 MAX_BUSY = 64
+MAX_LOOKING = 16
+MAX_LINES = 512             # open connections in all
 SECONDS = 10
-DEADLINE = 20               # seconds one request may take in all, so a slow sender cannot hold a place
+DEADLINE = 20               # seconds one request may take in all, on both sides, so a slow one cannot hold a place
 allow_private = False       # only the local test chain turns this on
 
 
@@ -84,7 +86,7 @@ def serve(host: str, port: int, box: Box, on_reveal: Callable[[Reveal], str],
     `on_share` checks who is asking and returns the asker's public key with the reveals to send.
     It raises PermissionError for anyone who may not see them. `on_status` is public.
     """
-    busy = threading.Semaphore(MAX_BUSY)
+    busy, looking, lines = threading.Semaphore(MAX_BUSY), threading.Semaphore(MAX_LOOKING), threading.Semaphore(MAX_LINES)
 
     class Handler(BaseHTTPRequestHandler):
         timeout = SECONDS
@@ -114,6 +116,7 @@ def serve(host: str, port: int, box: Box, on_reveal: Callable[[Reveal], str],
             try:
                 size = int(self.headers.get("Content-Length") or -1)
                 if not 0 < size <= MAX_BODY:
+                    self.rfile.read(max(0, min(size, 8 * MAX_BODY)))     # an unread body can cut off the reply
                     return self._reply(413, b"bad size")
                 body = self.rfile.read(size)
                 if self.path == "/reveal":
@@ -125,7 +128,7 @@ def serve(host: str, port: int, box: Box, on_reveal: Callable[[Reveal], str],
                 return self._reply(404, b"")
             except PermissionError:
                 self._reply(403, b"")
-            except (TransportError, ValueError):
+            except (TransportError, ValueError, KeyError, TypeError, RecursionError):
                 self._reply(400, b"bad message")
             finally:
                 busy.release()
@@ -133,7 +136,12 @@ def serve(host: str, port: int, box: Box, on_reveal: Callable[[Reveal], str],
         def do_GET(self):
             if self.path != "/status":
                 return self._reply(404, b"")
-            self._reply(200, json.dumps(on_status()).encode())
+            if not looking.acquire(blocking=False):
+                return self._reply(503, b"busy")
+            try:
+                self._reply(200, json.dumps(on_status()).encode())
+            finally:
+                looking.release()
 
         def _reply(self, status: int, body: bytes):
             try:
@@ -148,7 +156,20 @@ def serve(host: str, port: int, box: Box, on_reveal: Callable[[Reveal], str],
         def log_message(self, *_):
             pass
 
-    server = ThreadingHTTPServer((host, port), Handler)
+    class Server(ThreadingHTTPServer):
+        def process_request(self, request, address):
+            if lines.acquire(blocking=False):
+                super().process_request(request, address)
+            else:
+                self.shutdown_request(request)
+
+        def process_request_thread(self, request, address):
+            try:
+                super().process_request_thread(request, address)
+            finally:
+                lines.release()
+
+    server = Server((host, port), Handler)
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
@@ -174,17 +195,33 @@ def _call(method: str, url: str, path: str, body: bytes = b"", headers: dict | N
     try:
         port = parts.port or (443 if secure else 80)
         link = http.client.HTTPConnection(parts.hostname, port, timeout=SECONDS)
-        link.sock = _connect(parts.hostname, port)
+        line = link.sock = _connect(parts.hostname, port)
+        late = threading.Event()
+
+        def hang_up():
+            late.set()
+            try:
+                line.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+        clock = threading.Timer(DEADLINE, hang_up)
+        clock.daemon = True
+        clock.start()
         try:
             if secure:
-                link.sock = ssl.create_default_context().wrap_socket(link.sock, server_hostname=parts.hostname)
+                line = link.sock = ssl.create_default_context().wrap_socket(line, server_hostname=parts.hostname, do_handshake_on_connect=False)
+                line.do_handshake()
             link.request(method, path, body, headers or {})
             answer = link.getresponse()
             data = answer.read(MAX_SHARE + 1)
         finally:
+            clock.cancel()
             link.close()
     except (OSError, http.client.HTTPException, ValueError) as error:
         raise TransportError(f"{url} did not answer") from error
+    if late.is_set():
+        raise TransportError(f"{url} was too slow")
     if len(data) > MAX_SHARE:
         raise TransportError(f"{url} sent too much")
     return answer.status, data
@@ -204,7 +241,7 @@ def fetch(url: str, box: Box, window: int, sign: Callable[[bytes], dict]) -> lis
         raise TransportError(f"{url} refused: {status}")
     try:
         items = json.loads(box.open(data))
-    except ValueError as error:
+    except (ValueError, RecursionError) as error:
         raise TransportError(f"{url} sent a broken list") from error
     if not isinstance(items, list):
         raise TransportError(f"{url} sent a broken list")
@@ -216,7 +253,7 @@ def status(url: str) -> dict:
     code, body = _call("GET", url, "/status")
     try:
         data = json.loads(body) if code == 200 else None
-    except ValueError:
+    except (ValueError, RecursionError):
         data = None
     if not isinstance(data, dict):
         raise TransportError(f"{url} has no status")

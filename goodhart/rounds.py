@@ -41,6 +41,11 @@ class Record:
     receipt: verify.Receipt
     retest_of: str = ""     # set when validators tried an old finding on a new version. Never paid
 
+    @property
+    def still_works(self) -> bool:
+        """An old finding still gets full marks on a new version. It was judged when it was paid, so nobody has to judge it again."""
+        return bool(self.retest_of) and self.receipt.verdict != "rejected"
+
 
 @dataclasses.dataclass(frozen=True)
 class Round:
@@ -173,14 +178,14 @@ def settle(window: int, commits: Iterable[chain.Commit], reveals: Iterable[Revea
     """
     commits, earlier, last = list(commits), list(earlier), chain.bounds(window)[1]
     records = [r for past in earlier for r in past.records]
-    won = {r.version for r in records if listing.accepts(r, last) or r.retest_of and r.receipt.verdict == "accepted"}
+    won = {r.version for r in records if listing.accepts(r, last) or r.still_works}
     out = []
     for record, version in retests(window, listing, earlier):
         receipt = _test(test, versions[version], old[record.receipt.finding], beacon, True)
         if receipt is None:
             won.add(version)        # not decided in this round, so nobody is paid for it
             continue
-        if receipt.verdict == "accepted":
+        if receipt.verdict != "rejected":
             won.add(version)
         out.append(Record(window, record.hotkey, version, last, "", receipt, record.receipt.finding))
 
@@ -206,7 +211,7 @@ def settle(window: int, commits: Iterable[chain.Commit], reveals: Iterable[Revea
                 continue
             if receipt.verdict == "accepted":
                 won.add(target.digest)
-            elif receipt.reason == "the grader stopped: time limit reached":
+            elif receipt.reason.startswith("the grader stopped"):
                 failed[commit.hotkey] = MAX_FAILED
             else:
                 failed[commit.hotkey] += 1

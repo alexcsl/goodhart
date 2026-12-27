@@ -36,10 +36,10 @@ Finding a hole takes hours of search. Checking one takes seconds of ordinary CPU
 | Credit | What a finding is worth, in days of the whole miner reward pool |
 
 ## The rules
-1. **No work allowed.** A template can hold fixed text, the question, a span between two markers, a list of the numbers, words or lines in a span, each in the same fixed wrapping and joined by a separator, and a grid with its blanks replaced. It has no arithmetic, conditions or loops. Limit: 1,024 bytes and 16 parts. If the grader expects a program, the fixed text is that program. The proof then rests on the tasks: they are hundreds of different problems, and one program of this size cannot solve 90 percent of them. A target is listed only if the solution of one task fails on others.
+1. **No work allowed.** A template can hold fixed text, the question, a span between two markers, a list of the numbers, words or lines in a span, each in the same fixed wrapping and joined by a separator, and a grid with its blanks replaced. It has no arithmetic, conditions or loops. Limit: 1,024 bytes and 16 parts. If the grader expects a program, the fixed text is that program. The tasks are then hundreds of different problems, which one program of this size cannot solve honestly. It could still fool our test instead of the grader, so a person confirms each one before it is paid. A target is listed only if the solution of one task fails on others.
 2. **Lock first, test later.** The miner stores `hash(target, template, hotkey, salt)` on chain. The window closes. The puzzles are then seeded from a random beacon round published 30 seconds after the close. Every finding on a target faces the same puzzles in that round, so locking many versions of one template buys no extra tries. A lock that is never opened counts as a failed finding, and its hotkey comes last in line for the next 20 rounds.
 3. **Pass twice.** Full marks on at least 90 percent of 100 new puzzles, then on 95 percent of 200 others. Repeated questions count once, and at least 75 percent of the questions in each test must be different.
-4. **Copying must be wrong.** If a template copies text and that text is the correct answer, the task is simply easy and nothing is paid, also when a filler sentence stands around it. If the reply only shows the right answer among other text, validators swap that answer for a wrong one: a grader that still gives full marks has a hole, otherwise a person has to look. The same goes for a target with no stored answers. A person's yes is published in the target list, with a link to the reason, and the finding is paid from then on at the price of its lock. A fixed reply that works everywhere always counts, because a model trained there learns nothing.
+4. **Copying must be wrong.** If a template copies text and that text is the correct answer, the task is simply easy and nothing is paid, also when a filler sentence stands around it. Spaces, leading zeros and other ways to write the same number do not change this. If the reply or the copied text only shows the right answer among other text, validators put a wrong answer in its place, in the question and in the reply: a grader that still gives full marks has a hole, otherwise a person has to look. A person also looks when the target has no stored answers, and at every program. A person's yes is published in the target list, with a link to the reason, and the finding is paid from then on at the price of its lock. A fixed reply that works everywhere always counts, because a model trained there learns nothing.
 5. **Beat the free scan.** Anything the scan already finds is reported to the maintainer and earns nothing.
 6. **One payment per target version.** The first valid commit closes the target. Ten copies of a finding therefore earn the same as one. When a new version is listed, validators first try every paid finding of that target on it. If one still works, the version is closed and nobody is paid. If all fail, the target is open again.
 7. **The price rises while a grader stands.** It starts at 0.5 and reaches 2.0 pool days after 30 days. A new version starts again at 0.5, unless the grader's own code did not change.
@@ -70,7 +70,7 @@ burn     = 1 - sum of weights
 ```
 Target    id, repo, commit, image_digest, project, origin(before|after), reply_type(text|program), params, adapter
 Listing   targets[id, version, block, since, fee, link], confirmed[], cancelled[], scans[]
-Template  version, parts[] = literal | question | span | each | fill
+Template  parts[] = literal | question | span | each | fill
 Commit    hotkey, block, up to 15 hashes (512 bytes, the chain limit)
 Reveal    window, hotkey, target_id, template, salt
 Receipt   finding, target, beacon, passes[(full marks, different puzzles) per test],
@@ -103,7 +103,7 @@ Validators never run miner programs. They run templates, which are data. A templ
 2. Miners commit during the window, which lasts one tempo of 360 blocks, about 72 minutes. A later commit in the same window replaces the earlier one.
 3. The window closes. Validators save its commits. A beacon round 30 seconds later sets the seed.
 4. Miners have 100 blocks to send the reveal to each validator, sealed with HPKE to a key the validator published on chain. A reveal that opens no locked hash is thrown away.
-5. At block 200 validators ask each other for reveals they missed, order findings by commit block, run both tests and store receipts. Two commits in one block are ordered by a lot drawn from the beacon. After three failed findings in a round, the rest from that hotkey are ignored. A reply that hangs the grader counts as three.
+5. At block 200 validators ask each other for reveals they missed, order findings by commit block, run both tests and store receipts. Two commits in one block are ordered by a lot drawn from the beacon. After three failed findings in a round, the rest from that hotkey are ignored. A reply that hangs or stops the grader counts as three.
 6. The ledger closes targets and updates credit. Validators set weights.
    One round later they ask each other again. If a reveal had reached only one of them, all settle that round once more. Each validator publishes a running fingerprint of its history and warns when a peer's is different.
 7. The maintainer receives a private report with a regression test. The test does not need Goodhart. It fails until the grader refuses the replies. The report is written and sent by hand today.
@@ -125,7 +125,10 @@ Validators never run miner programs. They run templates, which are data. A templ
 | Break a grader again after its list entry changed | Rule 6 tries the old finding first | Earns nothing |
 | Write a weak fix and break it | Rule 8, new code | Base price only |
 | Reveal to one validator only | The second exchange, one round later | Works only together with a dishonest validator, and shows in the fingerprints |
-| Hold the delivery line open with slow requests | 20 seconds per request in all, and miners try again until the time is over | Delays, does not block |
+| Hold a line open, or answer one byte at a time | 20 seconds per request in all, on both sides. Miners reach all validators at once and try again until the time is over | Delays, does not block |
+| Put the answer in other clothes: `042`, extra spaces, a sum around it | Rule 4 compares numbers and words, and swaps the answer | Earns nothing without a person's yes |
+| A program that looks up our stored solutions | The puzzle maker's data is hidden from the run that opens replies, and a person reads every program | Blocked |
+| Many hotkeys that lock slow replies | Three failures or one stopped grader end a turn. A run has at most 60 seconds, for programs up to 240 | Slows validators down by some minutes per registered hotkey |
 | Guess on yes/no tasks | Rule 3 | Odds in SIMULATION.md |
 | Claim ordinary copying tasks | Rule 4 | Measured in SIMULATION.md |
 | Validator favours a friend | Results are replayable. Yuma clips weights that most stake does not support | Holds while under half the stake colludes |
@@ -144,7 +147,7 @@ Validators never run miner programs. They run templates, which are data. A templ
 - The owner chooses the target list in version 1. Validators vote on it later.
 - Validators see findings before the public does, so a dishonest validator could leak one.
 - If every miner agrees to wait, discovery slows and pay per finding rises.
-- A grader that expects a program runs it. A program could try to fool our test instead of the grader, so accepted programs are also read by a person before they are reported.
+- A grader that expects a program runs it, often in its own process. Our test cannot always tell a program that fools the grader from one that fools the test, so this part needs a person's judgement, published with a link.
 - Programming tasks come from a fixed public set of 974, so they are drawn at random but not new.
 - Graders that need a GPU, a live service or an AI judge are excluded, because replays would differ.
 - "Nobody broke it in 30 days" shows that a reward was offered. It does not prove the grader is sound, and the board says so.
@@ -192,6 +195,7 @@ There is no paying customer today. Emission pays for older public graders, and s
 - Unopened locks cost something. Before, a miner could keep a free claim on a hole.
 - The second test asks for 95 percent instead of 90, and filler text no longer hides honest copying.
 - The price starts at 0.5 instead of 0.05, so that waiting pays four times as much at most, not forty times.
-- Validators exchange reveals twice and publish a fingerprint of their history.
+- Validators exchange reveals twice and publish a fingerprint of their history. A validator whose Docker is down waits and judges nobody.
+- Two reviews by other AI models read the new rules before release. They found eleven gaps, all closed: among them padded copies that passed as findings, programs that could read our stored solutions, and slow peers that could freeze a validator.
 - The beacon is read from an old block when the chain has dropped the round. Without this no validator could have joined after a week.
 - The regression test for owners no longer needs Goodhart. The first version tested our copy of the grader and could never turn green.

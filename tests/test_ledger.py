@@ -137,3 +137,10 @@ def test_the_ledger_matches_a_plain_floating_point_model(seed):
         shares, burn = ledger.weights(ledger.build(events), block)
         assert set(shares) == set(due) and all(abs(float(shares[k]) - v / top) < 1e-9 for k, v in due.items())
         assert abs(float(burn) - (1 - sum(due.values()) / top)) < 1e-9
+
+
+def test_a_finding_confirmed_after_a_new_version_came_is_still_paid():
+    new = old(block=20 * DAY, version="v2")
+    late = won(day=25, committed=10 * DAY)
+    assert set(ledger.build([old(), new, late])) == {late.finding}
+    assert not ledger.build([old(), new, won(day=25, committed=21 * DAY)]), "locked for a version that was already replaced"

@@ -79,20 +79,23 @@ def _order(event) -> tuple:
 def build(events: Iterable[Listed | Accepted | Cancelled]) -> dict[str, Credit]:
     """Replay every event. The order they are given in does not matter."""
     listed: dict[str, Listed] = {}
-    versions: set[tuple[str, str]] = set()
+    versions: dict[tuple[str, str], Listed] = {}
+    replaced: dict[tuple[str, str], int] = {}       # block at which a newer version took the place of this one
     closed: set[tuple[str, str]] = set()
     credits: dict[str, Credit] = {}
     for event in sorted(set(events), key=_order):
         if isinstance(event, Listed):
             if (event.target, event.version) not in versions:
-                versions.add((event.target, event.version))
+                versions[event.target, event.version] = event
+                if event.target in listed:
+                    replaced[event.target, listed[event.target].version] = event.block
                 listed[event.target] = event
         elif isinstance(event, Accepted):
-            listing = listed.get(event.target)
             key = (event.target, event.version)
-            if not listing or listing.version != event.version or key in closed or event.finding in credits:
+            listing = versions.get(key)
+            if not listing or key in closed or event.finding in credits:
                 continue
-            if event.committed < listing.block or event.committed > event.block:
+            if event.committed < listing.block or event.committed > event.block or event.committed >= replaced.get(key, event.block + 1):
                 continue
             closed.add(key)
             recent = sum(c.project == listing.project and event.block - c.start < WINDOW for c in credits.values())

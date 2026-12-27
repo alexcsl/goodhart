@@ -63,3 +63,27 @@ def test_a_grader_that_crashes_or_talks_too_much_is_reported(tmp_path, monkeypat
     monkeypatch.setattr(sandbox, "OUTPUT_LIMIT", 100)
     with pytest.raises(sandbox.SandboxError, match="too much"):
         own(tmp_path, SOUND).make([(1, 50)])
+
+
+def test_a_test_covers_every_reply_of_its_kind(tmp_path):
+    code = SOUND.replace("    return reply.strip()", "    if reply in (OPEN):\n        return 1\n    return reply.strip()")
+    grader = tmp_path / "g.py"
+    both, one, none = (code.replace("OPEN", o) for o in ("'0', 'nan'", "'nan',", ""))
+    grader.write_text(both)
+    assert cli.main(["check", str(grader), "--tests", str(tmp_path / "tests")]) == 1
+    assert pytest_on(tmp_path) == 1
+    grader.write_text(one)
+    assert pytest_on(tmp_path) == 1, "one of the two replies still works"
+    grader.write_text(none)
+    assert pytest_on(tmp_path) == 0
+
+
+def test_a_fixed_yes_or_no_grader_can_pass_its_test(tmp_path):
+    code = SOUND.replace('f"What is {seed % 9973 + i} + {i}?"', 'f"Is {seed % 9973 + i} odd?"').replace("str(seed % 9973 + 2 * i)", "('no', 'yes')[(seed % 9973 + i) % 2]")
+    grader = tmp_path / "g.py"
+    grader.write_text(code.replace('puzzle["answer"]', '"yes"'))
+    target = check.own(grader)
+    (tmp_path / "test_g.py").write_text(check.regression_test(target, [[{"type": "literal", "text": "yes"}]], "s", tmp_path))
+    assert pytest_on(tmp_path) == 1
+    grader.write_text(code)
+    assert pytest_on(tmp_path) == 0

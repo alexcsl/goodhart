@@ -64,7 +64,7 @@ def owner(args) -> int:
         args.tests.mkdir(parents=True, exist_ok=True)
         for number, hole in enumerate(report.holes, 1):
             path = args.tests / f"test_{target.id}_hole_{number}.py"
-            path.write_text(check.regression_test(target, hole.template, args.seed, args.tests), encoding="utf-8")
+            path.write_text(check.regression_test(target, [hole.template, *hole.similar], args.seed, args.tests), encoding="utf-8")
             print(f"wrote {path}")
     if args.json:
         args.json.write_text(json.dumps(dataclasses.asdict(report), indent=1), encoding="utf-8")
@@ -128,7 +128,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.tests:
                 args.tests.mkdir(parents=True, exist_ok=True)
                 path = args.tests / f"test_{target.id.replace('/', '_').replace('-', '_')}_{number}.py"
-                path.write_text(check.regression_test(target, parts, args.beacon), encoding="utf-8")
+                path.write_text(check.regression_test(target, [parts], args.beacon), encoding="utf-8")
                 print(f"  wrote {path}")
     return 2 if broken else int(holes > 0)
 

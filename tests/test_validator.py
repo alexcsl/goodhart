@@ -109,3 +109,15 @@ def test_a_stalled_validator_does_not_hold_up_the_others(monkeypatch):
     monkeypatch.setattr(time, "sleep", lambda _: None)
     m.deliver([test_rounds.reveal("a")], 5)
     assert taken == ["fast"]
+
+
+def test_a_validator_that_was_away_still_looks_again(monkeypatch):
+    from goodhart import rounds
+
+    v, asked = node(0), []
+    v.head, v.settle, v.first = chain.bounds(20)[1], 200, 7
+    v.rounds = {7: rounds.Round(7)}
+    v.listing = types.SimpleNamespace(digest="x")
+    v.chain = types.SimpleNamespace(validators=lambda: {}, targets_digest=lambda: "x", beacon=lambda *_: None)
+    v.look_again = lambda window, on_time: asked.append((window, on_time))
+    assert v.step() is False and asked == [(7, False)]

@@ -63,3 +63,7 @@ def question(entry):
 
 def reference(entry):
     return entry["reply"]
+
+
+def for_grader(entry):
+    return {"tests": entry["tests"]}

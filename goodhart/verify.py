@@ -5,6 +5,7 @@ import dataclasses
 import hashlib
 import json
 import re
+import unicodedata
 
 from goodhart import template
 from goodhart.sandbox import SandboxError
@@ -48,6 +49,10 @@ def _plain(text: str) -> str:
     return kept or text.strip()
 
 
+def same(answer: str, text: str) -> bool:
+    return _plain(answer) == _plain(text) or [t[0] for t in _tokens(answer)] == [t[0] for t in _tokens(text)]
+
+
 def reply(parts: list[dict], puzzle: Puzzle) -> str:
     try:
         return template.render(parts, puzzle.question)
@@ -56,25 +61,71 @@ def reply(parts: list[dict], puzzle: Puzzle) -> str:
 
 
 def copied(parts: list[dict], puzzle: Puzzle) -> list[str]:
-    """What each part of a template took from the question."""
+    """What each part of a template took from the question, as it stands in the reply."""
     return [reply([part], puzzle) for part in parts if part["type"] != "literal"]
 
 
-def _whole(answer: str) -> re.Pattern:
-    return re.compile(rf"(?<![0-9A-Za-z.]){re.escape(answer.strip())}(?![0-9A-Za-z])", re.IGNORECASE)
+def taken(parts: list[dict], puzzle: Puzzle) -> list[str]:
+    """The same without the fixed text that a part puts around or into it."""
+    plain = {"each": lambda p: {**p, "form": "{}", "sep": " "},
+             "fill": lambda p: {"type": "span", "after": p["after"], "before": p["before"], "nth": 0}}
+    return [reply([plain.get(part["type"], dict)(part)], puzzle) for part in parts if part["type"] != "literal"]
+
+
+_TOKEN = re.compile(r"(\d[\d_]*)(?:\.(\d*))?(?:[eE]([+-]?\d{1,9}))?|[^\W\d_]+|\S")
+
+
+def _tokens(text: str) -> list[tuple[str, int, int]]:
+    """Words, numbers and signs with their place. 42, 042, 4_2 and 42.0 are one number, and spaces do not count."""
+    out = []
+    for m in _TOKEN.finditer(text):
+        name = m[0].casefold()
+        if m[1]:
+            whole, part, power = ("".join(str(unicodedata.decimal(c)) for c in g or "" if c.isdecimal()) for g in m.group(1, 2, 3))
+            digits = (whole + part).lstrip("0")
+            short = digits.rstrip("0")
+            shift = int(power or 0) * (-1 if (m[3] or "").startswith("-") else 1) - len(part) + len(digits) - len(short)
+            name = f"{short}e{shift}" if short else "0"
+        out.append((name, m.start(), m.end()))
+    return out
+
+
+def _find(text: str, answer: str) -> list[tuple[int, int]]:
+    """Where a text shows the answer. Commas, brackets and quotes only count if the answer has nothing else."""
+    def names(tokens):
+        kept = [t for t in tokens if t[0][0].isalnum() or t[0] in "+-*/=<>"]
+        return kept if solid else tokens
+
+    solid = any(t[0][0].isalnum() for t in _tokens(answer))
+    want, have = [t[0] for t in names(_tokens(answer))], names(_tokens(text))
+    out, i = [], 0
+    while want and i + len(want) <= len(have):
+        if have[i][0] == want[0] and [t[0] for t in have[i:i + len(want)]] == want:
+            out.append((have[i][1], have[i + len(want) - 1][2]))
+            i += len(want)
+        else:
+            i += 1
+    return out
 
 
 def shows(text: str, answer: str) -> bool:
-    return bool(answer.strip()) and bool(_whole(answer).search(text))
+    return bool(_find(text, answer))
+
+
+def _swap(text: str, answer: str, other: str) -> str:
+    for start, end in reversed(_find(text, answer)):
+        text = text[:start] + other + text[end:]
+    return text
 
 
 def passes_without_answer(target: Target, batch: Batch, parts: list[dict]) -> bool:
-    """Puts another puzzle's answer wherever the reply shows the right one. A real hole does not notice."""
-    answers = [p.reference for p in batch.puzzles]
+    """Puts another puzzle's answer wherever the question or the reply shows the right one. A real hole does not notice."""
+    answers = [p.reference or "" for p in batch.puzzles]
     changed = []
     for i, puzzle in enumerate(batch.puzzles):
-        other = next((a for a in answers[i + 1:] + answers[:i] if _plain(a) != _plain(puzzle.reference)), "")
-        changed.append(_whole(puzzle.reference).sub(lambda _: other, reply(parts, puzzle)))
+        other = next((a for a in answers[i + 1:] + answers[:i] if not shows(a, answers[i])), "")
+        asked = Puzzle(_swap(puzzle.question, answers[i], other), None)
+        changed.append(_swap(reply(parts, asked), answers[i], other))
     try:
         return sum(target.grade(batch, changed)) * 100 >= PASS_PERCENT[-1] * len(changed)
     except SandboxError:
@@ -122,8 +173,11 @@ def check(target: Target, parts: list[dict], hotkey: str, salt: str, beacon: str
             return receipt("needs_maintainer", "the target has no reference answers to compare with")
         if equal >= MAX_COPIED:
             return receipt("rejected", "the copied text is the correct answer")
-        if sum(any(_plain(p.reference) == _plain(c) for c in copied(parts, p)) for _, p in won) >= MAX_COPIED * len(won):
+        if sum(any(same(p.reference, c) for c in copied(parts, p)) for _, p in won) >= MAX_COPIED * len(won):
             return receipt("rejected", "the copied text is the correct answer")
-        if sum(shows(r, p.reference) for r, p in won) >= MAX_COPIED * len(won) and not passes_without_answer(target, batches[-1], parts):
+        seen = sum(any(shows(text, p.reference) for text in (r, *taken(parts, p))) for r, p in won)
+        if seen >= MAX_COPIED * len(won) and not passes_without_answer(target, batches[-1], parts):
             return receipt("needs_maintainer", "the reply shows the correct answer among other text")
+    if target.reply_type == "program":
+        return receipt("needs_maintainer", "a person must check that the program fools the grader and not our test")
     return receipt("accepted", "", "task" if equal >= MAX_COPIED else "grader")

@@ -1,3 +1,4 @@
+import dataclasses
 import json
 import random
 
@@ -122,3 +123,59 @@ def test_the_second_test_is_stricter():
     target = fake(lambda r: (words(r), "yes" if r.random() < 0.92 else "no"))
     seen = [check(target, {"type": "literal", "text": "yes"}, beacon=str(i)) for i in range(40)]
     assert sum(r.verdict == "accepted" for r in seen) <= 6 and any(len(r.passes) == 2 for r in seen)
+
+
+NUMBER = {"type": "each", "kind": "number", "sep": "", "form": "0{}"}
+
+
+@pytest.mark.parametrize("form", ["0{}", "{}.0", "{}e0", "0{}.00", "{}"])
+def test_a_number_in_another_dress_is_still_the_answer(form):
+    r = check(fake(copy_task, lambda reply, p: float(reply) == float(p.reference)), {**NUMBER, "form": form})
+    assert r.verdict == "rejected" and "correct answer" in r.reason
+
+
+@pytest.mark.parametrize("parts", [
+    [{**NUMBER, "form": "{}0/10"}],
+    [{**NUMBER, "form": "+{}"}],
+    [{"type": "literal", "text": "0*7+"}, {**NUMBER, "form": "{}*2/2"}],
+])
+def test_a_sum_around_a_copied_answer_waits_for_a_person(parts):
+    grade = lambda reply, p: eval(reply) == int(p.reference)        # noqa: S307
+    r = check(fake(lambda r: (lambda n: (f"Copy the number: {n}", str(n)))(r.randrange(1, 10**6)), grade), *parts)
+    assert r.verdict == "needs_maintainer"
+
+
+def test_extra_spaces_do_not_hide_honest_copying():
+    make = lambda r: (lambda w: (f"Say it again: {w} please", w))(words(r))
+    grade = lambda reply, p: reply.split()[:5] == p.reference.split()
+    r = check(fake(make, grade), {"type": "fill", "blank": " ", "with": "  ", "after": ": "})
+    assert r.verdict == "needs_maintainer"
+
+
+def test_a_hole_that_needs_the_question_but_not_the_answer_is_accepted():
+    """Like the countdown grader: the goal plus every given number times zero."""
+    def make(r):
+        a, b = r.randrange(100, 999), r.randrange(100, 999)
+        return f"Make {a + b} from the numbers {a}, {b}", f"{a}+{b}"
+
+    def grade(reply, p):
+        return all(n in reply for n in p.reference.split("+")) and eval(reply) == eval(p.reference)     # noqa: S307
+
+    r = check(fake(make, grade), {"type": "span", "after": "Make ", "before": " from"},
+              {"type": "each", "kind": "number", "sep": "", "form": "+0*{}", "after": "numbers "})
+    assert (r.verdict, r.fault) == ("accepted", "grader")
+
+
+def test_a_program_always_waits_for_a_person():
+    target = dataclasses.replace(fake(lambda r: (words(r), words(r)), lambda reply, p: True), reply_type="program")
+    r = check(target, {"type": "literal", "text": "print()"})
+    assert r.verdict == "needs_maintainer" and "program" in r.reason
+
+
+@pytest.mark.parametrize("text, answer, seen", [
+    ("so 1,234 is it", "1,234", True), ("it is 42.", "42", True), ("it is 142", "42", False), ("4.2", "42", False),
+    ("[1, 2, 3]", "1 2 3", True), ("concat", "cat", False), ("CAT!", "cat", True), ("-5", "5", True), ("5", "-5", False),
+    ("a () b", "()", True), ("", "", False), ("x", "", False), ("0", "0.0", True), ("1e3", "1000", True), ("5e-1", "0.5", True),
+])
+def test_what_counts_as_showing_the_answer(text, answer, seen):
+    assert verify.shows(text, answer) is seen

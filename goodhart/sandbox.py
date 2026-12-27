@@ -22,20 +22,22 @@ class DockerDown(OSError):
     """This machine cannot run containers now. It says nothing about the reply, so nobody may be judged by it."""
 
 
-def _command(name: str, image: str, adapter_dir: pathlib.Path) -> list[str]:
+def _command(name: str, image: str, adapter_dir: pathlib.Path, making: bool) -> list[str]:
+    """The puzzle maker's data has the right answers, so a run that opens replies sees an empty folder there."""
+    hidden = [] if making else ["--tmpfs", "/opt/data:ro,size=4k"]
     return ["docker", "run", "--rm", "-i", "--name", name, "--pull", "never",
             "--network", "none", "--read-only", "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m",
             "--user", "65534:65534", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
             "--memory", "1g", "--memory-swap", "1g", "--cpus", "1", "--pids-limit", "64",
             "--log-driver", "none",
-            "-v", f"{RUNNER.resolve()}:/runner.py:ro", "-v", f"{adapter_dir.resolve()}:/target:ro",
+            *hidden, "-v", f"{RUNNER.resolve()}:/runner.py:ro", "-v", f"{adapter_dir.resolve()}:/target:ro",
             image, "python", "/runner.py", "/target/adapter.py"]
 
 
 def run(image: str, adapter_dir: pathlib.Path, request: dict, seconds: float = 60) -> list:
     name = f"goodhart-{uuid.uuid4().hex[:12]}"
     try:
-        return _talk(_command(name, image, adapter_dir), request, seconds, lambda: _docker("rm", "-f", name))
+        return _talk(_command(name, image, adapter_dir, request.get("mode") == "make"), request, seconds, lambda: _docker("rm", "-f", name))
     except SandboxError:
         if _docker("image", "inspect", image):
             raise DockerDown(f"Docker does not answer or the image {image} is missing. Get the images with: sh scripts/build_target.sh") from None

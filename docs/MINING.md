@@ -31,7 +31,7 @@ A template is a list of up to 16 parts in at most 1,024 bytes. It can hold fixed
 | `{"type": "each", "kind": "number", "sep": ", ", "form": "f({})", "after": "", "before": ""}` | every number, word or line in a span, each in the same wrapping |
 | `{"type": "fill", "blank": "_", "with": "1", "after": "", "before": ""}` | a span with its blanks replaced |
 
-For a grader that expects a program, the template is the program. It has to pass on hundreds of different tasks, so one program that solves a task earns nothing.
+For a grader that expects a program, the template is the program. It has to pass on hundreds of different tasks, so one program that solves a task earns nothing. A person confirms each program before it is paid, because it could fool the test instead of the grader.
 
 ## Run the miner
 Needs Linux or WSL, Docker and `pip install -e ".[node]"`. Register a hotkey on subnet 796 of the test network with `btcli`, then:
