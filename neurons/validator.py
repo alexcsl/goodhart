@@ -19,6 +19,7 @@ from goodhart.rounds import Listing, Reveal
 
 log = logging.getLogger("goodhart")
 SR25519 = 1
+PATIENCE = 1800         # seconds a validator that missed a round waits for a peer that saw it
 
 
 def write(path: pathlib.Path, data) -> None:
@@ -40,7 +41,8 @@ class Validator:
         self.lock = threading.RLock()
         self.hotkey = c.wallet.hotkey.ss58_address
         self.first = chain.window_of(min(t.block for t in self.listing.targets))
-        self.head = c.finalized()
+        self.head = self.since = c.finalized()
+        self.started = time.monotonic()
         self.closings: dict[int, tuple[list[chain.Commit], float]] = {}
         self.reveals: dict[int, dict[str, Reveal]] = {}
         self.peers: dict[str, tuple[bytes, str]] = {}
@@ -136,8 +138,9 @@ class Validator:
         beacon = self.chain.beacon(closed_at)
         if beacon is None:
             return False
-        if commits:
-            self.ask_peers(window)
+        if commits and not self.ask_peers(window) and self.missed(window):
+            log.warning("window %s closed before this validator started, waiting for a peer that saw it", window)
+            return False
         earlier = [r for w in sorted(self.records) for r in self.records[w]]
         reveals = list(self.reveals.get(window, {}).values())
         found = rounds.settle(window, commits, reveals, beacon, self.listing, self.targets, earlier, self.test)
@@ -148,7 +151,15 @@ class Validator:
                  [(r.hotkey[:6], r.receipt.target, r.receipt.verdict) for r in found])
         return True
 
-    def ask_peers(self, window: int) -> None:
+    def missed(self, window: int) -> bool:
+        """True while settling this round alone could leave out findings that others have seen."""
+        others = set(self.peers) - {self.hotkey}
+        return bool(others) and self.since > chain.bounds(window)[1] and not self.reveals.get(window) \
+            and time.monotonic() - self.started < PATIENCE
+
+    def ask_peers(self, window: int) -> int:
+        """Collects reveals from the other validators and returns how many answered."""
+        answered = 0
         for hotkey, (_, url) in self.peers.items():
             if hotkey == self.hotkey:
                 continue
@@ -160,8 +171,10 @@ class Validator:
                 for reveal in transport.fetch(url, self.box, window, sign):
                     if reveal.window == window:
                         self.keep(reveal)
+                answered += 1
             except transport.TransportError as error:
                 log.warning("peer %s: %s", hotkey[:6], error)
+        return answered
 
     def weigh(self) -> None:
         """Send weights once for the newest settled round."""

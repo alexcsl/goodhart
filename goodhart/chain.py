@@ -93,7 +93,14 @@ def encode_validator(public: bytes, url: str) -> bytes:
     return payload
 
 
+def split_owner(payload: bytes) -> tuple[bytes, bytes]:
+    """The target list part and the rest. A hotkey has one commitment, and the owner may need it for both."""
+    size = len(TARGETS_TAG) + 32
+    return (payload[:size], payload[size:]) if payload.startswith(TARGETS_TAG) and len(payload) >= size else (b"", payload)
+
+
 def decode_validator(payload: bytes) -> tuple[bytes, str] | None:
+    payload = split_owner(payload)[1]
     if not payload.startswith(VALIDATOR_TAG) or not 35 < len(payload) <= 256:
         return None
     try:
@@ -197,8 +204,8 @@ class Chain:
         """Hash of the target list the owner has published, as it stood at a block."""
         record = self.client.query(
             self._store.Commitments.CommitmentOf, [self.netuid, self.owner_hotkey()], block=block)
-        payload = payload_of(record) if record else b""
-        return payload[len(TARGETS_TAG):].hex() if payload.startswith(TARGETS_TAG) else None
+        listed = split_owner(payload_of(record))[0] if record else b""
+        return listed[len(TARGETS_TAG):].hex() or None
 
     def validators(self) -> dict[str, tuple[bytes, str]]:
         """Key and address of each hotkey that the chain allows to validate."""
@@ -211,7 +218,7 @@ class Chain:
         return out
 
     def announce(self, public: bytes, url: str) -> str:
-        return self._commit(encode_validator(public, url))
+        return self._commit(split_owner(self.own_commitment())[0] + encode_validator(public, url))
 
     def own_commitment(self) -> bytes:
         record = self.client.query(self._store.Commitments.CommitmentOf, [self.netuid, self.wallet.hotkey.ss58_address])
@@ -221,7 +228,8 @@ class Chain:
         return self._commit(encode(hashes))
 
     def publish_targets(self, digest: str) -> str:
-        return self._commit(TARGETS_TAG + bytes.fromhex(digest))
+        rest = split_owner(self.own_commitment())[1]
+        return self._commit(TARGETS_TAG + bytes.fromhex(digest) + (rest if decode_validator(rest) else b""))
 
     def _commit(self, payload: bytes) -> str:
         kind = f"Raw{len(payload)}" if len(payload) <= 128 else "BigRaw"

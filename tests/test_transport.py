@@ -133,3 +133,23 @@ def test_validator_records_round_trip():
     for bad in ((key[:-1], "http://x"), (key, "x"), (key, "http://" + "x" * 300)):
         with pytest.raises(ValueError):
             chain.encode_validator(*bad)
+
+
+def test_the_owner_can_publish_the_list_and_validate_with_one_hotkey():
+    class Owner(chain.Chain):
+        def __init__(self):
+            self.note = b""
+
+        def own_commitment(self):
+            return self.note
+
+        def _commit(self, payload):
+            self.note = payload
+
+    key, url, owner = b"k" * 32, "http://1.2.3.4:80", Owner()
+    owner.publish_targets("ab" * 32)
+    owner.announce(key, url)
+    assert chain.split_owner(owner.note)[0][3:].hex() == "ab" * 32 and chain.decode_validator(owner.note) == (key, url)
+    owner.publish_targets("cd" * 32)
+    assert chain.split_owner(owner.note)[0][3:].hex() == "cd" * 32 and chain.decode_validator(owner.note) == (key, url)
+    assert chain.split_owner(chain.encode_validator(key, url))[0] == b"" and chain.decode(owner.note) == ()
