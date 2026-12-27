@@ -1,9 +1,9 @@
 {
  "network": "test",
  "netuid": 796,
- "block": 8749314,
- "time": 1798336031,
- "settled": 24302,
+ "block": 8749978,
+ "time": 1798344005,
+ "settled": 24303,
  "base": 0.05,
  "cap": 2.0,
  "ramp": 216000,

@@ -109,6 +109,18 @@ A copier and a splitter joined with their own slots.
 
 A copied hash belongs to another hotkey, so its reveal opens nothing. A copied or repeated template meets a grader that is already won. The local runs in section 3 also cover the harder case, where cheats and an honest miner race for an open grader.
 
+### The payment, block 8749978
+Incentive read from the chain at the end of that cycle:
+
+| Slot | Role | Incentive | Paid |
+|---|---|---|---|
+| 0 | owner, burned | 64384 | burned share |
+| 3 | miner, `5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8` | 1150 | 2.59 subnet tokens |
+| 4 | copier | 0 | 0 |
+| 5 | splitter | 0 | 0 |
+
+The miner gets 1.75% of the pool and the rest is burned. That is the design: six graders broken in their first hours are worth little, and the price of the others rises every day.
+
 ### What the live run taught us
 - **The owner key has to vote.** Root validators delegate their stake to the owner key of a new subnet. It held 94% of the voting weight and stayed silent, so the chain reached no majority and paid nobody. The owner key now runs a validator. Before this, its one on-chain note held only the hash of the target list. The note now holds the validator's address too.
 - **A late validator has to wait.** The owner's validator started three rounds late. At first its peer refused it, and it recorded a round without the findings. A validator that missed a round now waits until a peer that saw it answers. After the fix its records for all rounds were byte for byte the same as its peer's.
