@@ -40,6 +40,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -e .
+      - run: sh scripts/build_target.sh
       - run: goodhart scan verl/prime_code-${{ matrix.kind }}@pr8800
       - run: |
           status=0; goodhart scan verl/prime_code-${{ matrix.kind }} || status=$?

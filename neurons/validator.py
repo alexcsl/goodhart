@@ -148,8 +148,8 @@ class Validator:
         commits, closed_at = self.closing(window)
         if self.chain.beacon(closed_at, window) is None:
             return False
-        if commits and not self.ask_peers(window, on_time) and self.missed(window):
-            log.warning("window %s closed before this validator started, waiting for a peer that saw it", window)
+        if self.missed(window, self.ask_peers(window, on_time) if commits else 0):
+            log.warning("window %s closed before this validator started, waiting for every peer that saw it", window)
             return False
         self.finish(window)
         self.compare()
@@ -208,16 +208,19 @@ class Validator:
             if wrong:
                 log.warning("peer %s has a different history from window %s on", hotkey[:6], wrong[0])
 
-    def missed(self, window: int) -> bool:
-        """True while settling this round alone could leave out findings that others have seen."""
-        others = set(self.peers) - {self.hotkey}
-        return bool(others) and self.since > chain.bounds(window)[1] and not self.reveals.get(window) \
-            and time.monotonic() - self.started < PATIENCE
+    def missed(self, window: int, answered: int) -> bool:
+        """True while settling this round now could leave out a finding that a silent peer has seen."""
+        held = self.reveals.get(window, {})
+        return answered < len(set(self.peers) - {self.hotkey}) and self.since > chain.bounds(window)[1] \
+            and any(h not in held for c in self.closing(window)[0] for h in c.hashes) and self.patient()
+
+    def patient(self) -> bool:
+        return time.monotonic() - self.started < PATIENCE
 
     def ask_peers(self, window: int, on_time: bool) -> int:
         """Collects reveals from the other validators and returns how many answered.
 
-        For an old round nobody can say when a reveal arrived, so half of the peers must hold it.
+        For an old round nobody can say when a reveal arrived, so half of the peers must hold it. Silent peers count as peers at first.
         """
         answered, held = 0, {}
         for hotkey, (_, url) in self.peers.items():
@@ -233,8 +236,9 @@ class Validator:
                 answered += 1
             except transport.TransportError as error:
                 log.warning("peer %s: %s", hotkey[:6], error)
+        voters = len(set(self.peers) - {self.hotkey}) if self.patient() else answered
         for reveal, count in held.items():
-            if reveal.window == window and (on_time or count * 2 >= answered):
+            if reveal.window == window and (on_time or count * 2 >= voters):
                 self.keep(reveal)
         return answered
 

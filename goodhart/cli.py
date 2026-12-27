@@ -16,7 +16,7 @@ import pathlib
 import sys
 
 from goodhart import chain, check, rounds, scan, search, targets, template
-from goodhart.sandbox import SandboxError
+from goodhart.sandbox import DockerDown, SandboxError
 
 
 def replay(path: pathlib.Path, network: str, netuid: int, reader=None) -> int:
@@ -117,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
     for target in everything.values() if args.target == "all" else [everything[args.target]]:
         try:
             found = (scan.scan if args.command == "scan" else search.hunt)(target, args.beacon)
-        except SandboxError as error:
+        except (DockerDown, SandboxError) as error:
             print(f"{target.id}: could not run, {error}", file=sys.stderr)
             broken += 1
             continue

@@ -79,6 +79,16 @@ def test_a_sleeping_reply_is_stopped_and_cleaned_up():
     assert left.strip() == ""
 
 
+def test_a_missing_image_is_nobodys_fault():
+    with pytest.raises(sandbox.DockerDown, match="build_target"):
+        sandbox.run("goodhart-no-such-image:0", HERE / "fixtures" / "hostile", {}, 30)
+
+
+def test_a_reply_cannot_pretend_that_docker_is_down():
+    with pytest.raises(sandbox.SandboxError, match="exit 125"):
+        hostile(f"{SHELL}._exit(125)")
+
+
 def test_a_flood_of_output_is_cut_off():
     start = time.monotonic()
     with pytest.raises(sandbox.SandboxError, match="too much|exit|invalid"):

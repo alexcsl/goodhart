@@ -11,6 +11,7 @@ import logging
 import pathlib
 import secrets
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import bittensor as bt
 
@@ -93,26 +94,27 @@ class Miner:
 
     def deliver(self, reveals: list[Reveal], until: int) -> None:
         """Brings every reveal to every validator. Tries again until the time to reveal is over."""
-        left = [(hotkey, r) for hotkey in self.chain.validators() for r in reveals]
+        left = {hotkey: reveals for hotkey in self.chain.validators()}
         wait = 2
         while left and self.chain.finalized() <= until:
-            known, dead, still = self.chain.validators(), set(), []
-            for hotkey, reveal in left:
-                if hotkey in known and hotkey not in dead:
-                    public, url = known[hotkey]
-                    try:
-                        transport.send(url, public, reveal)
-                        log.info("revealed %s to %s", reveal.target, hotkey[:6])
-                        continue
-                    except transport.TransportError as error:
-                        log.warning("%s", error)
-                        if "opens no locked hash" in str(error):
-                            continue
-                        dead.add(hotkey)
-                still.append((hotkey, reveal))
-            left = still
+            known = self.chain.validators()
+            with ThreadPoolExecutor(64) as pool:        # one line each, so a slow validator holds up nobody else
+                still = list(pool.map(lambda hotkey: self.bring(hotkey, known.get(hotkey), left[hotkey]), left))
+            left = {hotkey: rest for hotkey, rest in zip(left, still) if rest}
             time.sleep(wait if left else 0)
             wait = min(wait * 2, 60)
+
+    def bring(self, hotkey: str, line: tuple[bytes, str] | None, reveals: list[Reveal]) -> list[Reveal]:
+        """One try with one validator. Returns what it has not taken yet."""
+        for number, reveal in enumerate(reveals if line else []):
+            try:
+                transport.send(line[1], line[0], reveal)
+                log.info("revealed %s to %s", reveal.target, hotkey[:6])
+            except transport.TransportError as error:
+                log.warning("%s", error)
+                if "opens no locked hash" not in str(error):
+                    return reveals[number:]
+        return [] if line else reveals
 
 
 def main() -> None:

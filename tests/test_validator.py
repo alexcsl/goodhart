@@ -14,6 +14,7 @@ def node(since, peers=("me", "other"), reveals=None, age=0.0):
     v = object.__new__(Validator)
     v.hotkey, v.peers, v.since, v.reveals = "me", dict.fromkeys(peers), since, reveals or {}
     v.started = time.monotonic() - age
+    v.closing = lambda window: ([chain.Commit("miner", 1, ("hash", "never opened"))], 0.0)
     return v
 
 
@@ -21,14 +22,20 @@ CLOSED = chain.bounds(7)[1]
 
 
 def test_it_waits_only_for_a_round_it_missed():
-    assert node(CLOSED + 500).missed(7)
-    assert not node(CLOSED - 5).missed(7)
+    assert node(CLOSED + 500).missed(7, 0)
+    assert not node(CLOSED - 5).missed(7, 0)
+
+
+def test_it_waits_for_every_peer_while_a_lock_is_unopened():
+    three = ("me", "x", "y", "z")
+    assert node(CLOSED + 500, three, {7: {"hash": "reveal"}}).missed(7, 2)
+    assert not node(CLOSED + 500, three, {7: {"hash": "reveal"}}).missed(7, 3)
+    assert not node(CLOSED + 500, three, {7: {"hash": "reveal", "never opened": "reveal"}}).missed(7, 2)
 
 
 def test_it_does_not_wait_without_a_reason():
-    assert not node(CLOSED + 500, peers=("me",)).missed(7)
-    assert not node(CLOSED + 500, reveals={7: {"hash": "reveal"}}).missed(7)
-    assert not node(CLOSED + 500, age=PATIENCE + 1).missed(7)
+    assert not node(CLOSED + 500, peers=("me",)).missed(7, 0)
+    assert not node(CLOSED + 500, age=PATIENCE + 1).missed(7, 0)
 
 
 def test_a_reveal_that_only_a_peer_has_changes_the_last_round(tmp_path, monkeypatch):
@@ -40,6 +47,7 @@ def test_a_reveal_that_only_a_peer_has_changes_the_last_round(tmp_path, monkeypa
     v = node(0)
     v.folder, v.listing, v.versions, v.test = tmp_path, test_rounds.LISTING, test_rounds.VERSIONS, test_rounds.judge
     v.lock, v.box, v.peers = threading.RLock(), None, {"other": (b"", "http://x")}
+    del v.closing
     v.closings, v.rounds = {window: (commits, 0.0)}, {window: rounds.Round(window, (), ("a",))}
     v.chain = types.SimpleNamespace(beacon=lambda closed_at, window: "b", wallet=None)
     monkeypatch.setattr(transport, "fetch", lambda *_: [late, late])
@@ -61,3 +69,43 @@ def test_an_old_reveal_needs_half_of_the_peers(monkeypatch):
     monkeypatch.setattr(transport, "fetch", lambda url, *_: [test_rounds.reveal("a")] if url == "x" else [])
     assert v.ask_peers(test_rounds.LAUNCH, False) == 3 and not kept
     assert v.ask_peers(test_rounds.LAUNCH, True) == 3 and len(kept) == 1
+
+
+def test_one_peer_out_of_three_cannot_decide_while_the_others_are_silent(monkeypatch):
+    import test_rounds
+    from goodhart import transport
+
+    def fetch(url, *_):
+        if url != "x":
+            raise transport.TransportError("no answer")
+        return [test_rounds.reveal("a")]
+
+    monkeypatch.setattr(transport, "fetch", fetch)
+    for age, expected in ((0, 0), (PATIENCE + 1, 1)):
+        v, kept = node(0, ("me", "x", "y", "z"), age=age), []
+        v.peers = {name: (b"", name) for name in v.peers}
+        v.box, v.chain, v.keep = None, types.SimpleNamespace(wallet=None), kept.append
+        assert v.ask_peers(test_rounds.LAUNCH, False) == 1 and len(kept) == expected
+
+
+def test_a_stalled_validator_does_not_hold_up_the_others(monkeypatch):
+    import test_rounds
+    from goodhart import transport
+    from neurons.miner import Miner
+
+    taken, free = [], threading.Event()
+
+    def send(url, public, reveal):
+        if url == "slow":
+            assert free.wait(5), "the other validator got nothing while this one stalled"
+            raise transport.TransportError("time limit")
+        taken.append(url)
+        free.set()
+
+    blocks = iter((1, 2, 9))
+    m = object.__new__(Miner)
+    m.chain = types.SimpleNamespace(validators=lambda: {"a": (b"", "slow"), "b": (b"", "fast")}, finalized=lambda: next(blocks))
+    monkeypatch.setattr(transport, "send", send)
+    monkeypatch.setattr(time, "sleep", lambda _: None)
+    m.deliver([test_rounds.reveal("a")], 5)
+    assert taken == ["fast"]

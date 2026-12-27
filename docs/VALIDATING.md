@@ -21,7 +21,8 @@ python -m neurons.validator --network test --netuid 796 --wallet NAME --hotkey N
 `http://MY_ADDRESS:8091/status` shows the rounds it has settled.
 
 ## What it does by itself
-- **Joins late.** It rebuilds every past round from the chain, the beacon and the reveals its peers hold. For an old round, at least half of the peers that answer must hold a reveal.
+- **Joins late.** It rebuilds every past round from the chain, the beacon and the reveals its peers hold. For an old round, at least half of its peers must hold a reveal. If a lock of that round is still unopened, it waits up to 30 minutes after its start for peers that do not answer.
+- **Judges nobody by its own trouble.** If Docker is down or an image is missing, it says so, waits and tries the round again.
 - **Looks twice.** One round later it asks its peers again. A reveal that reached only one validator still counts for both.
 - **Compares.** Each round has a running hash of the whole history. It writes a warning if another validator has a different one, with the first round that differs.
 - **Tests fixes.** When a new version of a broken grader is listed, it tries the old finding on it before anything else.

@@ -78,7 +78,7 @@ Receipt   finding, target, beacon, passes[(full marks, different puzzles) per te
 Round     window, receipts, hotkeys that left a lock unopened
 Ledger    finding_hash, hotkey, credit, accepted_block, cancelled_block
 ```
-The ledger holds no private state. A validator that joins late rebuilds it from chain commits, beacon rounds, the target list and the reveals its peers hold. For an old round, half of the peers that answer must hold a reveal, because nobody can say any more when it arrived. Every old version of a target and of the free scan stays in the repository for this.
+The ledger holds no private state. A validator that joins late rebuilds it from chain commits, beacon rounds, the target list and the reveals its peers hold. For an old round, half of its peers must hold a reveal, because nobody can say any more when it arrived. It waits up to 30 minutes for peers that stay silent. Every old version of a target and of the free scan stays in the repository for this.
 
 ## Parts
 | Part | Job |

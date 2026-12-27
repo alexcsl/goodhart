@@ -15,7 +15,11 @@ ERROR_LIMIT = 64 * 1024
 
 
 class SandboxError(RuntimeError):
-    pass
+    """The grader, the puzzle maker or a reply did something wrong."""
+
+
+class DockerDown(OSError):
+    """This machine cannot run containers now. It says nothing about the reply, so nobody may be judged by it."""
 
 
 def _command(name: str, image: str, adapter_dir: pathlib.Path) -> list[str]:
@@ -30,8 +34,19 @@ def _command(name: str, image: str, adapter_dir: pathlib.Path) -> list[str]:
 
 def run(image: str, adapter_dir: pathlib.Path, request: dict, seconds: float = 60) -> list:
     name = f"goodhart-{uuid.uuid4().hex[:12]}"
-    return _talk(_command(name, image, adapter_dir), request, seconds,
-                 lambda: subprocess.run(["docker", "rm", "-f", name], capture_output=True, timeout=60))
+    try:
+        return _talk(_command(name, image, adapter_dir), request, seconds, lambda: _docker("rm", "-f", name))
+    except SandboxError:
+        if _docker("image", "inspect", image):
+            raise DockerDown(f"Docker does not answer or the image {image} is missing. Get the images with: sh scripts/build_target.sh") from None
+        raise
+
+
+def _docker(*what: str) -> int:
+    try:
+        return subprocess.run(["docker", *what], capture_output=True, timeout=60).returncode
+    except subprocess.TimeoutExpired as error:
+        raise DockerDown("Docker does not answer") from error
 
 
 def run_here(file: pathlib.Path, request: dict, seconds: float = 60) -> list:
