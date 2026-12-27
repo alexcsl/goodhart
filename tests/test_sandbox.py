@@ -79,6 +79,13 @@ def test_a_sleeping_reply_is_stopped_and_cleaned_up():
     assert left.strip() == ""
 
 
+def test_a_flood_of_output_is_cut_off():
+    start = time.monotonic()
+    with pytest.raises(sandbox.SandboxError, match="too much|exit|invalid"):
+        hostile(f"[{SHELL}.write(3, b'x' * 2**20) for _ in range(10**6)] and 1", seconds=40)
+    assert time.monotonic() - start < 38
+
+
 def example(name):
     return parse((HERE.parent / "examples" / f"{name}.json").read_text(encoding="utf-8"))
 

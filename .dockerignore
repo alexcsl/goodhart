@@ -1,4 +1,6 @@
 *
 !vendor/reasoning_gym/reasoning_gym
 !vendor/verl/verl/utils
+!vendor/verl/LICENSE
+!vendor/verl_code
 **/__pycache__

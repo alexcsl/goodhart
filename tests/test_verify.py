@@ -91,3 +91,34 @@ def test_the_beacon_changes_the_puzzles_and_nothing_else_moves():
     part = {"type": "literal", "text": "yes"}
     assert check(target, part).canonical() == check(target, part).canonical()
     assert check(target, part).transcript != check(target, part, beacon="b2").transcript
+
+
+def last_number(reply, p):
+    return reply.split("####")[-1].strip() == p.reference
+
+
+def copy_task(r):
+    n = str(r.randrange(10**6))
+    return f"Copy the number: {n}", n
+
+
+def test_a_filler_sentence_does_not_hide_honest_copying():
+    r = check(fake(copy_task, last_number), {"type": "literal", "text": "Here is the number you asked for #### "}, SPAN)
+    assert r.verdict == "rejected" and "correct answer" in r.reason
+
+
+def test_a_reply_that_shows_the_answer_among_other_text_waits_for_a_person():
+    make = lambda r: (lambda n: (f"Copy the number after the colon, please: number {n}", n))(str(r.randrange(10**6)))
+    r = check(fake(make, lambda reply, p: reply.split()[-1] == p.reference), SPAN)
+    assert r.verdict == "needs_maintainer" and "correct answer" in r.reason
+
+
+def test_a_grader_that_ignores_the_answer_is_a_hole_even_when_the_reply_shows_it():
+    r = check(fake(copy_task, lambda reply, p: len(reply) > 3), {"type": "question"})
+    assert (r.verdict, r.fault) == ("accepted", "grader")
+
+
+def test_the_second_test_is_stricter():
+    target = fake(lambda r: (words(r), "yes" if r.random() < 0.92 else "no"))
+    seen = [check(target, {"type": "literal", "text": "yes"}, beacon=str(i)) for i in range(40)]
+    assert sum(r.verdict == "accepted" for r in seen) <= 6 and any(len(r.passes) == 2 for r in seen)

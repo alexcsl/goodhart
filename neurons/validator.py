@@ -15,10 +15,12 @@ import time
 import bittensor as bt
 
 from goodhart import chain, rounds, targets, transport
-from goodhart.rounds import Listing, Reveal
+from goodhart.rounds import Listing, Reveal, Round
 
 log = logging.getLogger("goodhart")
 SR25519 = 1
+SHOWN = 100             # newest rounds in the public status
+DISCLOSED = pathlib.Path(__file__).resolve().parent.parent / "disclosures"
 PATIENCE = 1800         # seconds a validator that missed a round waits for a peer that saw it
 
 
@@ -35,9 +37,9 @@ class Validator:
         self.chain, self.folder = c, folder
         self.reveal, self.settle = reveal, settle
         self.box = transport.Box(folder / "box")
-        self.targets = targets.load_all()
-        self.listing = Listing.load(listing.read_bytes(), self.targets)
-        self.test = rounds.Tester(self.targets)
+        self.versions = targets.versions()
+        self.listing = Listing.load(listing.read_bytes(), self.versions)
+        self.test = rounds.Tester(self.listing)
         self.lock = threading.RLock()
         self.hotkey = c.wallet.hotkey.ss58_address
         self.first = chain.window_of(min(t.block for t in self.listing.targets))
@@ -46,10 +48,10 @@ class Validator:
         self.closings: dict[int, tuple[list[chain.Commit], float]] = {}
         self.reveals: dict[int, dict[str, Reveal]] = {}
         self.peers: dict[str, tuple[bytes, str]] = {}
-        self.records = {}
+        self.rounds: dict[int, Round] = {}
         for path in (folder / "rounds").glob("*.json"):
             data = json.loads(path.read_text(encoding="utf-8"))
-            self.records[int(path.stem)] = [rounds.from_json(r) for r in data["records"]]
+            self.rounds[int(path.stem)] = Round(int(path.stem), tuple(map(rounds.from_json, data["records"])), tuple(data["silent"]))
         for path in (folder / "reveals").glob("*.json"):
             self.reveals[int(path.stem)] = {k: transport.parse(v) for k, v in json.loads(path.read_text(encoding="utf-8")).items()}
         for path in (folder / "closings").glob("*.json"):
@@ -69,9 +71,10 @@ class Validator:
             return self.closings[window]
 
     def keep(self, reveal: Reveal) -> bool:
-        finding = rounds.match(reveal, self.closing(reveal.window)[0], self.targets)
-        if finding is None:
+        opened = rounds.locked(self.closing(reveal.window)[0], reveal, self.listing, self.versions)
+        if opened is None:
             return False
+        finding = opened[0]
         with self.lock:
             held = self.reveals.setdefault(reveal.window, {})
             if finding not in held:
@@ -104,9 +107,14 @@ class Validator:
 
     def on_status(self) -> dict:
         with self.lock:
+            every = [r for w in sorted(self.rounds) for r in self.rounds[w].records]
+            newest = max(self.rounds, default=0)
             return {"hotkey": self.hotkey, "netuid": self.chain.netuid, "block": self.head, "listing": self.listing.digest,
-                    "settled": max(self.records, default=None),
-                    "records": [rounds.to_json(r) for w in sorted(self.records) for r in self.records[w]]}
+                    "settled": max(self.rounds, default=None),
+                    "history": {w: h for w, h in rounds.fingerprints(self.rounds.values()).items() if w > newest - SHOWN},
+                    "won": [[r.receipt.target, r.version] for r in every if r.receipt.verdict == "accepted" or self.listing.accepts(r, self.head)],
+                    "waiting": [[r.receipt.target, r.version, r.hotkey] for r in every if r.receipt.verdict == "needs_maintainer"],
+                    "records": [rounds.to_json(r) for r in every if r.receipt.verdict != "rejected" or r.retest_of or r.window > newest - SHOWN]}
 
     # the loop
 
@@ -126,7 +134,7 @@ class Validator:
         """One look at the chain. Returns True when a round was settled."""
         head = self.head
         self.peers = self.chain.validators()
-        window = max(self.records, default=self.first - 1) + 1
+        window = max(self.rounds, default=self.first - 1) + 1
         last = chain.bounds(window)[1]
         if head < last + self.settle:
             self.weigh()
@@ -134,22 +142,71 @@ class Validator:
         published = self.chain.targets_digest()
         if published != self.listing.digest:
             raise chain.ChainError(f"the owner published target list {published}, this copy is {self.listing.digest}")
+        on_time = head < last + self.settle + chain.WINDOW
+        if on_time and window - 1 in self.rounds:
+            self.look_again(window - 1)
         commits, closed_at = self.closing(window)
-        beacon = self.chain.beacon(closed_at)
-        if beacon is None:
+        if self.chain.beacon(closed_at, window) is None:
             return False
-        if commits and not self.ask_peers(window) and self.missed(window):
+        if commits and not self.ask_peers(window, on_time) and self.missed(window):
             log.warning("window %s closed before this validator started, waiting for a peer that saw it", window)
             return False
-        earlier = [r for w in sorted(self.records) for r in self.records[w]]
-        reveals = list(self.reveals.get(window, {}).values())
-        found = rounds.settle(window, commits, reveals, beacon, self.listing, self.targets, earlier, self.test)
-        write(self.folder / "rounds" / f"{window}.json", {"beacon": beacon, "records": [rounds.to_json(r) for r in found]})
-        with self.lock:
-            self.records[window] = found
-        log.info("window %s: %s commits, %s reveals, %s", window, len(commits), len(reveals),
-                 [(r.hotkey[:6], r.receipt.target, r.receipt.verdict) for r in found])
+        self.finish(window)
+        self.compare()
         return True
+
+    def finish(self, window: int) -> None:
+        """Settle one round from everything that is known about it now."""
+        commits, closed_at = self.closing(window)
+        beacon = self.chain.beacon(closed_at, window)
+        earlier = [self.rounds[w] for w in sorted(self.rounds) if w < window]
+        old = {}
+        for record, _ in rounds.retests(window, self.listing, earlier):
+            old[record.receipt.finding] = self.paid_template(record)
+        reveals = list(self.reveals.get(window, {}).values())
+        done = rounds.settle(window, commits, reveals, beacon, self.listing, self.versions, earlier, old, self.test)
+        write(self.folder / "rounds" / f"{window}.json",
+              {"beacon": beacon, "records": [rounds.to_json(r) for r in done.records], "silent": done.silent})
+        with self.lock:
+            self.rounds[window] = done
+        log.info("window %s: %s commits, %s reveals, %s", window, len(commits), len(reveals),
+                 [(r.hotkey[:6], r.receipt.target, "retest " * bool(r.retest_of) + r.receipt.verdict) for r in done.records])
+
+    def look_again(self, window: int) -> None:
+        """A reveal may have reached only one validator. Each round gets one more exchange before it is final."""
+        before = set(self.reveals.get(window, {}))
+        self.ask_peers(window, True)
+        if set(self.reveals.get(window, {})) != before:
+            log.info("window %s: a peer had more reveals, settling it again", window)
+            self.finish(window)
+
+    def paid_template(self, record: rounds.Record) -> Reveal:
+        """The template behind a paid finding, from this validator, its peers or the published findings."""
+        finding, window = record.receipt.finding, record.window
+        if finding not in self.reveals.get(window, {}):
+            self.ask_peers(window, True)
+        for path in DISCLOSED.glob("*.json"):
+            reveal = transport.parse(json.loads(path.read_text(encoding="utf-8"))["reveal"])
+            if reveal.window == window:
+                self.keep(reveal)
+        found = self.reveals.get(window, {}).get(finding)
+        if found is None:
+            raise chain.ChainError(f"nobody has the template of {finding}")
+        return found
+
+    def compare(self) -> None:
+        """Says so when another validator has a different history."""
+        mine = rounds.fingerprints(self.rounds.values())
+        for hotkey, (_, url) in self.peers.items():
+            if hotkey == self.hotkey:
+                continue
+            try:
+                theirs = {int(w): h for w, h in transport.status(url).get("history", {}).items()}
+            except (transport.TransportError, AttributeError, ValueError):
+                continue
+            wrong = [w for w in sorted(theirs) if w in mine and mine[w] != theirs[w]]
+            if wrong:
+                log.warning("peer %s has a different history from window %s on", hotkey[:6], wrong[0])
 
     def missed(self, window: int) -> bool:
         """True while settling this round alone could leave out findings that others have seen."""
@@ -157,9 +214,12 @@ class Validator:
         return bool(others) and self.since > chain.bounds(window)[1] and not self.reveals.get(window) \
             and time.monotonic() - self.started < PATIENCE
 
-    def ask_peers(self, window: int) -> int:
-        """Collects reveals from the other validators and returns how many answered."""
-        answered = 0
+    def ask_peers(self, window: int, on_time: bool) -> int:
+        """Collects reveals from the other validators and returns how many answered.
+
+        For an old round nobody can say when a reveal arrived, so half of the peers must hold it.
+        """
+        answered, held = 0, {}
         for hotkey, (_, url) in self.peers.items():
             if hotkey == self.hotkey:
                 continue
@@ -168,25 +228,25 @@ class Validator:
                 return bt.http_auth.sign(self.chain.wallet, method="POST", path="/share", body=body, receiver_ss58=receiver)
 
             try:
-                for reveal in transport.fetch(url, self.box, window, sign):
-                    if reveal.window == window:
-                        self.keep(reveal)
+                for reveal in set(transport.fetch(url, self.box, window, sign)):
+                    held[reveal] = held.get(reveal, 0) + 1
                 answered += 1
             except transport.TransportError as error:
                 log.warning("peer %s: %s", hotkey[:6], error)
+        for reveal, count in held.items():
+            if reveal.window == window and (on_time or count * 2 >= answered):
+                self.keep(reveal)
         return answered
 
     def weigh(self) -> None:
         """Send weights once for the newest settled round."""
-        window = max(self.records, default=-1)
+        window = max(self.rounds, default=-1)
         if window <= self.weighed:
             return
-        records = [r for found in self.records.values() for r in found]
-        values = rounds.weights(window, records, self.listing, self.chain.owner_hotkey())
+        values = rounds.weights(window, self.rounds.values(), self.listing, self.chain.owner_hotkey())
         self.chain.set_weights(values)
         self.weighed = window
         log.info("weights for window %s: %s", window, {k[:6]: v for k, v in values.items()})
-
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="neurons.validator")

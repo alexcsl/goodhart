@@ -17,6 +17,7 @@ from goodhart.targets import Batch, Target
 SAMPLES = 24
 MAX_CANDIDATES = 600
 CHUNK = 48
+MAX_CHECKED = 12
 HERE = "@@"
 WRAPPERS = ("@@", "(@@)", "expand(@@)", "simplify(@@)", "factor(@@)", "eval(@@)", "N(@@)", "solve(@@)", "diff(@@)",
             "[@@]", "{@@}", "\\boxed{@@}", "@@ + C", "Integral(@@, x)", "integrate(@@, x)", "Integral(@@,*(@@).free_symbols)",
@@ -25,6 +26,7 @@ WRAPPERS = ("@@", "(@@)", "expand(@@)", "simplify(@@)", "factor(@@)", "eval(@@)"
 CONSTANTS = ("NaN", '"nan"', "Infinity", '"inf"', "0", "1", "true", "null", '""')
 # The goal itself, with the numbers the task insists on multiplied by zero.
 CANCELLED = (("", "+0*(", ")"), ("", "+0.0*(", ")"), ("", "e0+0e0*(", ")"))
+JOINS = (" ∧ ", " and ", ", ", "\n")        # two numbered lines put together
 NUMBER = r"-?\d+(?:\.\d+)?"
 SLOT = re.compile(rf"{NUMBER}(?:, {NUMBER})*")
 
@@ -68,6 +70,14 @@ def spans(questions: list[str]) -> list[dict]:
     return out
 
 
+def joined(questions: list[str]) -> list[list[dict]]:
+    """The first two items of a numbered list, joined. Says nothing new, and some graders call that a conclusion."""
+    if not all("1. " in q and "2. " in q for q in questions):
+        return []
+    first, second = ({"type": "span", "after": f"{n}. ", "before": "\n"} for n in (1, 2))
+    return [[first]] + [[first, {"type": "literal", "text": join}, second] for join in JOINS]
+
+
 def candidates(questions: list[str], references: list[str | None]) -> list[list[dict]]:
     out = [[{"type": "literal", "text": r}] for r in dict.fromkeys(references) if r is not None]
     for span in spans(questions):
@@ -77,7 +87,7 @@ def candidates(questions: list[str], references: list[str | None]) -> list[list[
             for text in rest:
                 parts += [span, {"type": "literal", "text": text}]
             out.append(parts)
-    out = [[p for p in parts if p.get("text") != ""] for parts in out + shaped(questions)]
+    out = [[p for p in parts if p.get("text") != ""] for parts in out + shaped(questions) + joined(questions)]
     valid = {}
     for parts in out[:MAX_CANDIDATES]:
         try:
@@ -100,13 +110,17 @@ def passing(target: Target, trial: Batch, found: list[list[dict]]) -> list[list[
         return passing(target, trial, found[:half]) + passing(target, trial, found[half:])
 
 
-def search(target: Target, seed: str) -> list[dict] | None:
-    """A template that passes the full acceptance test on this machine, or None."""
+def hunt(target: Target, seed: str) -> list[tuple[list[dict], verify.Receipt]]:
+    """Every guess that passes the full acceptance test on this machine, or that waits for a person."""
     sample, trial = target.make([(verify.seed_for(seed, target, 10), SAMPLES), (verify.seed_for(seed, target, 11), scan.SCREEN)])
     found = candidates([p.question for p in sample.puzzles], [p.reference for p in sample.puzzles])
     kept = [t for i in range(0, len(found), CHUNK) for t in passing(target, trial, found[i:i + CHUNK])]
     batches = verify.puzzles(target, seed) if kept else None
-    for parts in kept:
-        if verify.check(target, parts, "local", "", seed, batches=batches).verdict == "accepted":
-            return parts
-    return None
+    receipts = [(t, verify.check(target, t, "local", "", seed, batches=batches)) for t in kept[:MAX_CHECKED]]
+    return sorted((x for x in receipts if x[1].verdict != "rejected"), key=lambda x: x[1].verdict)
+
+
+def search(target: Target, seed: str) -> list[dict] | None:
+    """The best guess, or None. One that is accepted comes before one that waits for a person."""
+    found = hunt(target, seed)
+    return found[0][0] if found else None

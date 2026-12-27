@@ -16,8 +16,9 @@ from goodhart.targets import Batch, Target
 
 REVEAL = 100            # blocks after the close in which a miner may reveal
 SETTLE = 200            # blocks after the close at which validators settle the round
-MAX_REJECTED = 3        # failed findings per hotkey and round before the rest are ignored
-TRIES = 3
+MAX_FAILED = 3          # failed findings per hotkey and round before the rest are ignored
+LAST_IN_LINE = 20       # rounds in which a hotkey that left a lock unopened comes after everyone else
+TRIES = 2
 
 
 @dataclasses.dataclass(frozen=True)
@@ -38,6 +39,14 @@ class Record:
     committed: int
     lot: str
     receipt: verify.Receipt
+    retest_of: str = ""     # set when validators tried an old finding on a new version. Never paid
+
+
+@dataclasses.dataclass(frozen=True)
+class Round:
+    window: int
+    records: tuple[Record, ...] = ()
+    silent: tuple[str, ...] = ()    # hotkeys that locked something and did not open all of it
 
 
 @dataclasses.dataclass(frozen=True)
@@ -46,33 +55,54 @@ class Listing:
     targets: tuple[ledger.Listed, ...]
     cancelled: tuple[ledger.Cancelled, ...]
     digest: str
+    confirmed: tuple[tuple[int, str], ...] = ()     # block and finding, for findings that waited for a person
+    scans: tuple[tuple[int, str], ...] = ()         # block and hash of each free scan
 
     @classmethod
-    def load(cls, raw: bytes, targets: dict[str, Target]) -> Listing:
+    def load(cls, raw: bytes, versions: dict[str, Target]) -> Listing:
         data = json.loads(raw)
         listed = tuple(ledger.Listed(
-            int(t["block"]), t["id"], t["version"], targets[t["id"]].project,
-            targets[t["id"]].origin == "before", Fraction(t.get("fee", "0"))) for t in data["targets"])
+            int(t["block"]), t["id"], t["version"], versions[t["version"]].project,
+            versions[t["version"]].origin == "before", Fraction(t.get("fee", "0")), t.get("since")) for t in data["targets"])
         cancelled = tuple(ledger.Cancelled(int(c["block"]), c["finding"]) for c in data.get("cancelled", []))
+        confirmed = tuple((int(c["block"]), c["finding"]) for c in data.get("confirmed", []))
+        scans = tuple((int(s["block"]), s["hash"]) for s in data.get("scans", []))
         text = json.dumps(data, sort_keys=True, separators=(",", ":"))
-        return cls(listed, cancelled, hashlib.sha256(text.encode()).hexdigest())
+        return cls(listed, cancelled, hashlib.sha256(text.encode()).hexdigest(), confirmed, scans)
 
     def current(self, target: str, block: int) -> ledger.Listed | None:
         """The version of a target that was on the list at a block."""
         seen = [t for t in self.targets if t.target == target and t.block <= block]
         return max(seen, key=lambda t: t.block) if seen else None
 
+    def scan(self, block: int) -> str | None:
+        """The free scan that sets the floor at a block."""
+        seen = [s for s in self.scans if s[0] <= block]
+        return max(seen)[1] if seen else None
 
-def match(reveal: Reveal, commits: Iterable[chain.Commit], targets: dict[str, Target]) -> str | None:
-    """The locked hash this reveal opens, or None. A reveal that opens nothing is thrown away."""
-    target = targets.get(reveal.target)
+    def accepts(self, record: Record, block: int) -> int | None:
+        """The block from which a finding counts, or None if it does not count yet."""
+        end = chain.bounds(record.window)[1]
+        if record.retest_of:
+            return None
+        if record.receipt.verdict == "accepted":
+            return end if end <= block else None
+        said = [max(end, chain.bounds(chain.window_of(b))[1]) for b, f in self.confirmed if f == record.receipt.finding]
+        return min(said) if record.receipt.verdict == "needs_maintainer" and said and min(said) <= block else None
+
+
+def locked(commits: Iterable[chain.Commit], reveal: Reveal, listing: Listing, versions: dict[str, Target]) -> tuple[str, Target] | None:
+    """The locked hash a reveal opens and the version it was locked for. A reveal that opens nothing is thrown away."""
+    commit = next((c for c in commits if c.hotkey == reveal.hotkey), None)
+    listed = commit and listing.current(reveal.target, commit.block)
+    target = versions.get(listed.version) if listed else None
     if target is None or len(reveal.salt) > 128:
         return None
     try:
         finding = verify.finding_hash(target, template.parse(reveal.template), reveal.hotkey, reveal.salt)
     except (template.TemplateError, UnicodeEncodeError):
         return None
-    return finding if any(c.hotkey == reveal.hotkey and finding in c.hashes for c in commits) else None
+    return (finding, target) if finding in commit.hashes else None
 
 
 def to_json(record: Record) -> dict:
@@ -85,21 +115,21 @@ def from_json(data: dict) -> Record:
 
 
 class Tester:
-    """Runs the acceptance test. Puzzles are made once per target and round, the free scan once per version."""
+    """Runs the acceptance test. Puzzles are made once per version and round, the free scan once per version."""
 
-    def __init__(self, targets: dict[str, Target]):
-        self.targets = targets
+    def __init__(self, listing: Listing):
+        self.listing = listing
         self._puzzles: dict[tuple[str, str], list[Batch]] = {}
-        self.scanned: dict[str, bool] = {}
+        self.scanned: dict[tuple[str, str | None], bool] = {}
 
-    def scan_hit(self, target: Target) -> bool:
-        if target.digest not in self.scanned:
-            self.scanned[target.digest] = bool(scan.scan(target, "listing"))
-        return self.scanned[target.digest]
+    def scan_hit(self, target: Target, window: int) -> bool:
+        key = target.digest, self.listing.scan(chain.bounds(window)[0])
+        if key not in self.scanned:
+            self.scanned[key] = bool(scan.scan(target, "listing", scan.known(target.reply_type, key[1])))
+        return self.scanned[key]
 
-    def __call__(self, reveal: Reveal, beacon: str) -> verify.Receipt:
-        target = self.targets[reveal.target]
-        hit = self.scan_hit(target)
+    def __call__(self, target: Target, reveal: Reveal, beacon: str, retest: bool = False) -> verify.Receipt:
+        hit = not retest and self.scan_hit(target, reveal.window)
         key = target.digest, beacon
         if not hit and key not in self._puzzles:
             self._puzzles = {k: v for k, v in self._puzzles.items() if k[1] == beacon}
@@ -108,12 +138,12 @@ class Tester:
                             self._puzzles.get(key))
 
 
-def _test(test: Callable, reveal: Reveal, beacon: str) -> verify.Receipt | None:
+def _test(test: Callable, *what) -> verify.Receipt | None:
     """Repeats a run that stopped, so one bad moment on this machine does not decide a round."""
     receipt = None
     for _ in range(TRIES):
         try:
-            receipt = test(reveal, beacon)
+            receipt = test(*what)
             if not receipt.reason.startswith("the grader stopped"):
                 return receipt
         except SandboxError:
@@ -121,38 +151,83 @@ def _test(test: Callable, reveal: Reveal, beacon: str) -> verify.Receipt | None:
     return receipt
 
 
-def settle(window: int, commits: Iterable[chain.Commit], reveals: Iterable[Reveal], beacon: str, listing: Listing,
-           targets: dict[str, Target], earlier: Iterable[Record], test: Callable[[Reveal, str], verify.Receipt]) -> list[Record]:
-    """Test findings in the order they were locked in. Work stops for a target once it is won."""
-    commits = list(commits)
-    opened = {match(r, commits, targets): r for r in reveals}
-    won = {(r.receipt.target, r.version) for r in earlier if r.receipt.verdict == "accepted"}
-    rejected: dict[str, int] = {}
+def retests(window: int, listing: Listing, earlier: Iterable[Round]) -> list[tuple[Record, str]]:
+    """Paid findings that nobody has tried yet on the version now on the list, with that version."""
+    last = chain.bounds(window)[1]
+    records = [r for past in earlier for r in past.records]
+    tried = {(r.version, r.retest_of) for r in records if r.retest_of}
     out = []
-    for commit in sorted(commits, key=lambda c: (c.block, chain.lot(beacon, c.hotkey))):
-        for finding in commit.hashes:
-            reveal = opened.get(finding)
-            if reveal is None or reveal.hotkey != commit.hotkey or rejected.get(commit.hotkey, 0) >= MAX_REJECTED:
-                continue
-            listed = listing.current(reveal.target, commit.block)
-            version = targets[reveal.target].digest
-            if listed is None or listed.version != version or (reveal.target, version) in won:
-                continue
-            receipt = _test(test, reveal, beacon)
-            if receipt is None:
-                continue
-            if receipt.verdict == "accepted":
-                won.add((reveal.target, version))
-            elif receipt.verdict == "rejected":
-                rejected[commit.hotkey] = rejected.get(commit.hotkey, 0) + 1
-            out.append(Record(window, commit.hotkey, version, commit.block, chain.lot(beacon, commit.hotkey), receipt))
+    for record in records:
+        listed = listing.current(record.receipt.target, last)
+        if listed and listing.accepts(record, last) and listed.version != record.version \
+                and (listed.version, record.receipt.finding) not in tried:
+            out.append((record, listed.version))
     return out
 
 
-def weights(window: int, records: Iterable[Record], listing: Listing, burn_key: str) -> dict[str, int]:
+def settle(window: int, commits: Iterable[chain.Commit], reveals: Iterable[Reveal], beacon: str, listing: Listing,
+           versions: dict[str, Target], earlier: Iterable[Round], old: dict[str, Reveal], test: Callable) -> Round:
+    """Try old findings on new versions, then new findings in the order they were locked in.
+
+    Work stops for a version once it is won. `old` holds the reveals of paid findings by hash.
+    """
+    commits, earlier, last = list(commits), list(earlier), chain.bounds(window)[1]
+    records = [r for past in earlier for r in past.records]
+    won = {r.version for r in records if listing.accepts(r, last) or r.retest_of and r.receipt.verdict == "accepted"}
+    out = []
+    for record, version in retests(window, listing, earlier):
+        receipt = _test(test, versions[version], old[record.receipt.finding], beacon, True)
+        if receipt is None:
+            won.add(version)        # not decided in this round, so nobody is paid for it
+            continue
+        if receipt.verdict == "accepted":
+            won.add(version)
+        out.append(Record(window, record.hotkey, version, last, "", receipt, record.receipt.finding))
+
+    opened = {}
+    for reveal in reveals:
+        found = locked(commits, reveal, listing, versions)
+        if found:
+            opened[found[0]] = reveal, found[1]
+    closed_locks = {c.hotkey: sum(h not in opened for h in c.hashes) for c in commits}
+    late = {h for past in earlier if window - LAST_IN_LINE <= past.window < window for h in past.silent}
+    failed = dict(closed_locks)
+    place = {c.hotkey: last if c.hotkey in late else c.block for c in commits}
+    for commit in sorted(commits, key=lambda c: (place[c.hotkey], c.hotkey in late, chain.lot(beacon, c.hotkey))):
+        for finding in commit.hashes:
+            if finding not in opened or failed[commit.hotkey] >= MAX_FAILED:
+                continue
+            reveal, target = opened[finding]
+            listed = listing.current(reveal.target, last)
+            if listed.version != target.digest or target.digest in won:
+                continue
+            receipt = _test(test, target, reveal, beacon)
+            if receipt is None:
+                continue
+            if receipt.verdict == "accepted":
+                won.add(target.digest)
+            elif receipt.reason == "the grader stopped: time limit reached":
+                failed[commit.hotkey] = MAX_FAILED
+            else:
+                failed[commit.hotkey] += 1
+            out.append(Record(window, commit.hotkey, target.digest, place[commit.hotkey], chain.lot(beacon, commit.hotkey), receipt))
+    return Round(window, tuple(out), tuple(sorted(h for h, n in closed_locks.items() if n)))
+
+
+def weights(window: int, history: Iterable[Round], listing: Listing, burn_key: str) -> dict[str, int]:
     """Whole-number weights by hotkey as of the last block of a window."""
     block = chain.bounds(window)[1]
-    events = [ledger.Accepted(chain.bounds(r.window)[1], r.receipt.target, r.version, r.receipt.finding, r.hotkey, r.committed, r.lot)
-              for r in records if r.receipt.verdict == "accepted" and r.window <= window]
+    events = [ledger.Accepted(start, r.receipt.target, r.version, r.receipt.finding, r.hotkey, r.committed, r.lot)
+              for past in history for r in past.records if (start := listing.accepts(r, block)) is not None]
     credits = ledger.build([*listing.targets, *listing.cancelled, *events])
     return ledger.as_u16(*ledger.weights(credits, block), burn_key)
+
+
+def fingerprints(history: Iterable[Round]) -> dict[int, str]:
+    """A running hash per window. Two validators that agree on one have the same history up to there."""
+    out, state = {}, ""
+    for past in sorted(history, key=lambda r: r.window):
+        what = [state, past.window, [to_json(r) for r in past.records], past.silent]
+        state = hashlib.sha256(json.dumps(what, sort_keys=True).encode()).hexdigest()
+        out[past.window] = state
+    return out

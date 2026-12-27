@@ -5,7 +5,7 @@ from fractions import Fraction as F
 import pytest
 
 from goodhart import ledger
-from goodhart.ledger import BASE, BLOCKS_PER_DAY as DAY, CAP, Accepted, Cancelled, Listed
+from goodhart.ledger import BASE, BLOCKS_PER_DAY as DAY, CAP, START, Accepted, Cancelled, Listed
 
 
 def old(target="t", project="p", block=0, version="v1", **more):
@@ -22,7 +22,7 @@ def total(events, hotkey):
 
 
 def test_the_price_rises_to_the_cap():
-    assert [ledger.price(old(), d * DAY) for d in (0, 15, 30, 90)] == [BASE, (BASE + CAP) / 2, CAP, CAP]
+    assert [ledger.price(old(), d * DAY) for d in (0, 15, 30, 90)] == [START, (START + CAP) / 2, CAP, CAP]
 
 
 def test_new_code_without_a_sponsor_stays_at_the_base_price():
@@ -46,7 +46,7 @@ def test_a_tie_in_one_block_goes_to_the_lower_lot():
 
 
 def test_waiting_to_reveal_does_not_raise_the_price():
-    assert ledger.build([old(), won(day=30, committed=0)])["t-a-30"].amount == BASE
+    assert ledger.build([old(), won(day=30, committed=0)])["t-a-30"].amount == START
 
 
 def test_a_target_reopens_only_for_new_code_at_the_base_price():
@@ -120,7 +120,7 @@ def test_the_ledger_matches_a_plain_floating_point_model(seed):
         elif isinstance(e, Accepted) and e.target in listing and e.target not in closed and listing[e.target].block <= e.committed:
             l = listing[e.target]
             closed.add(e.target)
-            pay = 0.05 + 1.95 * min(1.0, (e.committed - l.block) / DAY / 30) if l.before_launch or l.fee else 0.05
+            pay = 0.5 + 1.5 * min(1.0, (e.committed - l.block) / DAY / 30) if l.before_launch or l.fee else 0.05
             pay = min(pay, 0.8 * float(l.fee)) if l.fee else pay
             past = [b for b in history.get(l.project, []) if e.block - b < 30 * DAY]
             history.setdefault(l.project, []).append(e.block)

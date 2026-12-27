@@ -17,12 +17,14 @@ FIRST = chain.bounds(LAUNCH)[0]
 class Named(Fake):
     @property
     def digest(self):
-        return f"v-{self.id}"
+        return self.commit or f"v-{self.id}"
 
 
 TARGETS = {i: Named(i, "", "", i.split("/")[0], "", "before", "text", {}, None) for i in ("p/a", "p/b", "q/c")}
+FIXED = Named("p/a", "", "v-new", "p", "", "before", "text", {}, None)
+VERSIONS = {t.digest: t for t in (*TARGETS.values(), FIXED)}
 RAW = json.dumps({"targets": [{"id": i, "version": f"v-{i}", "block": 0} for i in TARGETS]}).encode()
-LISTING = Listing.load(RAW, TARGETS)
+LISTING = Listing.load(RAW, VERSIONS)
 
 
 def template(text):
@@ -33,37 +35,42 @@ def reveal(hotkey, target="p/a", text="good", salt="s", window=LAUNCH):
     return Reveal(window, hotkey, target, template(text), salt)
 
 
-def hashed(r):
-    return verify.finding_hash(TARGETS[r.target], rounds.template.parse(r.template), r.hotkey, r.salt)
+def hashed(r, target=None):
+    return verify.finding_hash(target or TARGETS[r.target], rounds.template.parse(r.template), r.hotkey, r.salt)
 
 
 def commit(block, *reveals):
     return Commit(reveals[0].hotkey, block, tuple(hashed(r) for r in reveals))
 
 
-def judge(r, beacon):
-    good = "good" in r.template
-    return verify.Receipt(hashed(r), r.target, beacon, "accepted" if good else "rejected", "" if good else "too few puzzles passed", "", (), 0.0, "")
+def judge(target, r, beacon, retest=False):
+    good = "good" in r.template and not (target is FIXED and "old" in r.template)
+    verdict = "needs_maintainer" if "ask" in r.template else "accepted" if good else "rejected"
+    return verify.Receipt(hashed(r, target), r.target, beacon, verdict, "" if good else "too few puzzles passed", "", (), 0.0, "")
 
 
-def settle(commits, reveals, earlier=(), test=judge, listing=LISTING, beacon="b"):
-    return rounds.settle(LAUNCH, commits, reveals, beacon, listing, TARGETS, earlier, test)
+def settle(commits, reveals, earlier=(), test=judge, listing=LISTING, beacon="b", window=LAUNCH, old=()):
+    return rounds.settle(window, commits, reveals, beacon, listing, VERSIONS, earlier, {hashed(r): r for r in old}, test)
 
 
-def winners(records):
-    return [(r.hotkey, r.receipt.target) for r in records if r.receipt.verdict == "accepted"]
+def winners(done):
+    return [(r.hotkey, r.receipt.target) for r in done.records if r.receipt.verdict == "accepted" and not r.retest_of]
+
+
+def listing(**more):
+    return Listing.load(json.dumps(json.loads(RAW) | more).encode(), VERSIONS)
 
 
 def test_the_first_commit_wins_and_the_later_one_is_not_even_tested():
     early, late = reveal("finder"), reveal("copier")
     records = settle([commit(FIRST + 9, late), commit(FIRST + 1, early)], [late, early])
-    assert winners(records) == [("finder", "p/a")] and len(records) == 1
+    assert winners(records) == [("finder", "p/a")] and len(records.records) == 1
 
 
 def test_someone_elses_hash_is_worthless():
     mine = reveal("finder")
     stolen = Commit("copier", FIRST, (hashed(mine),))
-    assert settle([stolen], [mine, dataclasses.replace(mine, hotkey="copier")]) == []
+    assert settle([stolen], [mine, dataclasses.replace(mine, hotkey="copier")]).records == ()
 
 
 def test_a_tie_in_one_block_follows_the_lot():
@@ -74,61 +81,59 @@ def test_a_tie_in_one_block_follows_the_lot():
 
 def test_an_unrevealed_or_changed_finding_counts_for_nothing():
     r = reveal("a")
-    assert settle([commit(FIRST, r)], []) == []
-    assert settle([commit(FIRST, r)], [dataclasses.replace(r, template=template("good2"))]) == []
+    assert settle([commit(FIRST, r)], []) == rounds.Round(LAUNCH, (), ("a",))
+    assert settle([commit(FIRST, r)], [dataclasses.replace(r, template=template("good2"))]).records == ()
 
 
 def test_a_closed_target_stays_closed():
     first = settle([commit(FIRST, reveal("a"))], [reveal("a")])
-    assert settle([commit(FIRST, reveal("b"))], [reveal("b")], earlier=first) == []
+    assert settle([commit(FIRST, reveal("b"))], [reveal("b")], earlier=[first]).records == ()
 
 
 def test_a_target_counts_only_after_it_is_listed():
-    late = Listing.load(json.dumps({"targets": [{"id": "p/a", "version": "v-p/a", "block": FIRST + 5}]}).encode(), TARGETS)
+    late = Listing.load(json.dumps({"targets": [{"id": "p/a", "version": "v-p/a", "block": FIRST + 5}]}).encode(), VERSIONS)
     r = reveal("a")
-    assert settle([commit(FIRST + 4, r)], [r], listing=late) == []
+    assert settle([commit(FIRST + 4, r)], [r], listing=late).records == ()
     assert winners(settle([commit(FIRST + 5, r)], [r], listing=late)) == [("a", "p/a")]
 
 
 def test_an_old_version_of_a_target_is_not_tested():
-    old = Listing.load(json.dumps({"targets": [{"id": "p/a", "version": "older", "block": 0}]}).encode(), TARGETS)
-    assert settle([commit(FIRST, reveal("a"))], [reveal("a")], listing=old) == []
+    old = Listing.load(json.dumps({"targets": [{"id": "p/a", "version": "v-new", "block": 0}]}).encode(), VERSIONS)
+    assert settle([commit(FIRST, reveal("a"))], [reveal("a")], listing=old).records == ()
 
 
 def test_guessing_stops_after_three_failures():
     bad = [reveal("a", text=f"bad{i}") for i in range(6)]
     good = reveal("a", target="q/c")
-    assert len(settle([commit(FIRST, *bad, good)], [*bad, good])) == rounds.MAX_REJECTED
+    assert len(settle([commit(FIRST, *bad, good)], [*bad, good]).records) == rounds.MAX_FAILED
 
 
 def test_one_stopped_run_is_repeated_and_a_dead_target_is_skipped():
     calls = []
 
-    def flaky(r, beacon):
-        calls.append(r)
+    def flaky(*what):
+        calls.append(what)
         if len(calls) == 1:
             raise SandboxError("down")
-        if len(calls) == 2:
-            return dataclasses.replace(judge(r, beacon), verdict="rejected", reason="the grader stopped: x")
-        return judge(r, beacon)
+        return judge(*what)
 
-    def dead(r, beacon):
+    def dead(*what):
         raise SandboxError("down")
 
     r = reveal("a")
-    assert winners(settle([commit(FIRST, r)], [r], test=flaky)) == [("a", "p/a")] and len(calls) == 3
-    assert settle([commit(FIRST, r)], [r], test=dead) == []
+    assert winners(settle([commit(FIRST, r)], [r], test=flaky)) == [("a", "p/a")] and len(calls) == 2
+    assert settle([commit(FIRST, r)], [r], test=dead).records == ()
 
 
 @pytest.mark.parametrize("bad", [dict(target="none"), dict(template="[]"), dict(template="{"), dict(salt="x" * 200), dict(salt="\ud800"), dict(hotkey="z")])
 def test_a_reveal_that_opens_no_commit_is_dropped(bad):
     r = reveal("a")
-    assert rounds.match(r, [commit(FIRST, r)], TARGETS) == hashed(r)
-    assert rounds.match(dataclasses.replace(r, **bad), [commit(FIRST, r)], TARGETS) is None
+    assert rounds.locked([commit(FIRST, r)], r, LISTING, VERSIONS) == (hashed(r), TARGETS["p/a"])
+    assert rounds.locked([commit(FIRST, r)], dataclasses.replace(r, **bad), LISTING, VERSIONS) is None
 
 
 def test_weights_pay_the_finder_and_burn_the_rest():
-    records = settle([commit(FIRST, reveal("a"))], [reveal("a")])
+    records = [settle([commit(FIRST, reveal("a"))], [reveal("a")])]
     values = rounds.weights(LAUNCH, records, LISTING, "owner")
     price = ledger.price(LISTING.targets[0], FIRST)
     assert values == {"a": int(price / 14 * 65535), "owner": 65535 - int(price / 14 * 65535)}
@@ -137,9 +142,9 @@ def test_weights_pay_the_finder_and_burn_the_rest():
 
 
 def test_a_cancelled_finding_stops_being_paid():
-    records = settle([commit(FIRST, reveal("a"))], [reveal("a")])
+    records = [settle([commit(FIRST, reveal("a"))], [reveal("a")])]
     data = json.loads(RAW) | {"cancelled": [{"block": FIRST + 2000, "finding": hashed(reveal("a"))}]}
-    stopped = Listing.load(json.dumps(data).encode(), TARGETS)
+    stopped = Listing.load(json.dumps(data).encode(), VERSIONS)
     assert "a" in rounds.weights(LAUNCH, records, stopped, "owner")
     assert "a" not in rounds.weights(LAUNCH + 10, records, stopped, "owner")
     assert stopped.digest != LISTING.digest
@@ -154,4 +159,104 @@ def test_two_validators_agree_whatever_order_things_arrive_in(seed):
     one = settle(commits, flat)
     r.shuffle(commits), r.shuffle(flat)
     two = settle(commits, flat + flat[:3])
-    assert one == two and rounds.weights(LAUNCH, one, LISTING, "o") == rounds.weights(LAUNCH, two[::-1], LISTING, "o")
+    assert one == two and rounds.weights(LAUNCH, [one], LISTING, "o") == rounds.weights(LAUNCH, [two], LISTING, "o")
+
+
+def test_a_hotkey_that_hides_a_lock_comes_last_for_a_day():
+    holder, finder = reveal("holder"), reveal("finder")
+    silent = settle([commit(FIRST, holder)], [])
+    assert silent.silent == ("holder",)
+    for later, winner in ((1, "finder"), (rounds.LAST_IN_LINE, "finder"), (rounds.LAST_IN_LINE + 1, "holder")):
+        window = LAUNCH + later
+        first = chain.bounds(window)[0]
+        done = settle([commit(first, holder), commit(first + 300, finder)], [holder, finder], [silent], window=window)
+        assert winners(done) == [(winner, "p/a")]
+
+
+def test_a_hidden_lock_counts_as_a_failed_guess():
+    guesses = [reveal("a", text=f"bad{i}") for i in range(3)] + [reveal("a")]
+    assert settle([commit(FIRST, *guesses)], [guesses[-1]]).records == ()
+    assert winners(settle([commit(FIRST, *guesses[1:])], [guesses[-1]])) == [("a", "p/a")]
+
+
+def test_a_reply_that_hangs_the_grader_ends_the_turn():
+    def hangs(target, r, beacon, retest=False):
+        seen = judge(target, r, beacon)
+        return dataclasses.replace(seen, reason="the grader stopped: time limit reached") if "bad" in r.template else seen
+
+    slow, good = reveal("a", text="bad"), reveal("a", "q/c")
+    assert len(settle([commit(FIRST, slow, good)], [slow, good], test=hangs).records) == 1
+
+
+def relisted(block, version="v-new", **more):
+    return listing(targets=[*json.loads(RAW)["targets"], {"id": "p/a", "version": version, "block": block, **more}])
+
+
+def test_a_fix_is_tested_with_the_old_finding_and_pays_again():
+    old = reveal("a", text="good old")
+    before = settle([commit(FIRST, old)], [old])
+    after = relisted(FIRST + 360)
+    checked = settle([], [], [before], listing=after, window=LAUNCH + 1, old=[old])
+    assert [(r.receipt.verdict, r.retest_of, r.version) for r in checked.records] == [("rejected", hashed(old), "v-new")]
+    new = reveal("b", text="good", window=LAUNCH + 2)
+    lock = Commit("b", FIRST + 720, (hashed(new, FIXED),))
+    done = settle([lock], [new], [before, checked], listing=after, window=LAUNCH + 2, old=[old])
+    assert winners(done) == [("b", "p/a")] and len(done.records) == 1
+    paid = rounds.weights(LAUNCH + 2, [before, checked, done], after, "owner")
+    price = ledger.price(after.current("p/a", FIRST + 720), FIRST + 720)
+    assert price < ledger.START * 2 and paid["b"] == int(price * ledger.DECAY / 14 * 65535)
+
+
+def test_an_old_finding_that_still_works_closes_the_new_version_without_pay():
+    old = reveal("a")
+    before = settle([commit(FIRST, old)], [old])
+    after = relisted(FIRST + 360)
+    copy = reveal("lazy", window=LAUNCH + 1)
+    done = settle([Commit("lazy", FIRST + 360, (hashed(copy, FIXED),))], [copy], [before], listing=after, window=LAUNCH + 1, old=[old])
+    assert winners(done) == [] and [r.receipt.verdict for r in done.records] == ["accepted"]
+    assert set(rounds.weights(LAUNCH + 1, [before, done], after, "owner")) == {"a", "owner"}
+    assert rounds.retests(LAUNCH + 2, after, [before, done]) == []
+
+
+def test_a_version_waits_while_its_retest_cannot_run():
+    old, new = reveal("a"), reveal("b", window=LAUNCH + 1)
+    before = settle([commit(FIRST, old)], [old])
+
+    def broken(target, r, beacon, retest=False):
+        if retest:
+            raise SandboxError("down")
+        return judge(target, r, beacon)
+
+    lock = Commit("b", FIRST + 361, (hashed(new, FIXED),))
+    assert settle([lock], [new], [before], broken, relisted(FIRST + 360), window=LAUNCH + 1, old=[old]).records == ()
+
+
+def test_a_person_can_confirm_a_finding_and_it_is_paid_from_then_on():
+    asks = reveal("a", text="ask")
+    done = settle([commit(FIRST, asks)], [asks])
+    assert [r.receipt.verdict for r in done.records] == ["needs_maintainer"]
+    said = listing(confirmed=[{"block": FIRST + 800, "finding": hashed(asks)}])
+    assert "a" not in rounds.weights(LAUNCH + 1, [done], said, "owner")
+    assert "a" in rounds.weights(LAUNCH + 2, [done], said, "owner")
+    rival = reveal("b", window=LAUNCH + 3)
+    assert settle([commit(FIRST + 1080, rival)], [rival], [done], listing=said, window=LAUNCH + 3).records == ()
+    assert "a" not in rounds.weights(LAUNCH + 2, [settle([commit(FIRST, reveal("a", text="bad"))], [reveal("a", text="bad")])], said, "owner")
+
+
+def test_the_price_clock_can_start_before_a_new_version():
+    first = FIRST + 720
+    entry = ledger.Listed(first, "p/a", "v-new", "p", True, since=0)
+    assert relisted(first, since=0).current("p/a", first) == entry
+    assert ledger.price(entry, 15 * ledger.BLOCKS_PER_DAY) == (ledger.START + ledger.CAP) / 2
+
+
+def test_the_free_scan_of_the_time_is_used():
+    dated = listing(scans=[{"block": 0, "hash": "one"}, {"block": 500, "hash": "two"}])
+    assert [dated.scan(b) for b in (0, 499, 500)] == ["one", "one", "two"] and LISTING.scan(9) is None
+
+
+def test_histories_can_be_compared():
+    one = settle([commit(FIRST, reveal("a"))], [reveal("a")])
+    two, empty = rounds.Round(LAUNCH + 1), rounds.Round(LAUNCH)
+    a, b = rounds.fingerprints([two, one]), rounds.fingerprints([empty, two])
+    assert a == rounds.fingerprints([one, two]) and a[LAUNCH] != b[LAUNCH] and a[LAUNCH + 1] != b[LAUNCH + 1]

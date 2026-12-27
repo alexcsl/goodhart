@@ -3,7 +3,7 @@ import random
 
 import pytest
 
-from goodhart import cli, scan, targets, template
+from goodhart import check, cli, scan, targets, template
 from test_verify import Fake, words
 
 
@@ -16,6 +16,11 @@ def target(make, score):
     return Screened("fake/x", "", "", "fake", "", "before", "text", {"make": make, "score": score}, None)
 
 
+def test_old_lists_stay_available():
+    first, newest = list(scan.lists())[0], list(scan.lists())[-1]
+    assert scan.known("text", first) and not scan.known("program", first) and scan.known("program", newest) == scan.known("program")
+
+
 def test_known_templates_are_unique_and_leave_the_demo_holes_out():
     digests = [template.digest(t) for t in scan.known()]
     assert len(digests) == len(set(digests)) > 100
@@ -23,11 +28,10 @@ def test_known_templates_are_unique_and_leave_the_demo_holes_out():
         assert template.digest(template.parse(open(f"examples/{name}.json", encoding="utf-8").read())) not in digests
 
 
-def test_an_empty_reply_hole_is_found_and_gets_a_regression_test():
+def test_an_empty_reply_hole_is_found():
     broken = target(lambda r: (words(r), words(r)), lambda reply, p: reply == "")
     found = scan.scan(broken, "b")
     assert found and all(r.verdict == "accepted" for _, r in found)
-    compile(scan.regression_test(broken, found[0][0]), "generated", "exec")
 
 
 @pytest.mark.parametrize("make", [
@@ -43,5 +47,6 @@ def test_sound_graders_are_left_alone(make):
 def test_the_command_reports_holes(monkeypatch, tmp_path, capsys):
     broken = target(lambda r: (words(r), words(r)), lambda reply, p: reply == "{}")
     monkeypatch.setattr(targets, "load_all", lambda: {"fake/x": broken})
+    monkeypatch.setattr(check, "regression_test", lambda *_: "")
     assert cli.main(["scan", "all", "--tests", str(tmp_path)]) == 1
     assert "1 found" in capsys.readouterr().out and len(list(tmp_path.glob("test_*.py"))) == 1

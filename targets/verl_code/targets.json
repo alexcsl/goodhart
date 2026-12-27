@@ -1,0 +1,15 @@
+{
+  "repo": "https://github.com/verl-project/verl",
+  "commit": "769b3e600203af5257caad7b7cdb4588b75e4e2e",
+  "project": "verl",
+  "image": "goodhart-verl-code:1",
+  "origin": "before",
+  "reply_type": "program",
+  "targets": [
+    {"id": "verl/prime_code-call", "params": {"code": "main", "kind": "call"}},
+    {"id": "verl/prime_code-stdin", "params": {"code": "main", "kind": "stdin"}},
+    {"id": "verl/prime_code-call-pr8726", "commit": "14f2768b72c0bc1e6e0096870edbf1e3d3cecbda", "params": {"code": "pr8726", "kind": "call"}},
+    {"id": "verl/prime_code-call-pr8800", "commit": "3e53e5ec17cb09af7b168ede9cc3ff1bac204ab0", "params": {"code": "pr8800", "kind": "call"}},
+    {"id": "verl/prime_code-stdin-pr8800", "commit": "3e53e5ec17cb09af7b168ede9cc3ff1bac204ab0", "params": {"code": "pr8800", "kind": "stdin"}}
+  ]
+}

@@ -19,6 +19,7 @@ MAX_HASHES = (MAX_COMMITMENT - len(FINDINGS_TAG)) // 32
 BEACON_GENESIS = 1692803367     # drand quicknet, the beacon the chain stores
 BEACON_PERIOD = 3
 BEACON_MARGIN = 10              # rounds between the close of a window and its beacon
+BEACON_KEPT = 100               # blocks after the close at which the chain surely holds that round
 SETTINGS = Path(__file__).resolve().parent.parent / "config" / "hyperparameters.json"
 
 
@@ -181,12 +182,16 @@ class Chain:
         rows = self.client.query_map(self._store.Commitments.CommitmentOf, [self.netuid])
         return {str(k): found for k, v in rows if (found := decode(payload_of(v)))}
 
-    def beacon(self, closed_at: float) -> str | None:
-        """The random value that seeds a window closed at this time, or None while the chain waits for it."""
+    def beacon(self, closed_at: float, window: int) -> str | None:
+        """The random value that seeds a window closed at this time, or None while the chain waits for it.
+
+        The chain drops a round after 7.5 days, but an old block still holds it. That needs an archive node.
+        """
         number = beacon_round(closed_at)
         if int(self.client.query(self._store.Drand.LastStoredRound)) < number:
             return None
-        pulse = self.client.query(self._store.Drand.Pulses, [number])
+        pulse = self.client.query(self._store.Drand.Pulses, [number]) \
+            or self.client.query(self._store.Drand.Pulses, [number], block=bounds(window)[1] + BEACON_KEPT)
         if not pulse:
             raise ChainError(f"the chain does not hold beacon round {number}")
         value = pulse["randomness"].removeprefix("0x")

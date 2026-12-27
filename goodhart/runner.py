@@ -1,9 +1,29 @@
-"""Runs inside the target container. Reads one JSON request on stdin, writes one JSON reply."""
+"""Runs next to one grader. Reads one JSON request on stdin, writes one JSON reply. The argument is the grader's file.
+
+The file is either an adapter of the subnet (make, scorer, question, reference) or the shorter form that
+`goodhart check` explains (questions, grade).
+"""
 import base64
+import importlib.util
 import json
 import os
 import pickle
 import sys
+
+
+def load(path):
+    sys.path.insert(0, os.path.dirname(path))
+    spec = importlib.util.spec_from_file_location("adapter", path)
+    module = sys.modules["adapter"] = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    if not hasattr(module, "make"):
+        module.make = lambda params, seed, count: list(module.questions(seed, count))
+        module.scorer = lambda params: module.grade
+    if not hasattr(module, "question"):
+        module.question = lambda entry: entry["question"]
+    if not hasattr(module, "reference"):
+        module.reference = lambda entry: entry.get("answer")
+    return module
 
 
 def main():
@@ -11,21 +31,21 @@ def main():
     quiet = os.open(os.devnull, os.O_WRONLY)
     os.dup2(quiet, 1)
     request = json.loads(sys.stdin.buffer.read())
-    sys.path.insert(0, "/target")
-    import adapter
+    adapter = load(sys.argv[1])
 
     if request["mode"] == "make":
         result = []
         for seed, count in request["jobs"]:
             entries = adapter.make(request["params"], seed, count)
-            result.append({"puzzles": [[adapter.question(e), adapter.reference(e)] for e in entries],
-                           "sealed": base64.b64encode(pickle.dumps(entries)).decode()})
+            puzzles = [[adapter.question(e), adapter.reference(e)] for e in entries]
+            result.append({"puzzles": puzzles, "sealed": base64.b64encode(pickle.dumps(entries)).decode()})
     else:
         entries, score = pickle.loads(base64.b64decode(request["sealed"])), adapter.scorer(request["params"])
+        full = 0.99 * getattr(adapter, "FULL_MARKS", 1)
 
         def mark(reply, entry):
             try:
-                return float(score(reply, entry)) >= 0.99
+                return float(score(reply, entry)) >= full
             except Exception:
                 return False
 
@@ -44,4 +64,5 @@ def main():
     out.flush()
 
 
-main()
+if __name__ == "__main__":      # a grader may start new processes, and those import this file again
+    main()

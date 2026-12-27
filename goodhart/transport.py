@@ -28,8 +28,9 @@ AEAD = HPKE.AEAD.CHACHA20_POLY1305
 INFO = b"goodhart/1"
 MAX_BODY = 8 * 1024
 MAX_SHARE = 16 * 1024 * 1024
-MAX_BUSY = 16
+MAX_BUSY = 64
 SECONDS = 10
+DEADLINE = 20               # seconds one request may take in all, so a slow sender cannot hold a place
 allow_private = False       # only the local test chain turns this on
 
 
@@ -88,6 +89,25 @@ def serve(host: str, port: int, box: Box, on_reveal: Callable[[Reveal], str],
     class Handler(BaseHTTPRequestHandler):
         timeout = SECONDS
 
+        def setup(self):
+            super().setup()
+            self._clock = threading.Timer(DEADLINE, self._hang_up)
+            self._clock.daemon = True
+            self._clock.start()
+
+        def finish(self):
+            self._clock.cancel()
+            try:
+                super().finish()
+            except OSError:
+                pass        # the other side left first
+
+        def _hang_up(self):
+            try:
+                self.connection.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
         def do_POST(self):
             if not busy.acquire(blocking=False):
                 return self._reply(503, b"busy")
@@ -116,10 +136,14 @@ def serve(host: str, port: int, box: Box, on_reveal: Callable[[Reveal], str],
             self._reply(200, json.dumps(on_status()).encode())
 
         def _reply(self, status: int, body: bytes):
-            self.send_response(status)
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.send_response(status)
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(body)
+            except OSError:
+                pass
 
         def log_message(self, *_):
             pass

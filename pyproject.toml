@@ -1,8 +1,9 @@
 [project]
 name = "goodhart"
-version = "0.0.1"
+version = "0.1.0"
 description = "A Bittensor subnet that pays miners to find loopholes in automatic graders"
 requires-python = ">=3.10"
+license = {text = "MIT"}
 dependencies = []
 
 [project.optional-dependencies]
@@ -20,7 +21,7 @@ build-backend = "setuptools.build_meta"
 packages = ["goodhart", "neurons"]
 
 [tool.setuptools.package-data]
-goodhart = ["known.json"]
+goodhart = ["scans/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

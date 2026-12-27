@@ -16,7 +16,7 @@ P = dict(
     diff_med=6.0, diff_sig=1.0,   # effort days for an average miner to find one hole
     miners=20, skill_sig=0.7, effort_cost=0.01, uid_cost=0.02,
     patched=0.5, patch_days=14, rebreak=0.10,
-    base=0.05, cap=2.0, ramp=30,  # price of a finding, rises while the grader stands
+    base=0.05, begin=0.5, cap=2.0, ramp=30,  # price of new code, and of older code from its first day to the cap
     vest=14, project_decay=0.9, project_window=30,
     plant_cost=0.05, plant_every=3, plant_accept=0.2, plants_per_project=5, plant_diff=200.0,
     hold=7,            # days a hoarder sits on a finding
@@ -33,7 +33,7 @@ def price(g, day, m, p):
         return p['base']                          # code written after launch, nobody paying for it
     if not m['rising']:
         return (p['base'] + p['cap']) / 2
-    return p['base'] + (p['cap'] - p['base']) * min(1.0, age / p['ramp'])
+    return p['begin'] + (p['cap'] - p['begin']) * min(1.0, age / p['ramp'])
 
 
 def run(seed, m, strat='honest', over=None):
@@ -75,7 +75,7 @@ def run(seed, m, strat='honest', over=None):
             add(day)
         for g in [g for g in reopen if g['re'] <= day]:
             reopen.remove(g)
-            g.update(open=True, t=day, scan=False, old=False)
+            g.update(open=True, t=day, scan=False)       # a fix of an older grader is paid like an older grader
             g['cause'] = (g['p'], 're', day, len(seen_cause)) if r.random() < p['rebreak'] else None
         if strat in ('planter', 'patient', 'selfsponsor') and day % p['plant_every'] == 0:
             cost[0] += p['plant_cost']
@@ -189,13 +189,13 @@ def main():
         jobs += [(f'full-{off}|{s}', i, m, s, None) for i in range(runs)]
         jobs += [(f'full-{off}|honest', i, m, 'honest', None) for i in range(runs)]
     for key, vals in dict(hole=[.05, .1, .2, .5], arrive=[0, 1, 10], effort_cost=[.003, .03, .1], miners=[5, 60],
-                          project_decay=[.5, .75, 1.0], cap=[.5, 1.0, 3.0], plant_accept=[.05, .5, 1.0], plant_cost=[.02, .2, .5], hold=[2, 14, 28], sponsored=[0, 1.0], base=[.02, .1, .2], vest=[7, 30]).items():
+                          project_decay=[.5, .75, 1.0], cap=[.5, 1.0, 3.0], plant_accept=[.05, .5, 1.0], plant_cost=[.02, .2, .5], hold=[2, 14, 28], sponsored=[0, 1.0], base=[.02, .1, .2], begin=[.05, .25, 1.0], vest=[7, 30]).items():
         for v in vals:
-            for s in dict(project_decay=('honest', 'patient'), base=('honest', 'patient'), plant_accept=('patient',), plant_cost=('patient',), hold=('hoarder', 'hoard_all', 'defector')).get(key, ('honest',)):
+            for s in dict(project_decay=('honest', 'patient'), base=('honest', 'patient'), begin=('honest', 'patient', 'selfsponsor', 'hoarder', 'hoard_all'), plant_accept=('patient',), plant_cost=('patient',), hold=('hoarder', 'hoard_all', 'defector')).get(key, ('honest',)):
                 jobs += [(f'sweep {key}={v}|{s}', i, FULL, s, {key: v}) for i in range(runs // 2)]
     t0 = time.time()
     acc = {}
-    with Pool(14) as pool:
+    with Pool(10) as pool:
         for name, x in pool.imap_unordered(job, jobs, chunksize=8):
             acc.setdefault(name, []).append(x)
     res = {}

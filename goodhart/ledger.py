@@ -10,7 +10,8 @@ from collections.abc import Iterable
 from fractions import Fraction
 
 BLOCKS_PER_DAY = 7200
-BASE = Fraction(5, 100)
+BASE = Fraction(5, 100)         # code written after launch that nobody sponsors
+START = Fraction(1, 2)          # older code on the day it is listed
 CAP = Fraction(2)
 RAMP = 30 * BLOCKS_PER_DAY
 VEST = 14 * BLOCKS_PER_DAY
@@ -28,6 +29,7 @@ class Listed:
     project: str
     before_launch: bool = False
     fee: Fraction = Fraction(0)     # sponsor fee in pool days at the block it was paid
+    since: int | None = None        # when the price started to rise, if this grader's own code is older than this entry
 
 
 @dataclasses.dataclass(frozen=True)
@@ -62,8 +64,8 @@ class Credit:
 def price(listing: Listed, block: int) -> Fraction:
     if not (listing.before_launch or listing.fee):
         return BASE
-    age = min(max(block - listing.block, 0), RAMP)
-    rising = BASE + (CAP - BASE) * Fraction(age, RAMP)
+    age = min(max(block - (listing.block if listing.since is None else listing.since), 0), RAMP)
+    rising = START + (CAP - START) * Fraction(age, RAMP)
     return min(rising, SPONSOR_SHARE * listing.fee) if listing.fee else rising
 
 

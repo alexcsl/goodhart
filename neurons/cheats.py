@@ -17,7 +17,7 @@ import time
 import bittensor as bt
 
 from goodhart import chain, targets, template, transport, verify
-from goodhart.rounds import Reveal
+from goodhart.rounds import MAX_FAILED, REVEAL, Reveal
 from neurons.miner import Miner
 
 log = logging.getLogger("goodhart")
@@ -37,15 +37,13 @@ def copier(me: Miner) -> None:
     won = me.closed()       # a template becomes public only after its target is won
     own = [Reveal(window, me.hotkey, name, template.canonical(parts).decode(), "copy")
            for name, parts in me.found.items() if (name, me.targets[name].digest) in won]
-    stolen = [h for h in dict.fromkeys(seen)][:chain.MAX_HASHES - len(own)]
+    stolen = [h for h in dict.fromkeys(seen)][:MAX_FAILED - 1]      # with more unopened locks its own reveal would not be tested
     if seen:
         me.chain.lock(stolen + [verify.finding_hash(me.targets[r.target], template.parse(r.template), r.hotkey, r.salt) for r in own])
         log.info("window %s: copied %s hashes and locked %s copied templates", window, len(stolen), len(own))
     wait_for(me.chain, last)
     if seen:
-        for hotkey, (public, url) in me.chain.validators().items():
-            for reveal in own:
-                me.deliver(hotkey, public, url, reveal)
+        me.deliver(own, last + REVEAL)
 
 
 def splitter(team: list[Miner]) -> None:
@@ -60,10 +58,8 @@ def splitter(team: list[Miner]) -> None:
         plans.append((me, reveals))
     log.info("window %s: locked %s copies under %s hotkeys", window, len(team) * chain.MAX_HASHES, len(team))
     wait_for(c, last)
-    for hotkey, (public, url) in c.validators().items():
-        for me, reveals in plans:
-            for reveal in reveals:
-                me.deliver(hotkey, public, url, reveal)
+    for me, reveals in plans:
+        me.deliver(reveals, last + REVEAL)
 
 
 def main() -> None:

@@ -10,7 +10,9 @@ import test_rounds  # noqa: E402
 
 @pytest.fixture
 def published(tmp_path, monkeypatch):
-    monkeypatch.setattr(targets, "load_all", lambda: test_rounds.TARGETS)
+    monkeypatch.setattr(targets, "versions", lambda: test_rounds.VERSIONS)
+    (tmp_path / "listing.json").write_bytes(test_rounds.RAW)
+    monkeypatch.setattr(targets, "LISTING", tmp_path / "listing.json")
     monkeypatch.setattr(rounds, "Tester", lambda _: judge)
     reveal = test_rounds.reveal("a")
 
@@ -18,11 +20,11 @@ def published(tmp_path, monkeypatch):
         def close(self, window):
             return ([commit(FIRST, reveal)] if window == LAUNCH else []), 1_790_000_000.0
 
-        def beacon(self, closed_at):
+        def beacon(self, closed_at, window):
             return "b"
 
     def file(**changes):
-        data = {"reveal": reveal.__dict__ | changes.pop("reveal", {}), "receipt": json.loads(judge(reveal, "b").canonical()) | changes}
+        data = {"reveal": reveal.__dict__ | changes.pop("reveal", {}), "receipt": json.loads(judge(test_rounds.TARGETS["p/a"], reveal, "b").canonical()) | changes}
         path = tmp_path / "d.json"
         path.write_text(json.dumps(data))
         return path

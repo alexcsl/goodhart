@@ -15,7 +15,7 @@ import time
 import bittensor as bt
 
 from goodhart import chain, search, targets, template, transport, verify
-from goodhart.rounds import Listing, Reveal
+from goodhart.rounds import REVEAL, Listing, Reveal
 from goodhart.sandbox import SandboxError
 
 log = logging.getLogger("goodhart")
@@ -25,8 +25,8 @@ class Miner:
     def __init__(self, c: chain.Chain, folder: pathlib.Path | None, listing: pathlib.Path, skip_after: int = 30):
         self.chain, self.skip_after = c, skip_after
         everything = targets.load_all()
-        listed = {t.target for t in Listing.load(listing.read_bytes(), everything).targets}
-        self.targets = {k: v for k, v in everything.items() if k in listed}
+        listed = {t.version for t in Listing.load(listing.read_bytes(), targets.versions()).targets}
+        self.targets = {k: v for k, v in everything.items() if v.digest in listed}
         self.hotkey = c.wallet.hotkey.ss58_address
         self.found: dict[str, list[dict] | None] = {}
         for path in sorted(folder.glob("*.json")) if folder else []:
@@ -34,12 +34,13 @@ class Miner:
                 self.found[path.stem.replace("__", "/")] = template.parse(path.read_bytes())
 
     def closed(self) -> set[tuple[str, str]]:
-        """Targets that validators say are already won."""
+        """Targets that validators say are already won, or where this miner waits for a person's answer."""
         won = set()
         for _, url in self.chain.validators().values():
             try:
-                won |= {(r["receipt"]["target"], r["version"]) for r in transport.status(url)["records"] if r["receipt"]["verdict"] == "accepted"}
-            except (transport.TransportError, KeyError, TypeError):
+                seen = transport.status(url)
+                won |= {(t, v) for t, v in seen["won"]} | {(t, v) for t, v, hotkey in seen["waiting"] if hotkey == self.hotkey}
+            except (transport.TransportError, KeyError, TypeError, ValueError):
                 pass
         return won
 
@@ -76,20 +77,28 @@ class Miner:
         last = chain.bounds(window)[1]
         while self.chain.finalized() < last:
             time.sleep(1)
-        for hotkey, (public, url) in self.chain.validators().items():
-            for reveal in reveals:
-                self.deliver(hotkey, public, url, reveal)
+        self.deliver(reveals, last + REVEAL)
 
-    def deliver(self, hotkey: str, public: bytes, url: str, reveal: Reveal) -> None:
-        for wait in (2, 5, 10, 0):
-            try:
-                transport.send(url, public, reveal)
-                log.info("revealed %s to %s", reveal.target, hotkey[:6])
-                return
-            except transport.TransportError as error:
-                problem = error
-                time.sleep(wait)
-        log.warning("%s", problem)
+    def deliver(self, reveals: list[Reveal], until: int) -> None:
+        """Brings every reveal to every validator. Tries again until the time to reveal is over."""
+        left = [(hotkey, r) for hotkey in self.chain.validators() for r in reveals]
+        wait = 2
+        while left and self.chain.finalized() <= until:
+            known, dead, still = self.chain.validators(), set(), []
+            for hotkey, reveal in left:
+                if hotkey in known and hotkey not in dead:
+                    public, url = known[hotkey]
+                    try:
+                        transport.send(url, public, reveal)
+                        log.info("revealed %s to %s", reveal.target, hotkey[:6])
+                        continue
+                    except transport.TransportError as error:
+                        log.warning("%s", error)
+                        dead.add(hotkey)
+                still.append((hotkey, reveal))
+            left = still
+            time.sleep(wait if left else 0)
+            wait = min(wait * 2, 60)
 
 
 def main() -> None:

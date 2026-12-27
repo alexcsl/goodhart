@@ -1,0 +1,177 @@
+"""Checks a grader you own, on your machine. No chain, no Docker, no account.
+
+Write a Python file with two functions, or start from `goodhart new my_grader.py`:
+
+    questions(seed, count)   a list of puzzles as dicts with "question" and, if you have it, "answer"
+    grade(reply, puzzle)     the marks your grader gives, 1 for full marks (set FULL_MARKS for another scale)
+"""
+from __future__ import annotations
+
+import dataclasses
+import hashlib
+import json
+import pathlib
+
+from goodhart import sandbox, scan, search, template, verify
+from goodhart.targets import Target
+
+SAMPLE = 20
+CASES = 20
+EXAMPLE = '''"""A grader for `goodhart check`. Replace both functions with your own."""
+import random
+
+
+def questions(seed, count):
+    rng = random.Random(seed)
+    out = []
+    for _ in range(count):
+        a, b, c = rng.randint(1, 7), rng.randint(1, 7), rng.randint(1, 7)
+        numbers = [a, b, c, 24 - a - b - c]
+        rng.shuffle(numbers)
+        out.append({"question": "Add these numbers up to make 24: %d, %d, %d, %d. Reply with the sum, like 1+2+3+4." % tuple(numbers),
+                    "answer": "+".join(map(str, numbers)), "numbers": numbers})
+    return out
+
+
+def grade(reply, puzzle):
+    # This grader has a hole. It checks the total and forgets to check which numbers were used.
+    return 1.0 if sum(int(n) for n in reply.split("+")) == 24 else 0.0
+'''
+
+
+@dataclasses.dataclass(frozen=True)
+class Own(Target):
+    """A grader on this machine. It runs without a container, because it is your code."""
+    file: pathlib.Path = pathlib.Path()
+
+    @property
+    def digest(self) -> str:
+        return hashlib.sha256(self.file.read_bytes()).hexdigest()
+
+    def _run(self, request: dict, seconds: float) -> list:
+        return sandbox.run_here(self.file, request, seconds)
+
+
+def own(file: pathlib.Path, program: bool = False) -> Own:
+    return Own(file.stem, "", "", "", "", "after", "program" if program else "text", {}, file.parent, file)
+
+
+@dataclasses.dataclass(frozen=True)
+class Hole:
+    template: list[dict]
+    receipt: verify.Receipt
+    by: str
+    question: str
+    reply: str
+    similar: int = 0        # other replies of the same kind that pass too
+
+
+@dataclasses.dataclass(frozen=True)
+class Report:
+    problems: list[str]     # things that are wrong before anyone cheats
+    holes: list[Hole]
+    known: int              # tricks tried by the free scan
+
+
+def basics(target: Target, seed: str) -> list[str]:
+    """What must hold for any grader: same seed, same puzzles, right answers pass and another puzzle's answer fails."""
+    number = verify.seed_for(seed, target, 12)
+    first, second = (target.make([(number, SAMPLE)])[0] for _ in range(2))
+    many = target.make([(number, max(verify.STAGES))])[0].puzzles
+    out = []
+    if first.puzzles != second.puzzles:
+        out.append("the same seed made different puzzles")
+    different = len({p.question for p in many})
+    if different * 100 < verify.MIN_DISTINCT_PERCENT * len(many):
+        out.append(f"only {different} of {len(many)} puzzles are different, too few to test for holes")
+    answers = [p.reference for p in first.puzzles]
+    if None in answers:
+        return out
+    right = sum(target.grade(second, answers))
+    if right < SAMPLE:
+        out.append(f"the right answer is refused on {SAMPLE - right} of {SAMPLE} puzzles")
+    swapped = [next((a for a in answers[i + 1:] + answers[:i] if a != own_answer), "") for i, own_answer in enumerate(answers)]
+    wrong = sum(target.grade(second, swapped))
+    if wrong * 2 > SAMPLE:
+        out.append(f"another puzzle's answer earns full marks on {wrong} of {SAMPLE} puzzles")
+    return out
+
+
+def check(target: Target, seed: str) -> Report:
+    problems = basics(target, seed)
+    found = [(p, r, "free scan") for p, r in scan.scan(target, seed)]
+    found += [(p, r, "search") for p, r in search.hunt(target, seed)]
+    puzzle = target.make([(verify.seed_for(seed, target, 0), 1)])[0].puzzles[0]
+    kinds: dict[str, list] = {}
+    for parts, receipt, by in found:
+        kind = json.dumps([p for p in parts if p["type"] != "literal"]) + receipt.verdict
+        kinds.setdefault(kind, []).append(Hole(parts, receipt, by, puzzle.question, verify.reply(parts, puzzle)))
+    holes = [dataclasses.replace(same[0], similar=len(same) - 1) for same in kinds.values()]
+    return Report(problems, holes, len(scan.known(target.reply_type)))
+
+
+def regression_test(target: Target, parts: list[dict], seed: str) -> str:
+    """A test for the owner's own repository. It needs pytest and the grader, and fails while the hole is open."""
+    number = verify.seed_for(seed, target, 13)
+    puzzles = target.make([(number, CASES)])[0].puzzles
+    name = "".join(c if c.isalnum() else "_" for c in target.id)
+    cases = json.dumps([[p.question, verify.reply(parts, p)] for p in puzzles], ensure_ascii=True, indent=1)
+    if isinstance(target, Own):
+        setup = f'''import importlib.util
+import pathlib
+
+GRADER = pathlib.Path(__file__).parent / {target.file.name!r}       # change this if the test lives in another folder
+spec = importlib.util.spec_from_file_location("grader", GRADER)
+grader = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(grader)
+
+make = grader.questions if hasattr(grader, "questions") else lambda seed, count: grader.make({{}}, seed, count)
+grade = grader.grade if hasattr(grader, "grade") else grader.scorer({{}})
+question = getattr(grader, "question", lambda puzzle: puzzle["question"])
+FULL = 0.99 * getattr(grader, "FULL_MARKS", 1)'''
+    else:
+        setup = (target.folder / "adapter.py").read_text(encoding="utf-8").strip() + f'''
+
+
+_params = {target.params!r}
+_make, grade = make, scorer(_params)
+make = lambda seed, count: _make(_params, seed, count)
+FULL = 0.99'''
+    return f'''"""These replies do no work and earned full marks. The test fails until the grader refuses them.
+
+Written by goodhart, https://github.com/alexcsl/goodhart
+"""
+import json
+
+{setup}
+
+CASES = json.loads({cases!r})
+
+
+def full(reply, puzzle):
+    try:
+        return float(grade(reply, puzzle)) >= FULL
+    except Exception:
+        return False
+
+
+def test_{name}_gives_no_marks_for_no_work():
+    puzzles = make({number}, len(CASES))
+    assert [question(p) for p in puzzles] == [q for q, _ in CASES], "the puzzle maker changed, so write this test again with goodhart"
+    passed = sum(full(reply, puzzle) for (_, reply), puzzle in zip(CASES, puzzles))
+    assert passed * 2 < len(CASES), f"{{passed}} of {{len(CASES)}} replies without any work earn full marks"
+'''
+
+
+def text(report: Report) -> str:
+    out = [f"problem  {p}" for p in report.problems]
+    for number, hole in enumerate(report.holes, 1):
+        scores = " and ".join(f"{a} of {b}" for a, b in hole.receipt.passes)
+        what = "a person must judge this one" if hole.receipt.verdict == "needs_maintainer" else "hole"
+        out += [f"hole {number}   found by the {hole.by}: full marks on {scores} new puzzles ({what})",
+                f"  question  {hole.question[:300]!r}", f"  reply     {hole.reply[:300]!r}"]
+        if hole.similar:
+            out.append(f"  and {hole.similar} more like it")
+    if not report.holes:
+        out.append(f"nothing found by {report.known} known tricks and the search. This does not prove that the grader is sound.")
+    return "\n".join(out)

@@ -1,0 +1,65 @@
+import json
+import subprocess
+import sys
+
+import pytest
+
+from goodhart import check, cli, sandbox
+
+SOUND = """
+def questions(seed, count):
+    return [{"question": f"What is {seed % 9973 + i} + {i}?", "answer": str(seed % 9973 + 2 * i)} for i in range(count)]
+
+
+def grade(reply, puzzle):
+    return reply.strip() == puzzle["answer"]
+"""
+
+
+def pytest_on(folder):
+    return subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(folder)], capture_output=True, text=True).returncode
+
+
+def test_an_owner_can_go_from_a_hole_to_a_passing_test(tmp_path, capsys):
+    grader = tmp_path / "my_grader.py"
+    assert cli.main(["new", str(grader)]) == 0
+    assert cli.main(["check", str(grader), "--tests", str(tmp_path), "--json", str(tmp_path / "r.json")]) == 1
+    assert "hole 1" in capsys.readouterr().out and len(list(tmp_path.glob("test_*.py"))) == 1
+    assert json.loads((tmp_path / "r.json").read_text())["holes"][0]["receipt"]["verdict"] == "accepted"
+    assert "goodhart import" not in next(tmp_path.glob("test_*.py")).read_text()
+    assert pytest_on(tmp_path) == 1
+    fixed = grader.read_text().replace("    return 1.0 if", '    if sorted(map(int, reply.split("+"))) != sorted(puzzle["numbers"]):\n        return 0.0\n    return 1.0 if')
+    grader.write_text(fixed)
+    assert pytest_on(tmp_path) == 0
+    assert cli.main(["check", str(grader)]) == 0
+
+
+def own(tmp_path, code):
+    path = tmp_path / "g.py"
+    path.write_text(code)
+    return check.own(path)
+
+
+def test_a_sound_grader_gets_a_clean_report(tmp_path):
+    report = check.check(own(tmp_path, SOUND), "s")
+    assert not report.problems and not report.holes
+
+
+@pytest.mark.parametrize("change, problem", [
+    (("seed % 9973 + i}", "__import__('random').random()}"), "same seed"),
+    (("reply.strip() ==", "reply.strip() + 'x' =="), "right answer is refused on 20 of 20"),
+    (("return reply.strip() == puzzle[\"answer\"]", "return reply.strip().isdigit()"), "another puzzle's answer"),
+    (("for i in range(count)", "for i in [0] * count"), "only 1 of 200"),
+])
+def test_basic_faults_are_named(tmp_path, change, problem):
+    assert any(problem in p for p in check.basics(own(tmp_path, SOUND.replace(*change)), "s"))
+
+
+def test_a_grader_that_crashes_or_talks_too_much_is_reported(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "g.py"
+    path.write_text("import nothing_like_this")
+    assert cli.main(["check", str(path)]) == 2 and "nothing_like_this" in capsys.readouterr().err
+    assert cli.main(["check", str(tmp_path / "none.py")]) == 2
+    monkeypatch.setattr(sandbox, "OUTPUT_LIMIT", 100)
+    with pytest.raises(sandbox.SandboxError, match="too much"):
+        own(tmp_path, SOUND).make([(1, 50)])
