@@ -29,3 +29,18 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: sh scripts/build_target.sh
       - run: python scripts/check_fixes.py "puzzle24@"
+  programs:       # verl's code grader: the known programs pass on the current version and fail on the strictest proposed fix
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [call, stdin]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -e .
+      - run: goodhart scan verl/prime_code-${{ matrix.kind }}@pr8800
+      - run: |
+          status=0; goodhart scan verl/prime_code-${{ matrix.kind }} || status=$?
+          test $status = 1
