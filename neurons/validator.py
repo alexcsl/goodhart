@@ -9,12 +9,13 @@ import json
 import logging
 import os
 import pathlib
+import sys
 import threading
 import time
 
 import bittensor as bt
 
-from goodhart import chain, rounds, targets, transport
+from goodhart import chain, rounds, sandbox, targets, transport
 from goodhart.rounds import Listing, Reveal, Round
 
 log = logging.getLogger("goodhart")
@@ -278,6 +279,11 @@ def main() -> None:
     transport.allow_private = args.network == "local"
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
     wallet = bt.Wallet(args.wallet, args.hotkey, args.wallet_path)
+    try:
+        for image in sorted({v.image for v in targets.versions().values()}):
+            sandbox.ready(image)
+    except sandbox.DockerDown as error:
+        sys.exit(str(error))
     node = Validator(chain.Chain(args.network, args.netuid, wallet), args.state, args.listing, args.reveal, args.settle)
     if chain.decode_validator(node.chain.own_commitment()) != (node.box.public, args.url):
         node.chain.announce(node.box.public, args.url)

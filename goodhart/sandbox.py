@@ -10,6 +10,7 @@ import time
 import uuid
 
 RUNNER = pathlib.Path(__file__).with_name("runner.py")
+PROBE = pathlib.Path(__file__).with_name("probe")
 OUTPUT_LIMIT = 64 * 1024 * 1024
 ERROR_LIMIT = 64 * 1024
 
@@ -35,20 +36,35 @@ def _command(name: str, image: str, adapter_dir: pathlib.Path, making: bool) -> 
 
 
 def run(image: str, adapter_dir: pathlib.Path, request: dict, seconds: float = 60) -> list:
-    name = f"goodhart-{uuid.uuid4().hex[:12]}"
     try:
-        return _talk(_command(name, image, adapter_dir, request.get("mode") == "make"), request, seconds, lambda: _docker("rm", "-f", name))
+        return _contain(image, adapter_dir, request, seconds)
     except SandboxError:
-        if _docker("image", "inspect", image):
-            raise DockerDown(f"Docker does not answer or the image {image} is missing. Get the images with: sh scripts/build_target.sh") from None
+        ready(image)
         raise
 
 
-def _docker(*what: str) -> int:
+def ready(image: str) -> None:
+    """Raises DockerDown unless a container that cannot fail works. A reply has no part in this, so it cannot fake the result."""
     try:
-        return subprocess.run(["docker", *what], capture_output=True, timeout=60).returncode
-    except subprocess.TimeoutExpired as error:
-        raise DockerDown("Docker does not answer") from error
+        if _contain(image, PROBE, {"mode": "make", "params": {}, "jobs": [[1, 1]]}, 60)[0]["puzzles"] == [["ready?", "yes"]]:
+            return
+        why = "it sent something else"
+    except SandboxError as error:
+        why = str(error)
+    raise DockerDown(f"this machine cannot run {image} now: {why.strip()[-300:]} | Is Docker running, can it read this folder, "
+                     "and did you run: sh scripts/build_target.sh")
+
+
+def _contain(image: str, adapter_dir: pathlib.Path, request: dict, seconds: float) -> list:
+    name = f"goodhart-{uuid.uuid4().hex[:12]}"
+
+    def stop():
+        try:
+            subprocess.run(["docker", "rm", "-f", name], capture_output=True, timeout=60)
+        except subprocess.TimeoutExpired as error:
+            raise DockerDown("Docker does not answer") from error
+
+    return _talk(_command(name, image, adapter_dir, request.get("mode") == "make"), request, seconds, stop)
 
 
 def run_here(file: pathlib.Path, request: dict, seconds: float = 60) -> list:

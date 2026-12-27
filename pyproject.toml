@@ -21,7 +21,7 @@ build-backend = "setuptools.build_meta"
 packages = ["goodhart", "neurons"]
 
 [tool.setuptools.package-data]
-goodhart = ["scans/*.json"]
+goodhart = ["scans/*.json", "probe/*.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

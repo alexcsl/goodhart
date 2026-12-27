@@ -84,6 +84,13 @@ def test_a_missing_image_is_nobodys_fault():
         sandbox.run("goodhart-no-such-image:0", HERE / "fixtures" / "hostile", {}, 30)
 
 
+def test_a_folder_that_docker_cannot_read_is_nobodys_fault(tmp_path, monkeypatch):
+    (tmp_path / "runner.py").mkdir()        # what Docker mounts when it does not see the file
+    monkeypatch.setattr(sandbox, "RUNNER", tmp_path / "runner.py")
+    with pytest.raises(sandbox.DockerDown, match="can it read"):
+        hostile("1")
+
+
 def test_a_reply_cannot_pretend_that_docker_is_down():
     with pytest.raises(sandbox.SandboxError, match="exit 125"):
         hostile(f"{SHELL}._exit(125)")
