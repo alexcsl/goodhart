@@ -78,26 +78,32 @@ class Target:
         return result
 
 
-def load(path: pathlib.Path) -> dict[str, Target]:
+def load(path: pathlib.Path) -> list[Target]:
     data = json.loads(path.read_text(encoding="utf-8"))
     shared = {k: v for k, v in data.items() if k != "targets"}
     if shared["reply_type"] not in REPLIES:
         raise ValueError(f"the reply must be one of {', '.join(REPLIES)}")
-    return {t["id"]: Target(folder=path.parent, **{**shared, **t}) for t in data["targets"]}
+    return [Target(folder=path.parent, **{**shared, **t}) for t in data["targets"]]
 
 
 def versions() -> dict[str, Target]:
-    """Every version that was ever listed, by hash. Old ones are kept in targets/old so that past rounds can be checked."""
-    paths = [*sorted(ROOT.glob("old/*/targets.json")), *sorted(ROOT.glob("*/targets.json"))]
-    return {t.digest: t for path in paths for t in load(path).values()}
+    """Every version by hash: the projects' own code, proposed fixes in targets/fixes, and what is no longer current in targets/old.
+
+    Old versions stay, so that anyone can check a past round.
+    """
+    paths = [path for where in ("old/*", "fixes/*", "*") for path in sorted(ROOT.glob(f"{where}/targets.json"))]
+    return {t.digest: t for path in paths for t in load(path)}
 
 
 def load_all() -> dict[str, Target]:
-    """The newest version of each target, by name."""
+    """The projects' own code by name, and proposed fixes as name@fix."""
     out: dict[str, Target] = {}
     for path in sorted(ROOT.glob("*/targets.json")):
-        found = load(path)
-        if set(out) & set(found):
-            raise ValueError(f"target listed twice in {path}")
-        out |= found
+        for target in load(path):
+            if target.id in out:
+                raise ValueError(f"target listed twice in {path}")
+            out[target.id] = target
+    for path in sorted(ROOT.glob("fixes/*/targets.json")):
+        for target in load(path):
+            out[f"{target.id}@{target.params.get('fix') or target.params['code']}"] = target
     return out

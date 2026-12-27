@@ -15,7 +15,7 @@ jobs:
       - run: sh scripts/build_target.sh build
       - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - run: |
-          for image in goodhart-reasoning-gym:e6afae9 goodhart-verl:769b3e6 goodhart-verl-code:1; do
+          for image in goodhart-reasoning-gym:e6afae9 goodhart-verl:769b3e6 goodhart-verl-code:1 goodhart-reasoning-gym-fixes:1; do
             docker tag "$image" "ghcr.io/alexcsl/$image"
             docker push "ghcr.io/alexcsl/$image"
           done

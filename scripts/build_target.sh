@@ -25,12 +25,19 @@ if [ "${1:-}" = build ]; then
   code_of main 769b3e600203af5257caad7b7cdb4588b75e4e2e ""
   code_of pr8726 14f2768b72c0bc1e6e0096870edbf1e3d3cecbda ""
   code_of pr8800 3e53e5ec17cb09af7b168ede9cc3ff1bac204ab0 solution_worker.py
+  for fix in pr582:9d7b6b3c53bc072febc4768237c112e84cf263e1 pr589:1daf4d0a0b58d50aefdff53eedeb34acba5c3d3e pr606:3b5b6287515995affe071e990ed1487aadcc437b pr608:09dbe658d1de3d3af0a9a6a564905b9ae4eb5caf pr616:eba9e8fef30b39a3841ae03e28ebdc904b27be7a pr639:ee9868d4a272866da18e516cdd94b4febb52c0df; do
+    test -d "vendor/reasoning_gym_fixes/${fix%%:*}" && continue
+    git -C vendor/reasoning_gym fetch -q --depth 1 https://github.com/open-thought/reasoning-gym "${fix#*:}"
+    mkdir -p "vendor/reasoning_gym_fixes/${fix%%:*}"
+    git -C vendor/reasoning_gym archive "${fix#*:}" reasoning_gym LICENSE | tar x -C "vendor/reasoning_gym_fixes/${fix%%:*}"
+  done
   tasks=vendor/verl_code/mbpp.jsonl
   test -f "$tasks" || curl -sfL -o "$tasks" https://raw.githubusercontent.com/google-research/google-research/f46ca8374b4cddef97ca4208ad986049d74d296a/mbpp/mbpp.jsonl
   echo "ccf64ceae9c5403bf50a044cb6d505bfd2a2963ee58338ba268fd65beab92a9f $tasks" | sha256sum -c -
   docker build -f docker/target.Dockerfile -t goodhart-reasoning-gym:e6afae9 .
   docker build -f docker/verl.Dockerfile -t goodhart-verl:769b3e6 .
   docker build -f docker/verl_code.Dockerfile -t goodhart-verl-code:1 .
+  docker build -f docker/reasoning_gym_fixes.Dockerfile -t goodhart-reasoning-gym-fixes:1 .
 else
-  sed -n 's/.*"image": "\(.*\)",/\1/p' targets/*/targets.json | while read -r image; do docker pull "$image"; done
+  sed -n 's/.*"image": "\(.*\)",/\1/p' targets/*/targets.json targets/*/*/targets.json | sort -u | while read -r image; do docker pull "$image"; done
 fi

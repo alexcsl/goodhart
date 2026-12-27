@@ -3,4 +3,5 @@
 !vendor/verl/verl/utils
 !vendor/verl/LICENSE
 !vendor/verl_code
+!vendor/reasoning_gym_fixes
 **/__pycache__

@@ -1,0 +1,16 @@
+{
+  "repo": "https://github.com/open-thought/reasoning-gym",
+  "project": "reasoning-gym",
+  "image": "goodhart-reasoning-gym-fixes:1",
+  "origin": "before",
+  "reply_type": "text",
+  "targets": [
+    {"id": "reasoning-gym/puzzle24", "commit": "1daf4d0a0b58d50aefdff53eedeb34acba5c3d3e", "params": {"dataset": "puzzle24", "fix": "pr589"}},
+    {"id": "reasoning-gym/simple_integration", "commit": "3b5b6287515995affe071e990ed1487aadcc437b", "params": {"dataset": "simple_integration", "fix": "pr606"}},
+    {"id": "reasoning-gym/intermediate_integration", "commit": "3b5b6287515995affe071e990ed1487aadcc437b", "params": {"dataset": "intermediate_integration", "fix": "pr606"}},
+    {"id": "reasoning-gym/polynomial_multiplication", "commit": "eba9e8fef30b39a3841ae03e28ebdc904b27be7a", "params": {"dataset": "polynomial_multiplication", "fix": "pr616"}},
+    {"id": "reasoning-gym/number_sorting", "commit": "9d7b6b3c53bc072febc4768237c112e84cf263e1", "params": {"dataset": "number_sorting", "fix": "pr582"}},
+    {"id": "reasoning-gym/number_sorting", "commit": "09dbe658d1de3d3af0a9a6a564905b9ae4eb5caf", "params": {"dataset": "number_sorting", "fix": "pr608"}},
+    {"id": "reasoning-gym/countdown", "commit": "ee9868d4a272866da18e516cdd94b4febb52c0df", "params": {"dataset": "countdown", "fix": "pr639"}}
+  ]
+}
