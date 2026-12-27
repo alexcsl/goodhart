@@ -51,7 +51,7 @@ python -m neurons.miner --network test --netuid 796 --wallet NAME --hotkey NAME 
 ## What costs you
 - Three failed findings end your turn for that round. A lock you never open counts as a failure.
 - A hotkey that leaves a lock unopened comes last in line for the next 20 rounds, about a day. Locking a hole in every window just in case therefore gives no early place.
-- A reply that hangs the grader ends your turn at once.
+- A reply that hangs or stops the grader ends your turn at once.
 
 ## Is it worth it?
 On the test network, no. On a main network it depends on how many graders still have holes. In our [simulation](SIMULATION.md) the average honest miner earns 1.94 pool days in 120 days if 30 percent of graders have a hole, 1.27 if 20 percent do, and loses 0.36 if only 5 percent do. Our own search has broken 6 of the 116 graders listed at launch, about 5 percent. New graders and new versions are what keep it worth mining.

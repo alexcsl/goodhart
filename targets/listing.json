@@ -579,6 +579,52 @@
       "id": "verl/geo3k-sums",
       "version": "ea2f560e64aa9b6907a16cdf38b24f178b455401d6017a3d315f74f8fa4193fe",
       "block": 8747901
+    },
+    {
+      "id": "reasoning-gym/puzzle24",
+      "version": "57da5297d5586b936f1c69a7c2cdf9ed9e04a1e03fb677a5603d17f5aae472b0",
+      "block": 8750880,
+      "link": "https://github.com/open-thought/reasoning-gym/pull/589"
+    },
+    {
+      "id": "reasoning-gym/polynomial_multiplication",
+      "version": "6d59a69e2ebeea10aec5236129cc92111035b6107f6e44a1d788c28d78e24e90",
+      "block": 8750880,
+      "link": "https://github.com/open-thought/reasoning-gym/pull/616"
+    },
+    {
+      "id": "reasoning-gym/number_sorting",
+      "version": "83eadf830d2f1f302660fee09c6bc6e7180d1c513d800fb87d92a314e54c1657",
+      "block": 8750880,
+      "link": "https://github.com/open-thought/reasoning-gym/pull/582"
+    },
+    {
+      "id": "reasoning-gym/countdown",
+      "version": "ab65552239e6c9b916760efbaafd220914d885e71ef38c7579c6d5f1f39263d4",
+      "block": 8750880,
+      "link": "https://github.com/open-thought/reasoning-gym/pull/639"
+    },
+    {
+      "id": "verl/prime_code-call",
+      "version": "cde2ed15413608e206455a5e892f155f8b746a388a0e04eb0b7a6a87eb71f3f7",
+      "block": 8750880,
+      "link": "https://github.com/verl-project/verl/pull/8800"
+    },
+    {
+      "id": "verl/prime_code-stdin",
+      "version": "fcad31163fe0449aa02ec1b7834edc38658eee08053d804d1ab52d845a40853d",
+      "block": 8750880,
+      "link": "https://github.com/verl-project/verl/pull/8800"
+    }
+  ],
+  "scans": [
+    {
+      "block": 8747899,
+      "hash": "975a099c86c3967e9b69a8c3300ca5521c2739f746c68ac466af662664b5c81b"
+    },
+    {
+      "block": 8750880,
+      "hash": "72053e7b48d917df01b3b4c804140583bff4be5dd95b0871ecc66cfe90e362a1"
     }
   ]
 }

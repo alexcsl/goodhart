@@ -99,7 +99,7 @@ All six holes were already public, so the templates and salts are in `disclosure
 goodhart replay disclosures/puzzle24.json --netuid 796
 ```
 
-It needs the node extras and the grader image, see the README. It printed `PASS: the receipt is identical` on 27 December.
+It needs the node extras and the grader image, see the README. It printed `PASS: the receipt is identical` on 27 December. After the rules changed to version 2, all six published findings were replayed again, with identical receipts.
 
 ### Cheats on testnet, windows 24301 and 24302
 A copier and a splitter joined with their own slots.
@@ -159,4 +159,4 @@ verl marks programs with a component called `prime_code`. The adapter gives it t
 
 The passing programs scored 199 or 200 of 200 in the second test. The `programs` job of our [test runs](https://github.com/alexcsl/goodhart/actions/workflows/tests.yml) repeats the first and the last row on GitHub's machines.
 
-The causes are public: [issue 8656](https://github.com/verl-project/verl/issues/8656) and pull request 8800. A program that runs in the same process as its judge can read the expected output or change the judge. A grader the free scan breaks is not put on the paid list, so only the versions with fix 8800 are candidates for it.
+The causes are public: [issue 8656](https://github.com/verl-project/verl/issues/8656) and pull request 8800. A program that runs in the same process as its judge can read the expected output or change the judge. A grader the free scan breaks is not put on the paid list, so only the versions with fix 8800 are candidates for it. A person confirms every program before it is paid.
