@@ -75,7 +75,7 @@ What this shows: five hits, all real, and no false alarm on the 99 other graders
 The improved miner then searched all 105 graders at the version that is listed today (`sim/backtest-e6afae9.json`). It found six holes, in puzzle24, simple_integration, intermediate_integration, polynomial_multiplication, number_sorting and countdown. All six are in the reports above and still open. It flagged nothing else.
 
 ## 8. Testnet, subnet 796
-Registered on 27 December 2026 in block 8747893. The settings read back from the chain equal `config/hyperparameters.json`. The hash of `targets/listing.json` on chain is `5073404f7c7bb89fbdef3469362c31533b5e21591f26da2113d104c323536417`. Two validators run on one laptop, so they stop when it is off.
+Registered on 27 December 2026 in block 8747893. The settings read back from the chain equal `config/hyperparameters.json`. The hash of `targets/listing.json` on chain is `5073404f7c7bb89fbdef3469362c31533b5e21591f26da2113d104c323536417`. The validators run on one laptop, so they stop when it is off.
 
 ### The first paid round, window 24300
 A miner searched all 116 graders by itself and locked six findings in block 8748171. After the window closed, the beacon round 35173735 picked the puzzles, 33 seconds later. Both validators accepted all six.
@@ -98,3 +98,18 @@ goodhart replay disclosures/puzzle24.json --netuid 796
 ```
 
 It needs the node extras and the grader image, see the README. It printed `PASS: the receipt is identical` on 27 December.
+
+### Cheats on testnet, windows 24301 and 24302
+A copier and a splitter joined with their own slots.
+
+| Window | Copier | Splitter | Paid |
+|---|---|---|---|
+| 24301 | locked the miner's six hashes and one copied template | not registered yet | nobody |
+| 24302 | locked 14 copied hashes and one copied template | locked 15 copies of one finding | nobody |
+
+A copied hash belongs to another hotkey, so its reveal opens nothing. A copied or repeated template meets a grader that is already won. The local runs in section 3 also cover the harder case, where cheats and an honest miner race for an open grader.
+
+### What the live run taught us
+- **The owner key has to vote.** Root validators delegate their stake to the owner key of a new subnet. It held 94% of the voting weight and stayed silent, so the chain reached no majority and paid nobody. The owner key now runs a validator. Before this, its one on-chain note held only the hash of the target list. The note now holds the validator's address too.
+- **A late validator has to wait.** The owner's validator started three rounds late. At first its peer refused it, and it recorded a round without the findings. A validator that missed a round now waits until a peer that saw it answers. After the fix its records for all rounds were byte for byte the same as its peer's.
+- **One vote per cycle.** Two sealed votes in the same cycle left the earlier one standing. Restarting a validator right after it has voted can therefore delay a payment by one cycle.

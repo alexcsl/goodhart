@@ -55,6 +55,7 @@ def main():
             failed += 1
             print("failed ", text, "|", str(problem).splitlines()[0])
     print("Run this again later for the failed steps." if failed else "All steps done.")
+    print("Now run a validator on the owner hotkey. Root validators delegate to it, and without its vote nobody is paid.")
 
 
 if __name__ == "__main__":
