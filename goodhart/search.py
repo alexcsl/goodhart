@@ -163,9 +163,9 @@ def hunt(target: Target, seed: str, budget: float = BUDGET) -> list[tuple[list[d
     with ThreadPoolExecutor(AT_ONCE) as pool:
         while chunks and time.monotonic() < end and len(kept) < ENOUGH[target.reply_type]:
             some, chunks = chunks[:AT_ONCE], chunks[AT_ONCE:]
-            for good, untried in pool.map(lambda chunk: passing(target, trial, chunk), some):
-                kept += good
-                chunks += [untried] if untried else []
+            results = list(pool.map(lambda chunk: passing(target, trial, chunk), some))
+            kept += [t for good, _ in results for t in good]
+            chunks = [untried for _, untried in results if untried] + chunks        # they come before the weaker guesses
         if not kept:
             return []
         first = {}

@@ -63,3 +63,23 @@ def test_one_guess_that_stalls_the_grader_does_not_hide_a_hole():
 
     f = local(lambda reply, p: reply.startswith("sorted(["))
     assert search.search(Stalls(*(getattr(f, n) for n in f.__dataclass_fields__)), "s")
+
+
+def test_a_slow_grader_gets_back_to_the_guesses_it_had_no_time_for(monkeypatch):
+    """The first run of each group leaves half of it untried. The good guess is in that half, and thousands of others wait."""
+    guesses = [("nothing", [{"type": "literal", "text": str(i)}]) for i in range(5000)]
+    asked = []
+
+    def passing(target, trial, chunk):
+        asked.append(len(chunk))
+        half = chunk[:len(chunk) // 2 or 1]
+        return [t for t in half if t[0]["text"] == "250"], chunk[len(half):]
+
+    monkeypatch.setattr(search, "everything", lambda target, sample: guesses)
+    monkeypatch.setattr(search, "passing", passing)
+    monkeypatch.setitem(search.ENOUGH, "text", 1)
+    monkeypatch.setattr(search.verify, "puzzles", lambda target, seed: [])
+    monkeypatch.setattr(search.verify, "check", lambda *a, **k: type("R", (), {"verdict": "accepted"}))
+    target = type("T", (), {"reply_type": "text", "id": "t", "digest": "0" * 64, "make": lambda self, jobs: [None, None]})()
+    assert [t[0]["text"] for t, _, _ in search.hunt(target, "s")] == ["250"]
+    assert sum(asked) < 5000
