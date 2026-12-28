@@ -107,7 +107,7 @@ footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;color:var(--pencil);
   <div>
     <h1>Find the hole before the model does.</h1>
     <p>AI models learn from automatic graders. If a grader can be fooled, the model learns to fool it.</p>
-    <p>Goodhart is a Bittensor subnet that pays miners to find those holes first, proves each one on puzzles nobody had seen, and tests the fix before anyone trusts it.</p>
+    <p>Goodhart is a Bittensor subnet that pays miners to find those holes first. It proves each one on puzzles nobody had seen, and tests the fix before anyone trusts it.</p>
   </div>
   <form class="sheet" id="grader" autocomplete="off">
     <strong>Fool this grader</strong>
@@ -172,9 +172,18 @@ wrote tests/test_my_grader_hole_1.py</code></pre>
   <h3>Who it is for</h3>
   <table class="who"><tbody>
     <tr><td>You publish a grader</td><td>Free check on your machine. A free private report when the subnet breaks it.</td><td><a href="https://github.com/alexcsl/goodhart/issues/new?template=list-a-grader.yml">List your grader</a></td></tr>
-    <tr><td>You train models</td><td>Sponsor a grader before a long run, and miners are paid more the longer it stands. Planned, and we are looking for the first team.</td><td><a href="https://github.com/alexcsl/goodhart/blob/main/docs/OWNERS.md#sponsoring">How it would work</a></td></tr>
+    <tr><td>You train models</td><td>Sponsor a grader before a long run, and miners are paid more the longer it stands. It works on the test network, and we are looking for the first team.</td><td><a href="https://github.com/alexcsl/goodhart/blob/main/docs/OWNERS.md#sponsoring">How it would work</a></td></tr>
     <tr><td>You run a subnet</td><td>If your validators mark answers with code, the same check works on that code.</td><td><a href="https://github.com/alexcsl/goodhart/blob/main/docs/OWNERS.md">Start here</a></td></tr>
     <tr><td>You mine or validate</td><td>Any processor will do. No graphics card is needed.</td><td><a href="https://github.com/alexcsl/goodhart/blob/main/docs/MINING.md">Mine</a> or <a href="https://github.com/alexcsl/goodhart/blob/main/docs/VALIDATING.md">validate</a></td></tr>
+  </tbody></table>
+</section>
+
+<section id="money">
+  <div class="head"><h2>Where the money comes from</h2><p class="soft">Nobody can hold it, lose it or claim it was paid when it was not.</p></div>
+  <table class="who"><tbody>
+    <tr><td>Older public graders</td><td>Paid from the subnet's emission. The price starts at half a day of the whole miner pool and rises to two days over a month. What nobody earns is burned.</td><td><a href="#board">Prices now</a></td></tr>
+    <tr><td>Newer graders</td><td>A sponsor buys subnet tokens and burns them for one grader. Every validator reads the burn from the chain. Miners can earn at most 80 percent of it, so breaking your own grader loses money.</td><td><a href="https://github.com/alexcsl/goodhart/blob/main/docs/OWNERS.md#sponsoring">How to sponsor</a></td></tr>
+    <tr><td>Your own check</td><td>Free, and it stays free. The subnet adds searchers who are paid only for what the free tool misses.</td><td><a href="#yours">Check a grader</a></td></tr>
   </tbody></table>
 </section>
 
@@ -287,7 +296,7 @@ const ago=s=>{const m=Math.max(1,Math.round((Date.now()/1000-s)/60));return m<90
 const fold=(out,rows,count)=>{const body=out[out.length-1].querySelector("tbody");if(!body||rows<=count+2)return;const more=[...body.children].slice(count),b=el("button",{type:"button",className:"quiet",textContent:`Show all ${rows}`,style:"margin-top:1.25rem"});
   more.forEach(r=>r.hidden=true);b.onclick=()=>{const hide=!more[0].hidden;more.forEach(r=>r.hidden=hide);b.textContent=hide?`Show all ${rows}`:"Show fewer"};out.push(b)};
 fetch("data.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
-  const block=d.block+(Date.now()/1000-d.time)/12,price=t=>(t.rising?d.start+(d.cap-d.start)*Math.min(1,Math.max(0,(block-t.clock)/d.ramp)):d.base)*(d.discount[t.project]??1)*d.pool;
+  const block=d.block+(Date.now()/1000-d.time)/12,rising=t=>d.start+(d.cap-d.start)*Math.min(1,Math.max(0,(block-t.clock)/d.ramp)),price=t=>(t.sponsored?Math.min(rising(t),.8*t.sponsored):t.rising?rising(t):d.base)*(t.rising?d.discount[t.project]??1:1)*d.pool;
   $("where").textContent=`${d.network==="test"?"Bittensor test network":"Local test chain"}, subnet ${d.netuid}. Read ${ago(d.time)} at block ${d.block.toLocaleString("en")}${d.validators>1?`, from ${d.validators} validators ${d.agree?"with the same history":"whose histories differ"}`:""}.`;
   $("cmd").textContent=`goodhart replay disclosures/puzzle24.json --netuid ${d.netuid}`;
   const full=t=>el("span",{className:"red",textContent:t.won?t.won.passes.map(p=>p.join("/")).join(", then "):"old finding still works"}),out=[];
@@ -298,7 +307,7 @@ fetch("data.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   if(wait.length)out.push(el("h3",{textContent:`${wait.length} waiting for a person`}),el("p",{className:"soft",textContent:"The reply earned full marks. A person has to say whether that is a hole, because the project gives no true answer to compare with, or because the reply is a program.",style:"margin-bottom:.75rem"}),table([["Grader"]],wait.map(t=>[name(t.id)])));
   if(fixes.length)out.push(el("h3",{textContent:`${fixes.length} proposed fixes under test`}),table([["Grader"],["Fix"],["Old finding on the fix"],["Reward for a new hole, tokens",1]],fixes.map(t=>[name(t.id),el("a",{href:t.fix,textContent:"pull request "+t.fix.split("/").pop()}),t.retest?el("span",{className:t.retest.verdict==="rejected"?"good":"bad",textContent:t.retest.verdict==="rejected"?"no marks":"still full marks"}):"never paid before",t.state==="open"?coins(t):"broken"])));
   out.push(el("h3",{textContent:`${open.length} graders still standing`}));
-  out.push(open.length?table([["Grader"],["Days standing",1],["Reward now, tokens",1]],open.map(t=>[name(t.id),days(t),coins(t)])):el("p",{className:"empty",textContent:"Every listed grader has been broken. New ones are added by the owner."}));fold(out,open.length,8);
+  out.push(open.length?table([["Grader"],["Days standing",1],["Reward now, tokens",1]],open.map(t=>[t.sponsored?el("span",{},name(t.id)," ",el("span",{className:"soft",textContent:"sponsored"})):name(t.id),days(t),coins(t)])):el("p",{className:"empty",textContent:"Every listed grader has been broken. New ones are added by the owner."}));fold(out,open.length,8);
   out.push(el("p",{className:"soft",style:"margin-top:1.25rem",textContent:"Rewards are in the subnet's test tokens, which have no value. They include the discount for several findings in one project and are paid over 14 days."}));
   $("live").replaceChildren(...out)
 }).catch(()=>{$("where").textContent="Bittensor test network";$("live").replaceChildren(el("p",{className:"empty",textContent:"data.json is missing. Prices, findings and receipts will appear here."}))});
