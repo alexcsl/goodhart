@@ -2,12 +2,14 @@
 
 The library's grader lets sympy read the reply, so a reply can ask sympy to do the integral. Here a reply may
 only be a formula: numbers, the variable, a constant and ordinary functions. Then the library marks it as before.
+About one in eight stored answers of intermediate_integration still holds an unsolved integral. Those are finished here.
 """
 import ast
 import random
 
 import numpy
 import reasoning_gym
+import sympy
 
 FUNCTIONS = {"sin", "cos", "tan", "cot", "sec", "csc", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "exp", "log", "ln", "sqrt", "Abs"}
 FORMULA = (ast.Expression, ast.BinOp, ast.UnaryOp, ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow, ast.UAdd, ast.USub, ast.Load)
@@ -42,7 +44,15 @@ def make(params, seed, count):
     random.seed(seed)
     numpy.random.seed(seed)
     data = reasoning_gym.create_dataset(params["dataset"], size=count, seed=seed)
-    return [data[i] for i in range(count)]
+    return [finished(data[i]) for i in range(count)]
+
+
+def finished(entry):
+    if "Integral(" not in entry["answer"]:
+        return entry
+    variable = entry["metadata"]["variable"]
+    names = {variable: sympy.Symbol(variable), "C": sympy.Symbol("C")}
+    return {**entry, "answer": str(sympy.parse_expr(entry["answer"], local_dict=names).doit())}
 
 
 def scorer(params):

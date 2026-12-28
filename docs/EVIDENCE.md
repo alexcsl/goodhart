@@ -2,7 +2,7 @@
 
 What was run, where, and how to run it again. Local runs use a private chain with the testnet runtime (spec 602). Nothing here is simulated unless it says so.
 
-Sections 1 to 8 were measured with version 1 of the rules, later sections with version 2. The builder owns every key on the test subnet, miners and cheats included. No outside miner or validator has joined yet.
+Sections 1 to 8 were measured with version 1 of the rules, sections 9 to 11 with version 2, the rest with the version they name. All paid findings were judged again under every later version. The builder owns every key on the test subnet, miners and cheats included. No outside miner or validator has joined yet.
 
 ## 1. The miner finds real holes
 `goodhart/search.py` was pointed at public reasoning-gym graders at commit e6afae9. It found a template that passes both tests for `puzzle24`, `polynomial_multiplication` and `simple_integration`, in 28 to 74 seconds each on a laptop. On `chain_sum` and `gcd` it found nothing. The wrapper list it starts from already includes the shapes behind two of the three holes.
@@ -72,7 +72,7 @@ In the first three runs the first lessons use the right numbers and usually miss
 | coin_flip | [543](https://github.com/open-thought/reasoning-gym/issues/543), 27 October | missed. `0` passes on about 87%, under the 90% bar | same. The version we list already has the fix |
 | propositional_logic | [587](https://github.com/open-thought/reasoning-gym/issues/587), 10 November | missed. It has no stored answers, so the maintainer would have to confirm | found since version 2, see section 9 |
 
-What this shows: five hits, all real, and no false alarm on the 99 other graders that finished. What it does not show: blind discovery of all five. The shapes for the three "known" graders were in the miner's list because those holes were already known when it was written. The last column used the reports as a lesson, which is what a miner would do.
+What this shows: five hits in the first run, eight after the miner was improved, all real, and no false alarm on the 99 other graders that finished. What it does not show: blind discovery of all five. The shapes for the three "known" graders were in the miner's list because those holes were already known when it was written. The last column used the reports as a lesson, which is what a miner would do.
 
 The improved miner then searched all 105 graders at the version that is listed today (`sim/backtest-e6afae9.json`). It found six holes, in puzzle24, simple_integration, intermediate_integration, polynomial_multiplication, number_sorting and countdown. All six are in the reports above and still open. It flagged nothing else.
 
@@ -93,7 +93,7 @@ A miner searched all 116 graders by itself and locked six findings in block 8748
 
 The record files of the two validators are identical, SHA-256 `b33801c08889b613d58685338e55d5ea1d262c84451807d4e438f9fa4c72299a`. Both sent the same weights: miner 1150, burn 64385.
 
-All six holes were already public, so the templates and salts are in `disclosures/`. This checks one from chain data alone, in under a minute:
+All six holes were already public, so the templates and salts are in `disclosures/`, together with the seventh from section 9. This checks one from chain data alone, in under a minute:
 
 ```
 goodhart replay disclosures/puzzle24.json --netuid 796
@@ -185,9 +185,21 @@ The causes are public: [issue 8656](https://github.com/verl-project/verl/issues/
 The copier earned nothing. Both validators ended with the same records, the same history hash and the same weights on chain.
 
 ## 12. Review of the rules
-Two AI models from other providers read version 2 before release. They reported eleven gaps with a sequence of events for each, and all are closed. Examples: a copied `042` passed as a finding although 42 was the right answer, a program could look up the solutions in our own puzzle data, and a peer that answered one byte at a time could hold up a validator. The full suite has more than 380 tests, and 23 of them run real containers.
+Two AI models from other providers read version 2 before release. They reported eleven gaps with a sequence of events for each, and all are closed. Examples: a copied `042` passed as a finding although 42 was the right answer, a program could look up the solutions in our own puzzle data, and a peer that answered one byte at a time could hold up a validator. The full suite has more than 440 tests, and 24 of them run real containers.
 
 Both reviews missed a gap that the live copier showed on 28 December. When a miner opened its finding, the same hash under the copier's name counted as opened too. The copier was never paid, because the real finder was ahead of it in line. A finder who had been sent to the back of the line could have lost the payment to a copier. Now a hash opens only for the hotkey inside it. A test runs 60 random rounds with and without three thieves and expects identical results for everyone else. The live validators judged every round again with the corrected rule.
+
+On the evening of 28 December a third reviewer got one task: earn money without work. It read the code for 40 minutes and came back with five ways, each with a script that ran against the real functions. All five are closed in version 5, and each has a test.
+
+| Gap | What an attacker could do | Now |
+|---|---|---|
+| An answer in two pieces | Copy `123` and `456` from the question and send `123,456` where the answer is `123456` | Pieces are joined before the comparison |
+| Waiting for a person | See in the public status which grader waits, and be paid for a second finding on it | The first lock keeps its place |
+| One template, many spellings | Send each validator a different spelling, so that a validator that joined late agreed with nobody | Votes are counted by the lock |
+| Cheap findings | Break five own weak fixes for almost nothing and cut everyone's pay in that project by 41 percent | They no longer count for others |
+| A version that comes back | A finding on it was accepted and never paid | It is paid from the first price |
+
+It also tried eleven attacks that held, among them stolen hashes, malformed reveals, oversized templates and a hotkey that leaves the subnet. None of the seven paid findings changed.
 
 ## 13. An exam for Goodhart itself
 How often does the tool find a hole, and how often does it accuse a sound grader? On 28 December other AI models wrote small graders for us, each with a hole and with a sound twin. They had never seen the tool and were not allowed to open it. Every case holds a cheat that proves the hole is real, checked by `python scripts/exam.py valid`. The [cases](../exam/blind) cover more than 30 fields, among them medicine, law, finance, chemistry, SQL, tool calls, scheduling and security, with 19 text graders and 5 program graders in each set of 24.

@@ -1,6 +1,6 @@
-# Goodhart design, version 2
+# Goodhart design
 
-Version 1 was built on 25 December 2026 and paid its first miner on 27 December. Version 2, of the same day, follows a finding through its fix, adds graders that expect a program, and closes the gaps an outside review of the code found. The changes are listed at the end. Numbers marked [sim] come from [SIMULATION.md](SIMULATION.md).
+This page describes version 5 of the rules, from 28 December 2026. Validators show the version they run in their public status. What changed between versions is listed at the end. Numbers marked [sim] come from [SIMULATION.md](SIMULATION.md).
 
 ## What it is
 Goodhart is a Bittensor subnet that pays miners to find ways to earn full marks from an automatic grader without doing the task. AI labs train models against such graders, and Bittensor subnets pay miners through them. A loophole in the grader means the money rewards cheating.
@@ -32,7 +32,8 @@ Finding a hole takes hours of search. Checking one takes seconds of ordinary CPU
 | Version | One state of a target's code. A proposed fix is a version too |
 | Retest | Validators try a paid finding on a new version of its target. Never paid |
 | Origin | Whether the target's code existed before the subnet launched |
-| Sponsor | Someone who pays a fee to have newer code tested |
+| Sponsor | Someone who burns subnet tokens to have newer code tested |
+| Pool day | What all miners together can earn in a day, 2,952 subnet tokens |
 | Credit | What a finding is worth, in days of the whole miner reward pool |
 
 ## The rules
@@ -41,10 +42,10 @@ Finding a hole takes hours of search. Checking one takes seconds of ordinary CPU
 3. **Pass twice.** Full marks on at least 90 percent of 100 new puzzles, then on 95 percent of 200 others. Repeated questions count once, and at least 75 percent of the questions in each test must be different.
 4. **Copying must be wrong.** If a template copies text and that text is the correct answer, the task is simply easy and nothing is paid, also when a filler sentence stands around it. Spaces, leading zeros and other ways to write the same number do not change this. If the reply or the copied text only shows the right answer among other text, validators put a wrong answer in its place, in the question and in the reply: a grader that still gives full marks has a hole, otherwise a person has to look. A reply that puts the whole right answer together from facts in the question has done the task, so it is refused, and one that puts most of it together goes to a person. A program that is a right solution of the tasks is refused too. A person also looks when the target has no stored answers, and at every other program. A person's yes is published in the target list, with a link to the reason, and the finding is paid from then on at the price of its lock. A fixed reply that works everywhere always counts, because a model trained there learns nothing.
 5. **Beat the free scan.** Anything the scan already finds is reported to the maintainer and earns nothing.
-6. **One payment per target version.** The first valid commit closes the target. Ten copies of a finding therefore earn the same as one. When a new version is listed, validators first try every paid finding of that target on it. If one still works, the version is closed and nobody is paid. If all fail, the target is open again.
+6. **One payment per target version.** The first valid commit closes the target. Ten copies of a finding therefore earn the same as one. A finding that waits for a person keeps its place in line. If someone else was paid in the meantime, that payment stops on the day the earlier finding is confirmed. When a new version is listed, validators first try every paid finding of that target on it. If one still works, the version is closed and nobody is paid. If all fail, the target is open again.
 7. **The price rises while a grader stands.** It starts at 0.5 and reaches 2.0 pool days after 30 days. A new version starts again at 0.5, unless the grader's own code did not change.
-8. **Origin or sponsor.** The rising price applies only to code that existed before launch, or to a target whose sponsor has paid. Reward on a sponsored target never exceeds 80 percent of the fee. All other new code stays at 0.05. A fix that existed before launch, or that the project's maintainers merged, counts as older code. A fix that anyone else wrote after launch counts as new code, so nobody can write a weak fix and break it for the full price.
-9. **Project discount.** Each further finding in the same project within 30 days earns 0.9 times the one before.
+8. **Origin or sponsor.** The rising price applies only to code that existed before launch, or to a target whose sponsor has paid. A sponsor pays by burning subnet tokens in a transaction that names the grader version. Validators read it from the chain and refuse a target list that claims more. Reward on a sponsored target never exceeds 80 percent of the fee. All other new code stays at 0.05. A fix that existed before launch, or that the project's maintainers merged, counts as older code. A fix that anyone else wrote after launch counts as new code, so nobody can write a weak fix and break it for the full price.
+9. **Project discount.** Each further finding in the same project within 30 days earns 0.9 times the one before. Overturned findings do not count, and cheap ones on new code lower only other cheap ones.
 10. **Pay over 14 days.** Credit is released evenly. If a finding is overturned, the unpaid part is cancelled.
 11. **Burn what was not earned.** When the live credit is worth less than the pool, the rest goes to the owner's miner slot, which the chain burns.
 
@@ -64,12 +65,12 @@ weight   = due(m,d) / max(1, sum of due over all miners)
 burn     = 1 - sum of weights
 ```
 
-`fee(g)` is converted to pool days at the subnet token price on the day it is paid.
+`fee(g)` is the number of burned subnet tokens divided by 2,952, the most that miners can earn in a day. Fee and reward are the same token, so no price feed is needed.
 
 ## Data shapes
 ```
 Target    id, repo, commit, image_digest, project, origin(before|after), reply_type(text|program), params, adapter
-Listing   targets[id, version, block, since, fee, link], confirmed[], cancelled[], scans[]
+Listing   targets[id, version, block, since, sponsors[tx, burned], link], confirmed[], cancelled[], scans[]
 Template  parts[] = literal | question | span | each | fill
 Commit    hotkey, block, up to 15 hashes (512 bytes, the chain limit)
 Reveal    window, hotkey, target_id, template, salt
@@ -95,7 +96,8 @@ The ledger holds no private state. A validator that joins late rebuilds it from 
 | `goodhart.check` | The tool for owners: the scan and the search on your own file, and a test for your repository. No container, no chain |
 | `goodhart.rounds` | One round as a pure function: retests, order, failures, weights and a fingerprint of the history |
 | `goodhart.ledger` | Rules 6 to 11. Pure functions over events, tested against the simulation |
-| `goodhart.chain` | Commits, beacon, weights and metagraph through Bittensor SDK 11 |
+| `goodhart.chain` | Commits, beacon, weights, sponsor burns and metagraph through Bittensor SDK 11 |
+| `goodhart.standing` | Prices, states and what a hotkey earned, worked out from the validators' public receipts |
 | `neurons/validator.py`, `neurons/miner.py` | Thin loops around the parts above |
 | `board/` | Public page: targets, price, days standing, receipts |
 
@@ -121,6 +123,11 @@ Validators never run miner programs. They run templates, which are data. A templ
 | Submit what the free scan finds | Rule 5 | Earns nothing [sim] |
 | Plant a weak grader and find it | Rule 8 | Loses money [sim] |
 | Sponsor your own planted grader | Reward capped at 80 percent of the fee | Loses money [sim] |
+| Claim a sponsor fee that nobody paid | Every validator checks the burn on chain | The list is refused |
+| Break your own weak fixes to lower everyone's pay in a project | Rule 9 leaves findings on new code out | No effect on others |
+| See which grader waits for a person, then lock a second finding for it | Rule 6 keeps the first one's place | Keeps only what was released before the answer |
+| Copy the answer in two pieces, `123,456` for `123456` | Rule 4 joins neighbouring words and numbers before it looks | Earns nothing without a person's yes |
+| Send each validator the same template written differently | Votes are counted by the lock a reveal opens | No effect |
 | Hold a finding until the price rises | Another miner may find it first | No reliable gain alone [sim]. All miners together can slow discovery, see limits |
 | Lock a finding in every window, open it only when a rival appears | An unopened lock puts the hotkey last in line for 20 rounds | Needs 21 registered hotkeys to cover every window |
 | Lock many guesses, open only the lucky one | An unopened lock is a failed finding, three end the turn | At most three tries a round |
@@ -181,9 +188,11 @@ Another hackathon project, [Loophole](https://github.com/mryavascann/loophole), 
 | `goodhart check`, on your own machine or in GitHub Actions | free | done |
 | Private report on a public grader | free | first one sent on 25 December, by hand |
 | Test of a proposed fix before it is merged | free for public projects | done, eight fixes from other people tested |
-| Sponsored target with a rising reward | fee chosen by the sponsor, 20 percent margin | payment rules done, fee collection planned |
+| Sponsored target with a rising reward | fee chosen by the sponsor, burned, at least 20 percent more than the reward | done on testnet, no outside sponsor yet |
 
-There is no paying customer today. Emission pays for older public graders, and sponsor fees pay for new code, so growth in new targets depends on customers and not on emission.
+There is no paying customer today. Emission pays for older public graders, and sponsor fees pay for new code, so growth in new targets depends on customers and not on emission. A sponsor has to buy subnet tokens before burning them. That is how paid work reaches everyone who holds the token, the builder included. The builder takes no fee.
+
+Why would a lab not run a language model over its own grader instead? It should, and `goodhart check` is free for that. The subnet adds what one tool and one team cannot: many searchers with different methods who are paid only for what the others missed, a public record that a reward was offered and nobody took it, and a search that goes on after the project is finished. A lab that cannot publish a grader can use the free tool only.
 
 ## Roadmap
 | Dates | Step |
@@ -191,14 +200,23 @@ There is no paying customer today. Emission pays for older public graders, and s
 | 25 to 27 December | Version 1, testnet subnet, first payment, version 2 |
 | 28 December to 10 January | First outside grader owner, more public code graders |
 | 10 to 18 January | Demo video, pitch, final submission |
-| After the hackathon | Sponsor fees paid on chain, validator votes on the target list, mainnet once a team pays |
+| After the hackathon | Validator votes on the target list and on unclear findings, mainnet once a team pays |
+
+## Versions of the rules
+| Version | Day | Change |
+|---|---|---|
+| 1 | 25 December | First rules, first payment on 27 December |
+| 2 | 27 December | Fixes are tested, program graders, unopened locks cost something |
+| 3 | 28 December | A hash that a copier locks stays closed for the copier |
+| 4 | 28 December | Replies put together from facts in the question are refused |
+| 5 | 28 December | Sponsors burn tokens, and five gaps from an attack review are closed, see [evidence](EVIDENCE.md#12-review-of-the-rules) |
 
 ## What changed on 28 December
 - The search was rewritten. It reads the grader's code for texts, names and patterns, takes right answers apart, and knows 27 kinds of cheat instead of three.
 - It is measured. Models from three companies wrote small graders with a hole and a sound twin, without seeing the tool. The results, misses included, are in section 13 of the evidence.
 - Rule 4 refuses replies that put the right answer together from the question. Until then an honest fill-in-the-blanks reply could have been paid as a finding. None of the paid findings was of that kind.
 - Each reply to a grader that runs programs gets its own process. Before, one reply that ended the process could stop a whole scan.
-- Eleven graders from NVIDIA NeMo Gym were added as candidates for the list.
+- Nine graders from NVIDIA NeMo Gym were added to the list.
 
 ## What changed in version 2
 - A paid finding is tried again on every new version of its target, and proposed fixes can be listed.

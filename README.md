@@ -6,6 +6,8 @@ Testnet NetUID **796**. [Page and board](https://alexcsl.github.io/goodhart/) | 
 
 Entry for the 2026 Bittensor Global Hackathon, Build a Subnet track. Solo builder: Alexander Christian.
 
+**In one minute.** An AI model learns whatever its grader rewards. If the grader can be fooled, the model learns the trick and not the skill. Goodhart pays strangers to find the trick first. A finding is proven on puzzles that a public random beacon picks after the finding was locked on chain, so nobody can fake one and every validator reaches the same verdict. Older public graders are paid for by the subnet's emission. For newer ones a sponsor burns subnet tokens.
+
 ## The problem
 AI models are trained against automatic graders. When a grader has a hole, the model learns the hole.
 
@@ -24,11 +26,12 @@ It happens in real training too. A team that trained on the same library [report
 ## What works today
 - **The subnet pays.** On 27 December a miner searched 116 public graders by itself and locked six findings. The validators accepted them with identical records, and the chain paid the miner. A seventh, which needed a person's yes, was paid on 28 December. A copier and a splitter earned nothing. Anyone can [replay a finding](docs/EVIDENCE.md) from chain data.
 - **It tests fixes.** We tried eight fixes that other people had proposed for public graders. The open fix for the code grader of [verl](https://github.com/verl-project/verl/pull/8726) stops 4 of the 6 fixed programs that fool it today, and lets 2 through. The open fix for reasoning-gym's integration graders falls to a close relative of the old trick, which we [reported to its author](https://github.com/open-thought/reasoning-gym/pull/606#issuecomment-8136613341). [All results](docs/EVIDENCE.md)
-- **125 graders from three libraries are listed**: reasoning-gym, verl and, since 28 December, nine from NVIDIA NeMo Gym, for calendars, graph walks, tool calls, citations and more. We chose them, NVIDIA is not involved.
+- **127 graders from three libraries are listed**: reasoning-gym, verl and, since 28 December, nine from NVIDIA NeMo Gym, for calendars, graph walks, tool calls, citations and more. We chose them, NVIDIA is not involved.
+- **A sponsor can pay without trusting anyone.** `goodhart sponsor` burns subnet tokens for one grader. Every validator reads the burn from the chain, and the reward can never exceed 80 percent of it.
 - **It is examined itself.** Three other AI models wrote 120 small graders with a hidden hole, in more than 30 fields from medicine to SQL, without seeing the tool. Goodhart found 93 of them at first sight. [The misses and false alarms are listed](docs/EVIDENCE.md#13-an-exam-for-goodhart-itself)
 - **Anyone can use it without a chain.** `goodhart check my_grader.py` looks for holes in your own code and writes a test that fails until each is fixed.
 
-What does not exist yet: a miner, a validator or a customer from outside. All keys on this test subnet belong to the builder. All seven paid holes had been reported in public before.
+What does not exist yet: a miner, a validator or a customer from outside. All keys on this test subnet belong to the builder. All seven paid holes had been reported in public before. We found others that we could not find in any report, in public graders that are not on this subnet. Their owners have a private report, and we name them when the agreed time is over.
 
 ## Check your own grader
 ```
@@ -54,13 +57,14 @@ Miners have one job. Finding a hole takes hours of search or a good idea, and ch
 |---|---|
 | Live rounds on testnet | seven findings paid, two cheats paid nothing, [replayable](docs/EVIDENCE.md) |
 | Real reports | on the October version of reasoning-gym the tools find eight holes that people reported later, two of them blind. [The table includes the misses](docs/EVIDENCE.md) |
-| False alarms | none on 98 public graders, 6 on 120 sound graders in the exam, all corrected |
+| False alarms | none in the search of 130 public graders and fixes, 6 on 120 sound graders in the exam, all corrected |
 | Blind exam | 93 of 120 hidden holes found at first sight, 74 by the version of the day before |
 | Cheats in simulation | [ten strategies](docs/SIMULATION.md), none beats honest work |
+| Review by attackers | [three rounds by other AI models](docs/EVIDENCE.md#12-review-of-the-rules) found 16 gaps, all closed, each with a test |
 | Lying validator on a local chain | with 24% of the stake it changed nothing and earned nothing |
 | Hostile replies | 13 kinds contained in the sealed container |
 
-The weak point is supply. If only 5 percent of graders have a hole that needs real search, honest miners lose money in the simulation. New graders and new versions counter that, so growth depends on owners who list their graders.
+The weak point is supply. If only 5 percent of graders have a hole that needs real search, honest miners lose money in the simulation. New graders, new versions and sponsors counter that, so growth depends on people who list their graders.
 
 ## Run it
 ```
