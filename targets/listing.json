@@ -669,6 +669,24 @@
       "version": "b363be7e2d4f9dc046336aaa7a34f823db840b6f56c2d0262985854b9c96d21d",
       "block": 8759880,
       "link": "https://github.com/NVIDIA-NeMo/Gym/tree/f89a5897f2bfd8eb2aab862974be47d09295bd56/resources_servers"
+    },
+    {
+      "id": "reasoning-gym/simple_integration",
+      "version": "e2ff520f7752ebaca5b01cf605a1508e1eaa670d8790cc6f8652d2b1eec30627",
+      "block": 8760240,
+      "link": "https://github.com/alexcsl/goodhart/blob/main/targets/fixes/goodhart/adapter.py",
+      "sponsors": [
+        {
+          "tx": "8759956-0006",
+          "burned": 1000000000000
+        }
+      ]
+    },
+    {
+      "id": "reasoning-gym/intermediate_integration",
+      "version": "8b7541343ec497258f3bbfb818399b25e24570585771362a86130925596c3094",
+      "block": 8760240,
+      "link": "https://github.com/alexcsl/goodhart/blob/main/targets/fixes/goodhart/adapter.py"
     }
   ],
   "scans": [

@@ -47,8 +47,11 @@ def main():
         amounts = {tx: reader.burned(tx, target.digest) for tx in paid}
         if not entries or {s["tx"] for s in before} & set(paid) or not all(amounts.values()):
             sys.exit(f"list {name} first, use each transaction once, and check what it burned: {amounts}")
-        data["targets"].append({"id": target.id, "version": target.digest, "block": block, **link,
-                                "sponsors": before + [{"tx": tx, "burned": amount} for tx, amount in amounts.items()]})
+        entry = entries[-1]
+        if entry["block"] < block:          # it is live already, so the new price needs its own entry
+            entry = {**entry, "block": block, **link}
+            data["targets"].append(entry)
+        entry["sponsors"] = before + [{"tx": tx, "burned": amount} for tx, amount in amounts.items()]
         print("burned", {tx: amount / ledger.RAO for tx, amount in amounts.items()})
     else:
         data.setdefault("confirmed" if args.what == "confirm" else "cancelled", []).extend(

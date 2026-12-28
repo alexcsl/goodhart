@@ -76,6 +76,8 @@ class Listing:
         paid = [[s["tx"] for s in t.get("sponsors", [])] for t in data["targets"]]
         if any(len(set(p)) != len(p) for p in paid) or any(t.fee and t.before_launch for t in listed):
             raise ValueError("a sponsor payment counts once, and only for code that is newer than the subnet")
+        if len({(t.block, t.target) for t in listed}) != len(listed):
+            raise ValueError("a grader can change only once in a block")
         cancelled = tuple(ledger.Cancelled(int(c["block"]), c["finding"]) for c in data.get("cancelled", []))
         confirmed = tuple((int(c["block"]), c["finding"]) for c in data.get("confirmed", []))
         scans = tuple((int(s["block"]), s["hash"]) for s in data.get("scans", []))

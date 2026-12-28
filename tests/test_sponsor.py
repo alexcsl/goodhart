@@ -70,6 +70,11 @@ def test_a_payment_counts_once_and_not_for_older_code():
             with_new(entry)
 
 
+def test_a_grader_has_one_entry_per_block():
+    with pytest.raises(ValueError):
+        with_new(sponsored(), sponsored(1))
+
+
 def test_a_validator_refuses_a_list_with_a_payment_that_is_not_on_chain(tmp_path):
     pytest.importorskip("bittensor")
     from neurons.validator import Validator

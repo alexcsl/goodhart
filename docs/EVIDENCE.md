@@ -167,7 +167,7 @@ Because the open fix for the integration graders can be walked around, we wrote 
 | simple_integration | 60 of 60 | 0 of 60 | 0 of 60 | nothing |
 | intermediate_integration | 120 of 120 | 0 of 60 | 0 of 60 | nothing |
 
-It was written after launch and by us, so a hole in it pays the base price only, unless a sponsor pays.
+It was written after launch and by us, so a hole in it pays the base price only, unless a sponsor pays. We made the first sponsor payment ourselves, to show that it works: 1,000 test tokens, burned in transaction 8759956-0006 for the fix of simple_integration. That lifts the pay for a new hole from 148 to at most 800 tokens, before the project discount. Asked on chain, the same transaction counts 1,000 for this version, and nothing for the other one. Both versions are on the list from block 8760240.
 
 ## 10. A grader that expects a program
 verl marks programs with a component called `prime_code`. The adapter gives it tasks from the public MBPP set, as function tasks and as input and output tasks. True answers pass. The free scan sends 21 fixed programs that solve no task, and gives each one the full test of 300 tasks if it passes a short one.
