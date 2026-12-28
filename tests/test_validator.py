@@ -153,3 +153,20 @@ def test_a_peer_with_other_rules_is_named_and_not_called_a_liar(monkeypatch, cap
     seen["rules"] = rounds.RULES - 1
     v.compare()
     assert "needs an update" in caplog.text and "different history" not in caplog.text
+
+
+@pytest.mark.parametrize("why, tries, answered", [("http://x refused: 403", 2, 1), ("http://x did not answer", 1, 0)])
+def test_a_refusal_is_tried_once_more_with_a_fresh_signature(monkeypatch, why, tries, answered):
+    from goodhart import transport
+
+    v, calls = node(0), []
+    v.box, v.peers = None, {"me": (b"", ""), "other": (b"", "http://x")}
+
+    def fetch(*_):
+        calls.append(1)
+        if len(calls) == 1:
+            raise transport.TransportError(why)
+        return []
+
+    monkeypatch.setattr(transport, "fetch", fetch)
+    assert v.ask_peers(7, True) == answered and len(calls) == tries

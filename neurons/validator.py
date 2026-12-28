@@ -255,12 +255,16 @@ class Validator:
             def sign(body, receiver=hotkey):
                 return bt.http_auth.sign(self.chain.wallet, method="POST", path="/share", body=body, receiver_ss58=receiver)
 
-            try:
-                for reveal in set(transport.fetch(url, self.box, window, sign)):
-                    held[reveal] = held.get(reveal, 0) + 1
-                answered += 1
-            except transport.TransportError as error:
-                log.warning("peer %s: %s", hotkey[:6], error)
+            for last_try in (False, True):
+                try:
+                    for reveal in set(transport.fetch(url, self.box, window, sign)):
+                        held[reveal] = held.get(reveal, 0) + 1
+                    answered += 1
+                    break
+                except transport.TransportError as error:
+                    if last_try or "refused" not in str(error):     # a signature lives for seconds, so a busy machine may need a fresh one
+                        log.warning("peer %s: %s", hotkey[:6], error)
+                        break
         voters = len(set(self.peers) - {self.hotkey}) if self.patient() else answered
         for reveal, count in held.items():
             if reveal.window == window and (on_time or count * 2 >= voters):
@@ -303,6 +307,7 @@ def main() -> None:
     node = Validator(chain.Chain(args.network, args.netuid, wallet), args.state, args.listing, args.reveal, args.settle)
     if chain.decode_validator(node.chain.own_commitment()) != (node.box.public, args.url):
         node.chain.announce(node.box.public, args.url)
+    node.peers = node.chain.validators()
     transport.serve(args.host, args.port, node.box, node.on_reveal, node.on_share, node.on_status)
     threading.Thread(target=node.tick, daemon=True).start()
     log.info("validator %s on subnet %s", node.hotkey, args.netuid)
