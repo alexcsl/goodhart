@@ -124,7 +124,7 @@ def main():
                     running[name].wait()
                     running[name] = validator(name, port)
                 say("listed a proposed fix from window", fixed)
-            if fixed and done > wanted and newest > fixed:
+            if fixed and done > wanted and newest > fixed + 1:       # the newest round is left out below, and the status may be one round old
                 break
             if time.time() - START > 1800:
                 sys.exit(f"not finished in time, {done} rounds, see {folder}")
@@ -142,6 +142,7 @@ def main():
             say("window", r.window, people[r.hotkey], r.receipt.target, "old finding on the fix:" if r.retest_of else "", r.receipt.verdict, r.receipt.passes)
         paid = [people[r.hotkey] for r in records if r.receipt.verdict == "accepted" and not r.retest_of]
         assert paid, "nobody was paid"
+        assert "copier" not in {people[r.hotkey] for r in records}, "the copier got a record for something it cannot open"
         assert "copier" not in paid and sum(p.startswith("split") for p in paid) <= 1, paid
         assert [r.receipt.verdict for r in records if r.retest_of] == ["rejected"], "the fix was not checked"
         load = rounds.Listing.load(listing.read_bytes(), targets.versions())

@@ -193,16 +193,16 @@ def settle(window: int, commits: Iterable[chain.Commit], reveals: Iterable[Revea
     for reveal in reveals:
         found = locked(commits, reveal, listing, versions)
         if found:
-            opened[found[0]] = reveal, found[1]
-    closed_locks = {c.hotkey: sum(h not in opened for h in c.hashes) for c in commits}
+            opened[reveal.hotkey, found[0]] = reveal, found[1]     # a hash locked by a copier stays closed for the copier
+    closed_locks = {c.hotkey: sum((c.hotkey, h) not in opened for h in c.hashes) for c in commits}
     late = {h for past in earlier if window - LAST_IN_LINE <= past.window < window for h in past.silent}
     failed = dict(closed_locks)
     place = {c.hotkey: last if c.hotkey in late else c.block for c in commits}
     for commit in sorted(commits, key=lambda c: (place[c.hotkey], c.hotkey in late, chain.lot(beacon, c.hotkey))):
         for finding in commit.hashes:
-            if finding not in opened or failed[commit.hotkey] >= MAX_FAILED:
+            if (commit.hotkey, finding) not in opened or failed[commit.hotkey] >= MAX_FAILED:
                 continue
-            reveal, target = opened[finding]
+            reveal, target = opened[commit.hotkey, finding]
             listed = listing.current(reveal.target, last)
             if listed.version != target.digest or target.digest in won:
                 continue

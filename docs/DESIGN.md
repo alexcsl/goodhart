@@ -113,7 +113,7 @@ Validators never run miner programs. They run templates, which are data. A templ
 ## Attacks
 | Attack | Answer | Result |
 |---|---|---|
-| Copy another miner's finding | Rules 2 and 6 | Earns nothing [sim] |
+| Copy another miner's finding | Rules 2 and 6. A lock counts only for the hotkey that is written into its hash | Earns nothing [sim] |
 | Submit one finding ten times | Rule 6 | No gain [sim] |
 | Submit what the free scan finds | Rule 5 | Earns nothing [sim] |
 | Plant a weak grader and find it | Rule 8 | Loses money [sim] |
@@ -197,5 +197,6 @@ There is no paying customer today. Emission pays for older public graders, and s
 - The price starts at 0.5 instead of 0.05, so that waiting pays four times as much at most, not forty times.
 - Validators exchange reveals twice and publish a fingerprint of their history. A validator whose Docker is down waits and judges nobody.
 - Two reviews by other AI models read the new rules before release. They found eleven gaps, all closed: among them padded copies that passed as findings, programs that could read our stored solutions, and slow peers that could freeze a validator.
+- A hash that a copier locks stays closed for the copier. Until 28 December the reveal of the real finder also opened it for the copier, see section 12 of the evidence.
 - The beacon is read from an old block when the chain has dropped the round. Without this no validator could have joined after a week.
 - The regression test for owners no longer needs Goodhart. The first version tested our copy of the grader and could never turn green.

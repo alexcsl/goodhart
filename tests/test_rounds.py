@@ -73,6 +73,30 @@ def test_someone_elses_hash_is_worthless():
     assert settle([stolen], [mine, dataclasses.replace(mine, hotkey="copier")]).records == ()
 
 
+def test_a_thief_first_in_line_gets_nothing_and_the_finder_is_still_paid():
+    hidden = settle([commit(FIRST, reveal("finder"))], [])      # puts the finder behind everyone else
+    window, first = LAUNCH + 1, FIRST + 360
+    mine = reveal("finder", window=window)
+    thief = Commit("thief", first + 9, (hashed(mine),))
+    done = settle([commit(first, mine), thief], [mine], [hidden], window=window)
+    assert winners(done) == [("finder", "p/a")] and len(done.records) == 1 and done.silent == ("thief",)
+
+
+@pytest.mark.parametrize("seed", range(60))
+def test_a_thief_changes_nothing_for_anyone_else(seed):
+    r = random.Random(seed)
+    window, first = LAUNCH + 1, FIRST + 360
+    reveals = {h: [reveal(h, r.choice(list(TARGETS)), r.choice(["good", "ask", "bad1", "bad2"]), str(i), window) for i in range(r.randrange(1, 6))] for h in "abcd"}
+    commits = [commit(first + r.randrange(300), *rs) for rs in reveals.values()]
+    opened = [x for rs in reveals.values() for x in rs if r.random() < 0.9]
+    past = [rounds.Round(LAUNCH, (), tuple(h for h in "abcd" if r.random() < 0.5))]
+    alone = settle(commits, opened, past, window=window)
+    seen = [h for c in commits for h in c.hashes]
+    thieves = [Commit(f"thief{i}", first + r.randrange(300), tuple(r.sample(seen, r.randrange(1, len(seen) + 1)))) for i in range(3)]
+    robbed = settle([*thieves, *commits], opened, past, window=window)
+    assert robbed.records == alone.records and set(robbed.silent) == {*alone.silent, *(t.hotkey for t in thieves)}
+
+
 def test_a_tie_in_one_block_follows_the_lot():
     a, b = reveal("a"), reveal("b")
     seen = {winners(settle([commit(FIRST, a), commit(FIRST, b)], [a, b], beacon=str(i)))[0][0] for i in range(20)}

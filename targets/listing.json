@@ -626,5 +626,12 @@
       "block": 8750880,
       "hash": "72053e7b48d917df01b3b4c804140583bff4be5dd95b0871ecc66cfe90e362a1"
     }
+  ],
+  "confirmed": [
+    {
+      "block": 8757000,
+      "finding": "6a48ce681b5573a44495464c74a87d8fc0e9123f52488267355e162eac453931",
+      "link": "https://github.com/open-thought/reasoning-gym/issues/587"
+    }
   ]
 }

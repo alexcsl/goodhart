@@ -9,8 +9,8 @@ jobs:
   finds_a_hole:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: {python-version: "3.12"}
       - run: PYTHONPATH=. python -m goodhart.cli new broken_grader.py
       - uses: ./

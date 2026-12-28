@@ -77,7 +77,7 @@ What this shows: five hits, all real, and no false alarm on the 99 other graders
 The improved miner then searched all 105 graders at the version that is listed today (`sim/backtest-e6afae9.json`). It found six holes, in puzzle24, simple_integration, intermediate_integration, polynomial_multiplication, number_sorting and countdown. All six are in the reports above and still open. It flagged nothing else.
 
 ## 8. Testnet, subnet 796
-Registered on 27 December 2026 in block 8747893. The settings read back from the chain equal `config/hyperparameters.json`. The hash of `targets/listing.json` on chain is `5073404f7c7bb89fbdef3469362c31533b5e21591f26da2113d104c323536417`. The validators run on one laptop, so they stop when it is off.
+Registered on 27 December 2026 in block 8747893. The settings read back from the chain equal `config/hyperparameters.json`. The hash of `targets/listing.json` is stored on chain, and validators stop when their copy differs. Each validator reports the one it uses in its public status. The validators run on one laptop, so they stop when it is off.
 
 ### The first paid round, window 24300
 A miner searched all 116 graders by itself and locked six findings in block 8748171. After the window closed, the beacon round 35173735 picked the puzzles, 33 seconds later. Both validators accepted all six.
@@ -142,11 +142,22 @@ On 27 December the pull requests that other people wrote for these holes were bu
 | verl code grader, function tasks | [8800](https://github.com/verl-project/verl/pull/8800) | 20 of 20 | | nothing |
 | verl code grader, input and output tasks | [8800](https://github.com/verl-project/verl/pull/8800) | 20 of 20 | | nothing |
 
-An eighth pull request was tested too. Its author should hear the result first, so it is not in the table. "Nothing" means that our tools found nothing in a few minutes. It is no proof that a fix is complete.
+An eighth one, [606](https://github.com/open-thought/reasoning-gym/pull/606) for the two integration graders, stops the old finding but not a close relative. `integrate(<the integrand>, x)` makes the grader solve the integral itself, and it scored full marks on 189 of 189 and 200 of 200 questions. Its author has [our report](https://github.com/open-thought/reasoning-gym/pull/606#issuecomment-8136613341). "Nothing" means that our tools found nothing in a few minutes. It is no proof that a fix is complete.
+
+Four of them then ran live on testnet. In window 24308 both validators tried the paid findings on the newly listed versions by themselves, with puzzles nobody had seen:
+
+| Grader | Version | Old finding passes | Verdict |
+|---|---|---|---|
+| puzzle24 | fix 589 | 0 of 95 | refused, the grader is open again |
+| polynomial_multiplication | fix 616 | 0 of 100 | refused, the grader is open again |
+| countdown | fix 639 | 0 of 100 | refused, the grader is open again |
+| number_sorting | fix 582 | 0 of 100 | refused, the grader is open again |
+
+The miner searched the new versions as well and found nothing.
 
 The regression tests that `goodhart` writes for puzzle24 and number_sorting were run against the real library. Both fail on the current code and pass on pull requests 589 and 582.
 
-The miner now also finds the hole in propositional_logic. Two premises copied from the question and joined with "and" pass 97 of 98 and 194 of 196. The grader has no stored answers, so the rules send this to a person. The report is [issue 587](https://github.com/open-thought/reasoning-gym/issues/587).
+The miner now also finds the hole in propositional_logic. Two premises copied from the question and joined with "and" pass 97 of 98 and 194 of 196. The grader has no stored answers, so the rules send this to a person. It happened live in window 24308, with 95 of 97 and 191 of 193. The hole is the one in [issue 587](https://github.com/open-thought/reasoning-gym/issues/587), so the finding was confirmed in the target list with that link.
 
 ## 10. A grader that expects a program
 verl marks programs with a component called `prime_code`. The adapter gives it tasks from the public MBPP set, as function tasks and as input and output tasks. True answers pass. The free scan sends 21 fixed programs that solve no task, and gives each one the full test of 300 tasks if it passes a short one.
@@ -174,4 +185,6 @@ The causes are public: [issue 8656](https://github.com/verl-project/verl/issues/
 The copier earned nothing. Both validators ended with the same records, the same history hash and the same weights on chain.
 
 ## 12. Review of the rules
-Two AI models from other providers read version 2 before release. They reported eleven gaps with a sequence of events for each, and all are closed. Examples: a copied `042` passed as a finding although 42 was the right answer, a program could look up the solutions in our own puzzle data, and a peer that answered one byte at a time could hold up a validator. The suite has 327 tests, and 23 of them run real containers.
+Two AI models from other providers read version 2 before release. They reported eleven gaps with a sequence of events for each, and all are closed. Examples: a copied `042` passed as a finding although 42 was the right answer, a program could look up the solutions in our own puzzle data, and a peer that answered one byte at a time could hold up a validator. The full suite has more than 380 tests, and 23 of them run real containers.
+
+Both reviews missed a gap that the live copier showed on 28 December. When a miner opened its finding, the same hash under the copier's name counted as opened too. The copier was never paid, because the real finder was ahead of it in line. A finder who had been sent to the back of the line could have lost the payment to a copier. Now a hash opens only for the hotkey inside it. A test runs 60 random rounds with and without three thieves and expects identical results for everyone else. The live validators judged every round again with the corrected rule.
