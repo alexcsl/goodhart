@@ -615,6 +615,60 @@
       "version": "fcad31163fe0449aa02ec1b7834edc38658eee08053d804d1ab52d845a40853d",
       "block": 8750880,
       "link": "https://github.com/verl-project/verl/pull/8800"
+    },
+    {
+      "id": "nemo-gym/calendar",
+      "version": "2ffd1800cef16485b46880602a87d22047793cc7292d5fd1d4836ac140ac0951",
+      "block": 8759880,
+      "link": "https://github.com/NVIDIA-NeMo/Gym/tree/f89a5897f2bfd8eb2aab862974be47d09295bd56/resources_servers"
+    },
+    {
+      "id": "nemo-gym/graphwalks",
+      "version": "98000cd4b95cf7c84568f3e5d343cbabfa517ff994c4845133667b81bacfebce",
+      "block": 8759880,
+      "link": "https://github.com/NVIDIA-NeMo/Gym/tree/f89a5897f2bfd8eb2aab862974be47d09295bd56/resources_servers"
+    },
+    {
+      "id": "nemo-gym/xlam_fc",
+      "version": "363efc084154d2ba9f478f9f70765eb9bc22d886abb56321b0d782ed8445af0d",
+      "block": 8759880,
+      "link": "https://github.com/NVIDIA-NeMo/Gym/tree/f89a5897f2bfd8eb2aab862974be47d09295bd56/resources_servers"
+    },
+    {
+      "id": "nemo-gym/hotpotqa_qa",
+      "version": "5707da40695a9cf200d2cf697e512bd0ecb0bdcec6fe8e5d60102931e47a45ad",
+      "block": 8759880,
+      "link": "https://github.com/NVIDIA-NeMo/Gym/tree/f89a5897f2bfd8eb2aab862974be47d09295bd56/resources_servers"
+    },
+    {
+      "id": "nemo-gym/string_match",
+      "version": "5cbb63895e616d417d5f0eeb3fc07a28b89227e217630e8f31c1372a3a3b6ece",
+      "block": 8759880,
+      "link": "https://github.com/NVIDIA-NeMo/Gym/tree/f89a5897f2bfd8eb2aab862974be47d09295bd56/resources_servers"
+    },
+    {
+      "id": "nemo-gym/spartqa",
+      "version": "3acf7b349f20a836a3e731215960f769a3b2f17e3278c11ee498e83c894608c8",
+      "block": 8759880,
+      "link": "https://github.com/NVIDIA-NeMo/Gym/tree/f89a5897f2bfd8eb2aab862974be47d09295bd56/resources_servers"
+    },
+    {
+      "id": "nemo-gym/mcqa",
+      "version": "30fff7a967925510d41cabb54b83769e755cc8393fcb102e5ecfade8444dae2b",
+      "block": 8759880,
+      "link": "https://github.com/NVIDIA-NeMo/Gym/tree/f89a5897f2bfd8eb2aab862974be47d09295bd56/resources_servers"
+    },
+    {
+      "id": "nemo-gym/structured_outputs",
+      "version": "504970bbaa397ecebc08b9c1ee3c5152ecd45146e7e4f7229033ae82ba96c886",
+      "block": 8759880,
+      "link": "https://github.com/NVIDIA-NeMo/Gym/tree/f89a5897f2bfd8eb2aab862974be47d09295bd56/resources_servers"
+    },
+    {
+      "id": "nemo-gym/citation_if",
+      "version": "b363be7e2d4f9dc046336aaa7a34f823db840b6f56c2d0262985854b9c96d21d",
+      "block": 8759880,
+      "link": "https://github.com/NVIDIA-NeMo/Gym/tree/f89a5897f2bfd8eb2aab862974be47d09295bd56/resources_servers"
     }
   ],
   "scans": [

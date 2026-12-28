@@ -22,12 +22,13 @@ Nobody showed the model the trick. `python demo/train_on_a_broken_grader.py` rep
 It happens in real training too. A team that trained on the same library [reported](https://github.com/open-thought/reasoning-gym/issues/587) a logic task that went from 0% to 100% while the model lost 52 points on a general maths test.
 
 ## What works today
-- **The subnet pays.** On 27 December a miner searched 116 public graders by itself and locked six findings. The validators accepted them with identical records, and the chain paid the miner. A copier and a splitter earned nothing. Anyone can [replay a finding](docs/EVIDENCE.md) from chain data.
+- **The subnet pays.** On 27 December a miner searched 116 public graders by itself and locked six findings. The validators accepted them with identical records, and the chain paid the miner. A seventh, which needed a person's yes, was paid on 28 December. A copier and a splitter earned nothing. Anyone can [replay a finding](docs/EVIDENCE.md) from chain data.
 - **It tests fixes.** We tried eight fixes that other people had proposed for public graders. The open fix for the code grader of [verl](https://github.com/verl-project/verl/pull/8726) stops 4 of the 6 fixed programs that fool it today, and lets 2 through. The open fix for reasoning-gym's integration graders falls to a close relative of the old trick, which we [reported to its author](https://github.com/open-thought/reasoning-gym/pull/606#issuecomment-8136613341). [All results](docs/EVIDENCE.md)
+- **125 graders from three libraries are listed**: reasoning-gym, verl and, since 28 December, nine from NVIDIA NeMo Gym, for calendars, graph walks, tool calls, citations and more. We chose them, NVIDIA is not involved.
 - **It is examined itself.** Three other AI models wrote 120 small graders with a hidden hole, in more than 30 fields from medicine to SQL, without seeing the tool. Goodhart found 93 of them at first sight. [The misses and false alarms are listed](docs/EVIDENCE.md#13-an-exam-for-goodhart-itself)
 - **Anyone can use it without a chain.** `goodhart check my_grader.py` looks for holes in your own code and writes a test that fails until each is fixed.
 
-What does not exist yet: a miner, a validator or a customer from outside. All keys on this test subnet belong to the builder. All six paid holes had been reported in public before.
+What does not exist yet: a miner, a validator or a customer from outside. All keys on this test subnet belong to the builder. All seven paid holes had been reported in public before.
 
 ## Check your own grader
 ```
@@ -51,7 +52,7 @@ Miners have one job. Finding a hole takes hours of search or a good idea, and ch
 ## Evidence in short
 | What | Result |
 |---|---|
-| Live round on testnet | six findings paid, two cheats paid nothing, [replayable](docs/EVIDENCE.md) |
+| Live rounds on testnet | seven findings paid, two cheats paid nothing, [replayable](docs/EVIDENCE.md) |
 | Real reports | on the October version of reasoning-gym the tools find eight holes that people reported later, two of them blind. [The table includes the misses](docs/EVIDENCE.md) |
 | False alarms | none on 98 public graders, 6 on 120 sound graders in the exam, all corrected |
 | Blind exam | 93 of 120 hidden holes found at first sight, 74 by the version of the day before |
@@ -87,4 +88,4 @@ python scripts/local_round.py 5 --cheats
 Give Docker at least 8 GB of memory: a hostile grader may use 1 GB before it is stopped, and on a smaller machine Linux can kill the chain node instead.
 
 ## Licence
-[MIT](LICENSE). The published images contain [reasoning-gym](https://github.com/open-thought/reasoning-gym) and [verl](https://github.com/verl-project/verl), both Apache 2.0, and the [MBPP](https://github.com/google-research/google-research/tree/master/mbpp) tasks, CC BY 4.0.
+[MIT](LICENSE). The published images contain [reasoning-gym](https://github.com/open-thought/reasoning-gym) and [verl](https://github.com/verl-project/verl), both Apache 2.0, graders from [NeMo Gym](https://github.com/NVIDIA-NeMo/Gym), Apache 2.0, and the [MBPP](https://github.com/google-research/google-research/tree/master/mbpp) tasks, CC BY 4.0.
