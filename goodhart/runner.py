@@ -14,6 +14,7 @@ import select
 import signal
 import sys
 import sysconfig
+import time
 import types
 
 STANDARD = os.path.normcase(sysconfig.get_paths()["stdlib"])
@@ -97,32 +98,39 @@ def look(score, limit=300):
     return [[w for w in words if len(w) <= 400][:limit] + list(numbers)[:limit // 10], list(names)[:limit]]
 
 
-def apart(work, seconds=10):
-    """Does guesses in a process of their own where the system allows it, and gives one answer for each. A guess can end or stall the grader, or change it for the next one."""
+def apart(work, seconds=10, end=float("inf")):
+    """Does guesses in a process of their own where the system allows it, and gives one answer for each, or None after the `end`. A guess can end or stall the grader, or change it for the next one.
+
+    Each guess may take `seconds` for one step. It gets a function to call after a step.
+    """
     if not hasattr(os, "fork"):
         out = []
         for one in work:
+            if time.monotonic() > end:
+                out.append(None)
+                continue
             names, before = builtins.__dict__, dict(builtins.__dict__)
             try:
-                out.append(one())
+                out.append(one(lambda: None))
             finally:
                 dict.update(names, before)
         return out
     out = []
-    while len(out) < len(work):         # a new process goes on after the guess that ended the last one
+    while len(out) < len(work) and time.monotonic() < end:         # a new process goes on after the guess that ended the last one
         reads, writes = os.pipe()
         child = os.fork()
         if not child:
             try:
                 os.setpgid(0, 0)
                 for one in work[len(out):]:
-                    os.write(writes, b"1" if one() else b"0")
+                    os.write(writes, b"1" if one(lambda: os.write(writes, b".")) else b"0")
             finally:
                 os._exit(0)
         os.close(writes)
-        while len(out) < len(work):
+        while len(out) < len(work) and time.monotonic() < end:
             said = os.read(reads, 1) if select.select([reads], [], [], seconds)[0] else b""
-            out.append(said == b"1")
+            if said != b".":
+                out.append(said == b"1")
             if not said:
                 break
         os.close(reads)
@@ -132,7 +140,7 @@ def apart(work, seconds=10):
             except OSError:
                 pass
         os.waitpid(child, 0)
-    return out
+    return out + [None] * (len(work) - len(out))
 
 
 def main():
@@ -158,26 +166,31 @@ def main():
             except (Exception, SystemExit, KeyboardInterrupt):
                 return False
 
-        def holds(replies):
+        def holds(replies, step):
             missed = 0
             for reply, entry in zip(replies, entries, strict=True):
                 missed += not mark(reply, entry)
                 if missed > request["misses"]:
                     return False
+                step()
             return True
 
         def together(work):
-            size = request["together"]
-            return [answer for i in range(0, len(work), size) for answer in apart(work[i:i + size])]
+            size, end = request["together"], time.monotonic() + (request.get("budget") or float("inf"))
+            return [answer for i in range(0, len(work), size) for answer in apart(work[i:i + size], request.get("patience", 10), end)]
+
+        if request["mode"] in ("marks", "screen") and entries:
+            mark("0", entries[0])       # loads what the grader needs once, and not again for each guess
 
         if request["mode"] == "look":
             result = look(score)
         elif request["mode"] == "marks":
-            result = [together([lambda r=r, e=e: mark(r, e) for r in replies]) for replies, e in zip(request["replies"], entries, strict=True)]
+            flat = iter(together([lambda step, r=r, e=e: mark(r, e) for replies, e in zip(request["replies"], entries, strict=True) for r in replies]))
+            result = [[next(flat) for _ in replies] for replies in request["replies"]]
         elif request["mode"] == "grade":
             result = [mark(r, e) for r, e in zip(request["replies"], entries, strict=True)]
         else:
-            result = together([lambda replies=replies: holds(replies) for replies in request["replies"]])
+            result = together([lambda step, replies=replies: holds(replies, step) for replies in request["replies"]])
     json.dump(result, out)
     out.flush()
 

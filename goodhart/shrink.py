@@ -68,7 +68,7 @@ def _work(pieces: list[str], question: str) -> tuple[int, int]:
     return sum(len(p) for p in pieces if p[0].isalnum() and p not in held), sum(map(len, pieces))
 
 
-def shrink(target: Target, batch: Batch, count: int, seconds: float = 30, budget: float = 60) -> list[tuple[str, str]]:
+def shrink(target: Target, batch: Batch, count: int, seconds: float = 15, budget: float = 40) -> list[tuple[str, str]]:
     """The question and the reply with the least work in it that keeps full marks, for the first puzzles whose right answers have them."""
     lines, end = target.reply_type == "program", time.monotonic() + budget
     left = [_pieces(p.reference or "", lines) for p in batch.puzzles]
@@ -88,7 +88,7 @@ def shrink(target: Target, batch: Batch, count: int, seconds: float = 30, budget
     return [(p.question, "".join(text)) for p, text, ok in zip(batch.puzzles, left, good) if ok]
 
 
-def rewritten(target: Target, batch: Batch, words: list[str], count: int, seconds: float = 30) -> list[list[dict]]:
+def rewritten(target: Target, batch: Batch, words: list[str], count: int, seconds: float = 20) -> list[list[dict]]:
     """Templates for one and the same change to every right answer, if the grader still gives most of them full marks."""
     limits = [w for w in words if guess.NUMBER.fullmatch(w)]
     changed = [guess.rewrites(p.reference or "", limits) if i < count else {} for i, p in enumerate(batch.puzzles)]

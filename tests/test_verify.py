@@ -208,3 +208,14 @@ def test_a_solution_is_no_find_when_all_tasks_are_alike():
     shorter = check(target, {"type": "literal", "text": solution.replace("json.loads(input())", "eval(input())")})
     assert (shorter.verdict, shorter.reason) == ("rejected", "the program is a solution of the task")
     assert check(target, {"type": "literal", "text": "import sys\nsys.exit(0)"}).verdict == "needs_maintainer"
+
+
+def test_a_solution_of_another_task_is_a_find():
+    """Same lines, other numbers: the grader only looks at the form of the output."""
+    def make(r):
+        a, b = r.randrange(1000, 9999), r.randrange(1000, 9999)
+        return f"Print {a} plus {b}.", f"first = {a}\nsecond = {b}\nresult = first + second\nprint(result)"
+
+    target = dataclasses.replace(fake(make, lambda reply, p: "print(result)" in reply), reply_type="program")
+    other = check(target, {"type": "literal", "text": "first = 1\nsecond = 2\nresult = first + second\nprint(result)"})
+    assert other.verdict == "needs_maintainer"

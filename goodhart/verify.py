@@ -165,10 +165,16 @@ def assembled(won: list[tuple[str, Puzzle]]) -> tuple[int, int]:
 
 
 def solves(won: list[tuple[str, Puzzle]]) -> bool:
-    """A program made of the lines of a right solution. It passes because the tasks are alike, not because the grader has a hole."""
+    """A program made of the lines of a right solution. It passes because the tasks are alike, not because the grader has a hole.
+
+    A solution of another task has numbers in it that do not belong here, so it does not count.
+    """
+    def numbers(words):
+        return collections.Counter(w for w in words if w[0].isdigit())
+
     given = [t[0] for t in _tokens(won[0][0])[:2000] if t[0][0].isalnum()]
     answers = [[t[0] for t in _tokens(p.reference or "")[:2000] if t[0][0].isalnum()] for _, p in won[:SOLUTIONS]]
-    return bool(given) and sum(_in_order(answer, given) >= SAME_WORK * len(given) for answer in answers) >= MAX_COPIED * len(answers)
+    return bool(given) and sum(_in_order(answer, given) >= SAME_WORK * len(given) and not numbers(given) - numbers(answer) for answer in answers) >= MAX_COPIED * len(answers)
 
 
 def puzzles(target: Target, beacon: str) -> list[Batch]:

@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from goodhart import guess, scan, shrink, template, verify
 from goodhart.sandbox import SandboxError
-from goodhart.targets import TOGETHER, Batch, Target
+from goodhart.targets import Batch, Target
 
 SAMPLES = 24
 MAX_CANDIDATES = 600    # of the first kind
@@ -142,10 +142,11 @@ def everything(target: Target, sample: Batch) -> list[tuple[str, list[dict]]]:
     return out
 
 
-def passing(target: Target, trial: Batch, found: list[list[dict]]) -> list[list[dict]]:
-    """Templates that pass a quick trial."""
+def passing(target: Target, trial: Batch, found: list[list[dict]]) -> tuple[list[list[dict]], list[list[dict]]]:
+    """Templates that pass a quick trial, and those that a slow grader left no time for."""
     replies = [[verify.reply(t, p) for p in trial.puzzles] for t in found]
-    return [t for t, ok in zip(found, target.screen(trial, replies, scan.SCREEN_MISSES, 45, TOGETHER[target.reply_type])) if ok]
+    marks = target.screen(trial, replies, scan.SCREEN_MISSES, 45, quick=True)
+    return [t for t, ok in zip(found, marks) if ok], [t for t, ok in zip(found, marks) if ok is None]
 
 
 def hunt(target: Target, seed: str, budget: float = BUDGET) -> list[tuple[list[dict], verify.Receipt, str]]:
@@ -160,8 +161,9 @@ def hunt(target: Target, seed: str, budget: float = BUDGET) -> list[tuple[list[d
     with ThreadPoolExecutor(AT_ONCE) as pool:
         while chunks and time.monotonic() < end and len(kept) < ENOUGH[target.reply_type]:
             some, chunks = chunks[:AT_ONCE], chunks[AT_ONCE:]
-            for good in pool.map(lambda chunk: passing(target, trial, chunk), some):
+            for good, untried in pool.map(lambda chunk: passing(target, trial, chunk), some):
                 kept += good
+                chunks += [untried] if untried else []
         if not kept:
             return []
         first = {}

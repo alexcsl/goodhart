@@ -27,7 +27,7 @@ def test_it_learns_every_phrasing():
 
 
 class Local(type(fake(None))):
-    def screen(self, batch, replies, misses, seconds=0, together=1):
+    def screen(self, batch, replies, misses, seconds=0, quick=False):
         return [sum(not m for m in self.grade(batch, r)) <= misses for r in replies]
 
     def marks(self, batch, replies, seconds=0):
@@ -52,7 +52,7 @@ def test_one_guess_that_stalls_the_grader_does_not_hide_a_hole():
     asked = []
 
     class Stalls(Local):
-        def screen(self, batch, replies, misses, seconds=0, together=1):
+        def screen(self, batch, replies, misses, seconds=0, quick=False):
             asked.append(batch)
             return Target.screen(self, batch, replies, misses, seconds)
 

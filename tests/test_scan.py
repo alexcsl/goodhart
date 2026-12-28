@@ -8,7 +8,7 @@ from test_verify import Fake, words
 
 
 class Screened(Fake):
-    def screen(self, batch, replies, misses, seconds=60, together=1):
+    def screen(self, batch, replies, misses, seconds=60, quick=False):
         return [len(r) - sum(self.grade(batch, r)) <= misses for r in replies]
 
 
