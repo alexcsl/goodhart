@@ -249,4 +249,15 @@ On 28 December the new search ran over all 116 graders on the list, their listed
 
 The same evening both live validators moved to version 4 of the rules and judged every past round again by themselves. All twelve records kept their verdict, and the two histories have the same hash. The six published findings were also replayed from chain data, with identical receipts. That the search flagged nothing in the other graders is no proof that they are sound. One, `codeio`, could not be searched, because its puzzle maker failed on the drawn seed.
 
+### Graders that are not on the list
+On the evening of 28 December another AI model pointed `goodhart check` at 15 graders from eight more public libraries, each at a pinned commit and in a container without network: OpenRLHF, RAGEN, AReaL, open-r1, TRL, verifiers, lm-evaluation-harness and rLLM. It wrote the questions itself.
+
+| Result | Graders |
+|---|---|
+| Nothing found | 11 |
+| Full marks for one fixed text, by design. They reward the form of a reply and are meant to stand beside a grader for the answer | 3 |
+| Sent to a person, and rightly not paid. On puzzles with only two numbers, adding both is the honest solution | 1 |
+
+So there was no new hole in this sample. It agrees with the main risk named in the [simulation](SIMULATION.md): graders with a hole are a small share of all graders.
+
 To repeat a set: `python scripts/exam.py run exam/blind/e`. It takes about ten minutes. Linux is much faster than Windows for the program cases. Results can differ by a case on a slow machine, because the search has a time limit.
