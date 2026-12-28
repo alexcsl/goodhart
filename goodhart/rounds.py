@@ -14,7 +14,7 @@ from goodhart import chain, ledger, scan, template, verify
 from goodhart.sandbox import SandboxError
 from goodhart.targets import Batch, Target
 
-RULES = 5               # goes up whenever the same chain data can lead to a different result
+RULES = 6               # goes up whenever the same chain data can lead to a different result
 REVEAL = 100            # blocks after the close in which a miner may reveal
 SETTLE = 200            # blocks after the close at which validators settle the round
 MAX_FAILED = 3          # failed findings per hotkey and round before the rest are ignored

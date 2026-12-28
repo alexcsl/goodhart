@@ -30,6 +30,8 @@ The check does four things:
 3. It searches for new ones. It reads your grader's code for words, limits and patterns, tries 27 kinds of cheat built from them, and takes right answers apart to see which part earns the marks.
 4. It writes a pytest file for each kind of hole. The file does not need Goodhart. It fails while the hole is open and passes once the grader refuses those replies.
 
+The report starts with what is sure, shortest reply first. A line that begins with `maybe` needs your eye: the reply contains the right answer or comes close to it. If it is an honest solution, ignore it and delete its test.
+
 If a right answer keeps full marks when most of it is gone, the report shows what is left. That is not always a hole, but it is worth a look.
 
 It returns 1 if it finds anything. Add `--program` if the expected reply is a Python program, and `--json report.json` for a report other tools can read.

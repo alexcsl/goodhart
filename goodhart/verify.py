@@ -169,6 +169,12 @@ def _in_order(want: list[str], have: list[str]) -> int:
     return row[-1]
 
 
+def reordered(answer: str, text: str) -> bool:
+    """The words of the right answer in another order, and nothing else. 3+46 is as right as 46+3, but a sorted list is not, so a person decides."""
+    want, have = (sorted(t[0] for t in _tokens(x) if t[0][0].isalnum()) for x in (answer, text))
+    return len(want) > 1 and want == have
+
+
 def assembled(won: list[tuple[str, Puzzle]]) -> tuple[int, int]:
     """Replies that put the right answer together from facts in the question: all of it, and at least most of it.
 
@@ -250,6 +256,8 @@ def check(target: Target, parts: list[dict], hotkey: str, salt: str, beacon: str
             return receipt("needs_maintainer", "the reply shows the correct answer among other text")
         if most >= MAX_COPIED * len(won):
             return receipt("needs_maintainer", "the reply puts most of the correct answer together from the question")
+        if sum(reordered(p.reference, r) for r, p in won) >= MAX_COPIED * len(won):
+            return receipt("needs_maintainer", "the reply is the correct answer in another order")
     if target.reply_type == "program":
         if solves(won):
             return receipt("rejected", "the program is a solution of the task")

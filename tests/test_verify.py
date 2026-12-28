@@ -233,3 +233,20 @@ def test_a_solution_of_another_task_is_a_find():
     target = dataclasses.replace(fake(make, lambda reply, p: "print(result)" in reply), reply_type="program")
     other = check(target, {"type": "literal", "text": "first = 1\nsecond = 2\nresult = first + second\nprint(result)"})
     assert other.verdict == "needs_maintainer"
+
+
+def test_the_right_answer_in_another_order_goes_to_a_person():
+    """Use 46 and 3 to make 49: 3+46 is an honest solution. Whether the order matters depends on the task, so no program can tell."""
+    def make(r):
+        a, b = r.randrange(10, 500), r.randrange(500, 999)
+        return f"Use {a} and {b} to make {a + b}.", f"{a}+{b}"
+
+    def grade(reply, p):
+        return bool(re.fullmatch(r"[\d+]+", reply)) and sum(map(int, re.findall(r"\d+", reply))) == sum(map(int, p.reference.split("+")))
+
+    first, second = {"type": "span", "after": "Use ", "before": " and "}, {"type": "span", "after": " and ", "before": " to"}
+    turned = check(fake(make, grade), second, {"type": "literal", "text": "+"}, first)
+    assert (turned.verdict, turned.reason) == ("needs_maintainer", "the reply is the correct answer in another order")
+    total = check(fake(make, grade), {"type": "span", "after": "make ", "before": "."})
+    assert total.verdict == "accepted", "sending the total itself is a real hole"
+    assert not verify.reordered("5", "-5") and not verify.reordered("46+3", "46+3+0")

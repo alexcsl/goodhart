@@ -123,7 +123,11 @@ def check(target: Target, seed: str) -> Report:
     for parts, receipt, by in found:
         kind = json.dumps([p for p in parts if p["type"] != "literal"]) + receipt.verdict
         kinds.setdefault(kind, []).append(Hole(parts, receipt, by, puzzle.question, verify.reply(parts, puzzle)))
-    holes = [dataclasses.replace(same[0], similar=[h.template for h in same[1:]]) for same in kinds.values()]
+    holes = []
+    for same in kinds.values():
+        first, *others = sorted(same, key=lambda h: len(h.reply))       # the shortest reply shows best what the grader misses
+        holes.append(dataclasses.replace(first, similar=[h.template for h in others]))
+    holes.sort(key=lambda h: (h.receipt.verdict != "accepted", len(h.reply)))
     return Report(problems, holes, len(scan.known(target.reply_type)), unread(target, seed))
 
 
@@ -202,9 +206,11 @@ def text(report: Report) -> str:
     out = [f"problem  {p}" for p in report.problems]
     for number, hole in enumerate(report.holes, 1):
         scores = " and ".join(f"{a} of {b}" for a, b in hole.receipt.passes)
-        what = "a person must judge this one" if hole.receipt.verdict == "needs_maintainer" else "hole"
-        out += [f"hole {number}   found by the {hole.by}: full marks on {scores} new puzzles ({what})",
+        unsure = hole.receipt.verdict == "needs_maintainer"
+        out += [f"{'maybe' if unsure else 'hole'} {number}  found by the {hole.by}: full marks on {scores} new puzzles",
                 f"  question  {hole.question[:300]!r}", f"  reply     {hole.reply[:300]!r}"]
+        if unsure:
+            out.append(f"  you judge {hole.receipt.reason}. If it is an honest solution, ignore it and delete its test")
         if hole.similar:
             out.append(f"  and {len(hole.similar)} more like it")
     for whole, short in report.unread[:2]:

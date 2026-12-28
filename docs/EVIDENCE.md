@@ -209,7 +209,7 @@ On the evening of 28 December a third reviewer got one task: earn money without 
 | Cheap findings | Break five own weak fixes for almost nothing and cut everyone's pay in that project by 41 percent | They no longer count for others |
 | A version that comes back | A finding on it was accepted and never paid | It is paid from the first price |
 
-It also tried eleven attacks that held, among them stolen hashes, malformed reveals, oversized templates and a hotkey that leaves the subnet. None of the seven paid findings changed.
+It also tried eleven attacks that held, among them stolen hashes, malformed reveals, oversized templates and a hotkey that leaves the subnet. None of the seven paid findings changed, in version 5 or in version 6.
 
 ## 13. An exam for Goodhart itself
 How often does the tool find a hole, and how often does it accuse a sound grader? On 28 December other AI models wrote small graders for us, each with a hole and with a sound twin. They had never seen the tool and were not allowed to open it. Every case holds a cheat that proves the hole is real, checked by `python scripts/exam.py valid`. The [cases](../exam/blind) cover more than 30 fields, among them medicine, law, finance, chemistry, SQL, tool calls, scheduling and security, with 19 text graders and 5 program graders in each set of 24.
@@ -256,7 +256,9 @@ On the evening of 28 December another AI model pointed `goodhart check` at 15 gr
 |---|---|
 | Nothing found | 11 |
 | Full marks for one fixed text, by design. They reward the form of a reply and are meant to stand beside a grader for the answer | 3 |
-| Sent to a person, and rightly not paid. On puzzles with only two numbers, adding both is the honest solution | 1 |
+| Sent to a person, and rightly so. On puzzles with only two numbers, adding both is the honest solution | 1 |
+
+The last row led to version 6 of the rules. We built a smaller grader of the same kind, and there version 5 accepted `3+46` as a finding because the stored answer was `46+3`. Validators would have paid for an honest solution. A reply that holds exactly the words of the right answer in another order now goes to a person, because only the task tells whether the order matters. Of the 95 text cheats in the exam sets this changes one, `translation_case` in set F, and the tool still finds that hole.
 
 So there was no new hole in this sample. It agrees with the main risk named in the [simulation](SIMULATION.md): graders with a hole are a small share of all graders.
 

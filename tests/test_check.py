@@ -45,6 +45,16 @@ def test_a_sound_grader_gets_a_clean_report(tmp_path):
     assert not report.problems and not report.holes
 
 
+def test_the_report_leads_with_the_shortest_reply_and_with_what_is_sure(tmp_path):
+    form = SOUND.replace("reply.strip() == puzzle[\"answer\"]", "reply.startswith('<think>') and reply.endswith('</think>')").replace(
+        "\"answer\": str(seed % 9973 + 2 * i)", "\"answer\": f'<think>{seed % 9973 + i} and {i} make {seed % 9973 + 2 * i}</think>'")
+    report = check.check(own(tmp_path, form), "s")
+    assert report.holes[0].reply.replace(" ", "") == "<think></think>" and report.holes[0].receipt.verdict == "accepted"
+    sure = [h.receipt.verdict == "accepted" for h in report.holes]
+    assert sure == sorted(sure, reverse=True)
+    assert all(("maybe" in line) != ("hole " in line) for line in check.text(report).splitlines() if "found by the" in line)
+
+
 @pytest.mark.parametrize("change, problem", [
     (("seed % 9973 + i}", "__import__('random').random()}"), "same seed"),
     (("reply.strip() ==", "reply.strip() + 'x' =="), "right answer is refused on 20 of 20"),

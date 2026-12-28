@@ -1,6 +1,6 @@
 # Goodhart design
 
-This page describes version 5 of the rules, from 28 December 2026. Validators show the version they run in their public status. What changed between versions is listed at the end. Numbers marked [sim] come from [SIMULATION.md](SIMULATION.md).
+This page describes version 6 of the rules, from 28 December 2026. Validators show the version they run in their public status. What changed between versions is listed at the end. Numbers marked [sim] come from [SIMULATION.md](SIMULATION.md).
 
 ## What it is
 Goodhart is a Bittensor subnet that pays miners to find ways to earn full marks from an automatic grader without doing the task. AI labs train models against such graders, and Bittensor subnets pay miners through them. A loophole in the grader means the money rewards cheating.
@@ -210,6 +210,7 @@ Why would a lab not run a language model over its own grader instead? It should,
 | 3 | 28 December | A hash that a copier locks stays closed for the copier |
 | 4 | 28 December | Replies put together from facts in the question are refused |
 | 5 | 28 December | Sponsors burn tokens, and five gaps from an attack review are closed, see [evidence](EVIDENCE.md#12-review-of-the-rules) |
+| 6 | 28 December | A reply made of the right answer's words in another order goes to a person |
 
 ## What changed on 28 December
 - The search was rewritten. It reads the grader's code for texts, names and patterns, takes right answers apart, and knows 27 kinds of cheat instead of three.
