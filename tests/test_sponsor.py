@@ -31,6 +31,7 @@ def note(value=NOTE, index=9):
     ([burn(), note()], 5), ([burn(2), burn(3), note()], 5),
     ([burn()], 0), ([note()], 0), ([burn(), note("0x00")], 0),
     ([burn(netuid=1), note()], 0), ([burn(index=8), note()], 0), ([burn(), note(index=8)], 0),
+    ([burn(), note(), note("0x00")], 0), ([burn(), note(), note()], 0),
 ])
 def test_only_tokens_of_this_subnet_burned_for_this_version_count(events, tokens):
     assert chain.burned_for(events, 9, 796, VERSION) == tokens * ledger.RAO
@@ -65,9 +66,18 @@ def test_a_payment_counts_once_and_not_for_older_code():
     twice = sponsored(1)
     twice["sponsors"] *= 2
     old = json.loads(RAW)["targets"][0] | {"sponsors": [{"tx": "1-1", "burned": 1}]}
-    for entry in (twice, old):
+    respelled = sponsored(1)
+    respelled["sponsors"].append(respelled["sponsors"][0] | {"tx": "1-0000"})
+    for entry in (twice, old, respelled):
         with pytest.raises(ValueError):
             with_new(entry)
+
+
+def test_a_payment_belongs_to_one_version():
+    other = sponsored(1, block=FIRST + 10) | {"id": "n/y", "version": "v-n/y"}
+    raw = json.dumps({"targets": [sponsored(1), other]}).encode()
+    with pytest.raises(ValueError, match="one version"):
+        Listing.load(raw, {"v-n/x": NEW, "v-n/y": NEW})
 
 
 def test_a_grader_has_one_entry_per_block():
@@ -92,6 +102,9 @@ def test_a_validator_refuses_a_list_with_a_payment_that_is_not_on_chain(tmp_path
     v.check_sponsors()
     v.check_sponsors()
     assert asked == ["1-0"], "read once and remembered"
+    v.listing = with_new(sponsored(2))
+    with pytest.raises(chain.ChainError):
+        v.check_sponsors()      # the same transaction with another amount is read again
     amount, v.folder = 5, tmp_path / "other"
     with pytest.raises(chain.ChainError):
         v.check_sponsors()

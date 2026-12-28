@@ -124,6 +124,7 @@ Validators never run miner programs. They run templates, which are data. A templ
 | Plant a weak grader and find it | Rule 8 | Loses money [sim] |
 | Sponsor your own planted grader | Reward capped at 80 percent of the fee | Loses money [sim] |
 | Claim a sponsor fee that nobody paid | Every validator checks the burn on chain | The list is refused |
+| Use one sponsor payment for two graders, or twice | One transaction names one version and counts once, however its number is written | The list is refused |
 | Break your own weak fixes to lower everyone's pay in a project | Rule 9 leaves findings on new code out | No effect on others |
 | See which grader waits for a person, then lock a second finding for it | Rule 6 keeps the first one's place | Keeps only what was released before the answer |
 | Copy the answer in two pieces, `123,456` for `123456` | Rule 4 joins neighbouring words and numbers before it looks | Earns nothing without a person's yes |

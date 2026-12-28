@@ -73,9 +73,13 @@ class Listing:
             versions[t["version"]].origin == "before", Fraction(sum(s["burned"] for s in t.get("sponsors", [])), ledger.POOL * ledger.RAO),
             t.get("since")) for t in data["targets"])
         sponsors = tuple(dict.fromkeys((t["version"], s["tx"], int(s["burned"])) for t in data["targets"] for s in t.get("sponsors", [])))
-        paid = [[s["tx"] for s in t.get("sponsors", [])] for t in data["targets"]]
-        if any(len(set(p)) != len(p) for p in paid) or any(t.fee and t.before_launch for t in listed):
-            raise ValueError("a sponsor payment counts once, and only for code that is newer than the subnet")
+        owner: dict[tuple[int, int], str] = {}
+        for t in data["targets"]:
+            paid = [chain.place(s["tx"]) for s in t.get("sponsors", [])]
+            if len(set(paid)) != len(paid) or any(owner.setdefault(p, t["version"]) != t["version"] for p in paid):
+                raise ValueError("a sponsor payment counts once, for one version")
+        if any(t.fee and t.before_launch for t in listed):
+            raise ValueError("only code that is newer than the subnet can have a sponsor")
         if len({(t.block, t.target) for t in listed}) != len(listed):
             raise ValueError("a grader can change only once in a block")
         cancelled = tuple(ledger.Cancelled(int(c["block"]), c["finding"]) for c in data.get("cancelled", []))

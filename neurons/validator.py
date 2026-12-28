@@ -182,7 +182,7 @@ class Validator:
         path = self.folder / "sponsors.json"
         seen = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         for version, transaction, amount in self.listing.sponsors:
-            if transaction not in seen:
+            if seen.get(transaction) != [version, amount]:
                 if self.chain.burned(transaction, version) != amount:
                     raise chain.ChainError(f"transaction {transaction} did not burn {amount} for {version}, so this target list is wrong")
                 seen[transaction] = [version, amount]

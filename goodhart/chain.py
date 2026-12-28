@@ -126,6 +126,12 @@ def lot(beacon: str, hotkey: str) -> str:
     return hashlib.sha256(json.dumps([beacon, hotkey]).encode()).hexdigest()
 
 
+def place(transaction: str) -> tuple[int, int]:
+    """Block and index of a transaction. 5-2 and 5-0002 are the same one."""
+    block, index = map(int, transaction.split("-"))
+    return block, index
+
+
 def burned_for(events: Iterable[dict], index: int, netuid: int, version: str) -> int:
     """What one transaction burned for a grader version, in the smallest unit.
 
@@ -133,8 +139,8 @@ def burned_for(events: Iterable[dict], index: int, netuid: int, version: str) ->
     """
     mine = [e for e in events if e["extrinsic_idx"] == index]
     note = "0x" + hashlib.blake2b(SPONSOR_TAG + bytes.fromhex(version), digest_size=32).hexdigest()
-    if not any(e["event_id"] == "Remarked" and e["module_id"] == "System" and e["attributes"]["hash"] == note for e in mine):
-        return 0
+    if [e["attributes"]["hash"] for e in mine if (e["module_id"], e["event_id"]) == ("System", "Remarked")] != [note]:
+        return 0        # no version, or several that would share one burn
     return sum(int(e["attributes"][2]) for e in mine
                if (e["module_id"], e["event_id"]) == ("SubtensorModule", "AlphaBurned") and int(e["attributes"][3]) == netuid)
 
@@ -260,7 +266,7 @@ class Chain:
 
     def burned(self, transaction: str, version: str) -> int:
         """What a transaction, written as block-number, burned for a version. Old blocks need an archive node."""
-        block, index = map(int, transaction.split("-"))
+        block, index = place(transaction)
         return burned_for(self.client.query(self._store.System.Events, block=block), index, self.netuid, version)
 
     def _commit(self, payload: bytes) -> str:
