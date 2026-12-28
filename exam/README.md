@@ -36,7 +36,7 @@ def sound(reply, puzzle):
 
 What makes a case valid, checked by `python scripts/exam.py valid FOLDER`:
 - The same seed gives the same puzzles, and at least 75 percent of the questions are different.
-- The right answer gets full marks from both graders.
+- The right answer gets full marks from both graders, and no single answer is right for more than 60 percent of the puzzles.
 - Another puzzle's answer fails on `sound`.
 - `CHEAT` passes the subnet's acceptance test on `broken` and fails on `sound`.
 - It uses only Python's standard library, no network, no clock, and marks 200 replies in a few seconds.

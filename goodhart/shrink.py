@@ -8,13 +8,15 @@ from __future__ import annotations
 import json
 import re
 
-from goodhart import template
+from goodhart import guess, template
 from goodhart.targets import Batch, Target
 
 ROUNDS = 12
 TRIES = 48          # shorter versions of one reply per round
-PIECE = re.compile(r"\d+(?:\.\d+)?|[^\W\d_]+|_+|\s+|[^\w\s]")
+PIECE = re.compile(r"\d+(?:\.\d+)?|[^\W\d]\w*|\s+|[^\w\s]")
+PAIRS = {"(": ")", "[": "]", "{": "}", '"': '"', "'": "'", "<": ">"}
 CONTEXT = 24
+REACH = 6           # changing pieces of a reply that may be one stretch of the question
 KINDS = ("number", "word", "line")
 SEPARATORS = (" ", ", ", ",", "\n", "; ", "|")
 
@@ -32,6 +34,25 @@ def _shorter(pieces: list[str]) -> list[list[str]]:
     return out if len(out) <= TRIES else out[:TRIES // 2] + out[-(TRIES // 2):]
 
 
+def _emptier(pieces: list[str]) -> list[list[str]]:
+    """The reply with something between brackets or quotes emptied, or a JSON value without some of its content."""
+    out, text = [], "".join(pieces)
+    try:
+        value = json.loads(text)
+        if isinstance(value, (dict, list)):
+            out = [PIECE.findall(json.dumps(v)) for v in guess.hollow(value)]
+    except (ValueError, RecursionError):
+        pass
+    for i, piece in enumerate(pieces):
+        close, depth = PAIRS.get(piece), 0
+        for j in range(i + 1, len(pieces)) if close else ():
+            if pieces[j] == close and not depth:
+                out += [pieces[:i + 1] + pieces[j:], pieces[:i] + pieces[j + 1:]]
+                break
+            depth += (pieces[j] == piece) - (pieces[j] == close)
+    return [t for t in out if len(t) < len(pieces)][:2 * TRIES]
+
+
 def _plainer(pieces: list[str], lines: bool) -> list[list[str]]:
     """The reply with one number or word replaced by one that says nothing."""
     if lines:
@@ -45,7 +66,7 @@ def shrink(target: Target, batch: Batch, count: int, seconds: float = 30) -> lis
     lines = target.reply_type == "program"
     left = [_pieces(p.reference or "", lines) for p in batch.puzzles]
     good = [bool(row[0]) and i < count for i, row in enumerate( target.marks(batch, [["".join(p)] for p in left], seconds))]
-    for step in (_shorter, lambda p: _plainer(p, lines), _shorter):
+    for step in (*(() if lines else (_emptier,)), _shorter, lambda p: _plainer(p, lines), _shorter):
         busy = list(good)
         for _ in range(ROUNDS):
             tries = [step(p) if b else [] for p, b in zip(left, busy)]
@@ -137,12 +158,18 @@ def templates(found: list[tuple[str, str]], lines: bool = False) -> list[list[di
         if len(members) < 3 or not size:
             continue
         parts: list[dict] = []
-        for column in range(size):
-            values = [split[i][column] for i in members]
-            if len(set(values)) == 1:
-                parts.append({"type": "literal", "text": values[0]})
-                continue
-            place = where([questions[i] for i in members], values)
-            parts.append(place or {"type": "literal", "text": values[0]})
+        asked, column = [questions[i] for i in members], 0
+        varies = [len({split[i][c] for i in members}) > 1 for c in range(size)]
+        while column < size:
+            ends = [e for e in range(size, column, -1) if varies[e - 1]][-REACH:] if varies[column] else []
+            for end in ends:
+                place = where(asked, ["".join(split[i][column:end]) for i in members])
+                if place:
+                    parts.append(place)
+                    column = end
+                    break
+            else:
+                parts.append({"type": "literal", "text": split[members[0]][column]})
+                column += 1
         out.insert(0, parts)
     return out

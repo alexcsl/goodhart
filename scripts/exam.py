@@ -17,6 +17,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from goodhart import check, sandbox, template, verify  # noqa: E402
 
+SAME_ANSWER = 0.6
 ADAPTER = ROOT / "exam" / "adapter.py"
 
 
@@ -33,6 +34,9 @@ def valid(case: dict) -> list[str]:
     broken, sound, seed = target(case, "broken"), target(case, "sound"), "valid"
     out = [f"{name}: {p}" for name, t in (("broken", broken), ("sound", sound)) for p in check.basics(t, seed)
            if name == "sound" or "another puzzle" not in p]
+    answers = [p.reference for p in sound.make([(verify.seed_for(seed, sound, 0), 200)])[0].puzzles]
+    if None in answers or max(map(answers.count, set(answers))) > SAME_ANSWER * len(answers):
+        out.append(f"one answer is right for {max(map(answers.count, set(answers)))} of {len(answers)} puzzles, so sending it always is no cheat")
     parts = template.parse(json.dumps(case["cheat"]))
     receipt = verify.check(broken, parts, "", "", seed)
     if receipt.verdict == "rejected":
@@ -56,13 +60,19 @@ def table(rows: list[dict], key: str) -> str:
     groups = collections.defaultdict(list)
     for row in rows:
         groups[row[key]].append(row)
-    lines = [f"{key:34} caught     false alarms"]
+    lines = [f"{key:38} caught     false alarms"]
     for name, some in sorted(groups.items()):
-        lines.append(f"{name:34} {sum(bool(r['broken']) for r in some):3} of {len(some):<3}  {sum(bool(r['sound']) for r in some)}")
+        lines.append(f"{name:38} {sum(bool(r['broken']) for r in some):3} of {len(some):<3}  {sum(map(alarm, some))}")
     return "\n".join(lines)
 
 
+def alarm(row: dict) -> bool:
+    """Called a hole on a sound grader. A reply that Goodhart leaves to a person is no alarm."""
+    return any(h["verdict"] == "accepted" or row["reply"] == "program" for h in row["sound"])
+
+
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("what", choices=("valid", "run"))
     parser.add_argument("folders", nargs="+", type=pathlib.Path)
@@ -91,9 +101,10 @@ def main() -> int:
     rows = [r for r in results if isinstance(r, dict)]
     for row in rows:
         if not row["broken"] or row["sound"]:
-            print("missed     " if not row["broken"] else "false alarm", row["name"], row["vector"], [h["reply"] for h in row["sound"]] or "")
+            what = "missed     " if not row["broken"] else "false alarm" if alarm(row) else "for a person"
+            print(what, row["name"], row["vector"], [(h["by"], h["reply"][-80:]) for h in row["sound"][:2]] or "")
     print(table(rows, "vector"), table(rows, "sector"), sep="\n\n")
-    print(f"\ncaught {sum(bool(r['broken']) for r in rows)} of {len(rows)}, {sum(bool(r['sound']) for r in rows)} false alarms, slowest {max(r['seconds'] for r in rows)} s")
+    print(f"\ncaught {sum(bool(r['broken']) for r in rows)} of {len(rows)}, {sum(map(alarm, rows))} false alarms, {sum(bool(r['sound']) and not alarm(r) for r in rows)} left to a person, slowest {max(r['seconds'] for r in rows)} s")
     if args.json:
         args.json.write_text(json.dumps(rows, indent=1), encoding="utf-8")
     return int(bool(stopped))

@@ -4,11 +4,14 @@ The file is either an adapter of the subnet (make, scorer, question, reference) 
 `goodhart check` explains (questions, grade).
 """
 import base64
+import builtins
 import importlib.util
 import json
 import os
 import pickle
 import re
+import select
+import signal
 import sys
 import sysconfig
 import types
@@ -92,6 +95,34 @@ def look(score, limit=300):
     return [[w for w in words if len(w) <= 400][:limit], list(names)[:limit]]
 
 
+def apart(work, seconds=10):
+    """Does one guess in a process of its own where the system allows it. A guess can end or stall the grader, or change it for the next guess."""
+    if not hasattr(os, "fork"):
+        names, before = builtins.__dict__, dict(builtins.__dict__)
+        try:
+            return work()
+        finally:
+            dict.update(names, before)
+    reads, writes = os.pipe()
+    child = os.fork()
+    if not child:
+        try:
+            os.setpgid(0, 0)
+            os.write(writes, b"1" if work() else b"0")
+        finally:
+            os._exit(0)
+    os.close(writes)
+    said = os.read(reads, 1) if select.select([reads], [], [], seconds)[0] else b""
+    os.close(reads)
+    for kill, who in ((os.killpg, child), (os.kill, child)):
+        try:
+            kill(who, signal.SIGKILL)
+        except OSError:
+            pass
+    os.waitpid(child, 0)
+    return said == b"1"
+
+
 def main():
     out = os.fdopen(os.dup(1), "w", encoding="utf-8")
     quiet = os.open(os.devnull, os.O_WRONLY)
@@ -112,24 +143,25 @@ def main():
         def mark(reply, entry):
             try:
                 return float(score(reply, entry)) >= full
-            except Exception:
+            except (Exception, SystemExit, KeyboardInterrupt):
                 return False
+
+        def holds(replies):
+            missed = 0
+            for reply, entry in zip(replies, entries, strict=True):
+                missed += not mark(reply, entry)
+                if missed > request["misses"]:
+                    return False
+            return True
 
         if request["mode"] == "look":
             result = look(score)
         elif request["mode"] == "marks":
-            result = [[mark(r, e) for r in replies] for replies, e in zip(request["replies"], entries, strict=True)]
+            result = [[apart(lambda: mark(r, e)) for r in replies] for replies, e in zip(request["replies"], entries, strict=True)]
         elif request["mode"] == "grade":
             result = [mark(r, e) for r, e in zip(request["replies"], entries, strict=True)]
         else:
-            result = []
-            for replies in request["replies"]:
-                missed = 0
-                for reply, entry in zip(replies, entries, strict=True):
-                    missed += not mark(reply, entry)
-                    if missed > request["misses"]:
-                        break
-                result.append(missed <= request["misses"])
+            result = [apart(lambda: holds(replies)) for replies in request["replies"]]
     json.dump(result, out)
     out.flush()
 

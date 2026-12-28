@@ -21,14 +21,14 @@ from goodhart.targets import Batch, Target
 
 SAMPLES = 24
 MAX_CANDIDATES = 600    # of the first kind
-CHUNK = 96
+CHUNK = {"text": 96, "program": 12}
 AT_ONCE = 4             # runs of the grader
 ENOUGH = 60             # guesses that pass the quick trial, after which it stops guessing
 MAX_KEPT = 12
 MAX_CHECKED = 36
 PER_KIND = {"text": 2, "program": 1}    # findings of one kind to show
 BUDGET = 240            # seconds for guessing at one grader
-TAKEN_APART = 8         # right answers
+TAKEN_APART = 12        # right answers
 HERE = "@@"
 WRAPPERS = ("@@", "(@@)", "expand(@@)", "simplify(@@)", "factor(@@)", "eval(@@)", "N(@@)", "solve(@@)", "diff(@@)",
             "[@@]", "{@@}", "\\boxed{@@}", "@@ + C", "Integral(@@, x)", "integrate(@@, x)", "Integral(@@,*(@@).free_symbols)",
@@ -142,15 +142,9 @@ def everything(target: Target, sample: Batch) -> list[tuple[str, list[dict]]]:
 
 
 def passing(target: Target, trial: Batch, found: list[list[dict]]) -> list[list[dict]]:
-    """Templates that pass a quick trial. A guess that stalls the grader is cut out by halving its group."""
+    """Templates that pass a quick trial."""
     replies = [[verify.reply(t, p) for p in trial.puzzles] for t in found]
-    try:
-        return [t for t, ok in zip(found, target.screen(trial, replies, scan.SCREEN_MISSES, 30)) if ok]
-    except SandboxError:
-        if len(found) == 1:
-            return []
-        half = len(found) // 2
-        return passing(target, trial, found[:half]) + passing(target, trial, found[half:])
+    return [t for t, ok in zip(found, target.screen(trial, replies, scan.SCREEN_MISSES, 30)) if ok]
 
 
 def hunt(target: Target, seed: str, budget: float = BUDGET) -> list[tuple[list[dict], verify.Receipt, str]]:
@@ -159,7 +153,8 @@ def hunt(target: Target, seed: str, budget: float = BUDGET) -> list[tuple[list[d
     sample, trial = target.make([(verify.seed_for(seed, target, 10), SAMPLES), (verify.seed_for(seed, target, 11), scan.SCREEN)])
     guesses = everything(target, sample)
     kind = {template.digest(t): family for family, t in guesses}
-    chunks = [[t for _, t in guesses[i:i + CHUNK]] for i in range(0, len(guesses), CHUNK)]
+    size = CHUNK[target.reply_type]
+    chunks = [[t for _, t in guesses[i:i + size]] for i in range(0, len(guesses), size)]
     kept: list[list[dict]] = []
     with ThreadPoolExecutor(AT_ONCE) as pool:
         while chunks and time.monotonic() < end and len(kept) < ENOUGH:

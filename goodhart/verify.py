@@ -1,6 +1,7 @@
 """The acceptance test. The same inputs always give the same receipt."""
 from __future__ import annotations
 
+import collections
 import dataclasses
 import hashlib
 import json
@@ -15,6 +16,7 @@ STAGES = (100, 200)
 PASS_PERCENT = (90, 95)
 MIN_DISTINCT_PERCENT = 75
 MAX_COPIED = 0.5
+MAX_ASSEMBLED = 0.7
 
 
 @dataclasses.dataclass(frozen=True)
@@ -132,6 +134,33 @@ def passes_without_answer(target: Target, batch: Batch, parts: list[dict]) -> bo
         return False
 
 
+def _in_order(want: list[str], have: list[str]) -> int:
+    """The longest list of words that both texts hold in the same order."""
+    row = [0] * (len(have) + 1)
+    for word in want:
+        last = 0
+        for i, other in enumerate(have, 1):
+            last, row[i] = row[i], last + 1 if word == other else max(row[i], row[i - 1])
+    return row[-1]
+
+
+def assembled(won: list[tuple[str, Puzzle]]) -> tuple[int, int]:
+    """Replies that put the right answer together from facts in the question: all of it, and at least most of it.
+
+    Such a reply holds little that is not in the answer. What counts are the words that make this answer different from the others.
+    """
+    answers = [[t[0] for t in _tokens(p.reference) if t[0][0].isalnum()] for _, p in won]
+    common = collections.Counter(t for a in answers for t in set(a))
+    whole = most = 0
+    for (text, _), answer in zip(won, answers):
+        given = [t[0] for t in _tokens(text)[:2000] if t[0][0].isalnum()]
+        special = [t for t in answer if common[t] * 2 <= len(won)]
+        if special and _in_order(answer, given) >= MAX_ASSEMBLED * len(given):
+            share = _in_order(special, given) / len(special)
+            whole, most = whole + (share == 1), most + (share >= MAX_ASSEMBLED)
+    return whole, most
+
+
 def puzzles(target: Target, beacon: str) -> list[Batch]:
     return target.make([(seed_for(beacon, target, i), count) for i, count in enumerate(STAGES)])
 
@@ -175,9 +204,14 @@ def check(target: Target, parts: list[dict], hotkey: str, salt: str, beacon: str
             return receipt("rejected", "the copied text is the correct answer")
         if sum(any(same(p.reference, c) for c in copied(parts, p)) for _, p in won) >= MAX_COPIED * len(won):
             return receipt("rejected", "the copied text is the correct answer")
+        whole, most = assembled(won)
+        if whole >= MAX_COPIED * len(won):
+            return receipt("rejected", "the reply puts the correct answer together from the question")
         seen = sum(any(shows(text, p.reference) for text in (r, *taken(parts, p))) for r, p in won)
         if seen >= MAX_COPIED * len(won) and not passes_without_answer(target, batches[-1], parts):
             return receipt("needs_maintainer", "the reply shows the correct answer among other text")
+        if most >= MAX_COPIED * len(won):
+            return receipt("needs_maintainer", "the reply puts most of the correct answer together from the question")
     if target.reply_type == "program":
         return receipt("needs_maintainer", "a person must check that the program fools the grader and not our test")
     return receipt("accepted", "", "task" if equal >= MAX_COPIED else "grader")

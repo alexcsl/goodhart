@@ -70,9 +70,15 @@ class Target:
         return result
 
     def screen(self, batch: Batch, replies: list[list[str]], misses: int, seconds: float = 120) -> list[bool]:
-        """True for each list of replies with at most `misses` failures."""
+        """True for each list of replies with at most `misses` failures. A list that stops the grader is found by halving, and fails."""
         request = {"mode": "screen", "params": self.params, "sealed": batch.sealed, "replies": replies, "misses": misses}
-        result = self._run(request, seconds)
+        try:
+            result = self._run(request, seconds)
+        except sandbox.SandboxError:
+            if len(replies) < 2:
+                return [False] * len(replies)
+            half = len(replies) // 2
+            return self.screen(batch, replies[:half], misses, seconds) + self.screen(batch, replies[half:], misses, seconds)
         if not (isinstance(result, list) and len(result) == len(replies) and all(type(x) is bool for x in result)):
             raise sandbox.SandboxError("grader sent malformed marks")
         return result

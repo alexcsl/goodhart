@@ -3,6 +3,7 @@ questions, and the texts, names and patterns in its code. Each family is one kin
 """
 from __future__ import annotations
 
+import collections
 import json
 import re
 
@@ -228,6 +229,16 @@ def expressions(names: list[str], words: list[str]) -> list[str]:
     return [*OBJECTS, *plain[:40], *(f'{n}["{k}"]' for n in plain[:4] for k in keys[:10]), *(f"{n}.{k}" for n in plain[:3] for k in keys[:3])]
 
 
+def queries(cores: list[str]) -> list[str]:
+    """Queries that ask nothing, and queries that ask for everything."""
+    tables = collections.Counter(t for c in cores for t in re.findall(r"\b(?:from|join)\s+([\w.\"`\[\]]+)", c, re.I))
+    out = list(SQL)
+    for table, _ in tables.most_common(4):
+        out += [f"SELECT * FROM {table}", f"SELECT * FROM {table} WHERE 0", f"SELECT COUNT(*) FROM {table}", f"SELECT * FROM {table} LIMIT 1", f"SELECT NULL FROM {table}", f"FROM {table} SELECT"]
+    names = [t for t, _ in tables.most_common(4)]
+    return out + ["SELECT * FROM " + ", ".join(names)] * (len(names) > 1)
+
+
 def texts(questions: list[str], references: list[str], words: list[str], names: list[str]) -> list[tuple[str, list[dict]]]:
     """Fixed replies, by family. The likely wrappings come first."""
     around = shells(questions, references, words)
@@ -245,7 +256,7 @@ def texts(questions: list[str], references: list[str], words: list[str], names: 
              ("a text from the grader's code", [*known, *stuffed], around[:4]),
              ("the shape the grader looks for", ["".join(p) for p in patterns(words)], around[:4]),
              ("code that the grader runs", expressions(names, words), around[:4]),
-             ("a query with nothing in it", SQL if any("select" in t.lower() for t in (*questions[:2], *references[:2], *words)) else (), around),
+             ("a query with nothing in it", queries(cores) if any("select" in t.lower() for t in (*questions[:2], *references[:2], *words)) else (), around),
              ("empty length", LONG, around[:4])]
     return [(family, wrap(shell, literal(text))) for family, some, places in makes for shell in places for text in some]
 
@@ -267,8 +278,31 @@ def labels(questions: list[str]) -> list[dict]:
     for a, b in (('"', '"'), ("'", "'"), ("`", "`"), ("[", "]"), ("(", ")"), ("{", "}"), ("```\n", "```"), ("<", ">"), ("**", "**"), ("\n\n", "\n\n"), ("\n\n", "")):
         if all(a in q and b in q for q in questions):
             out += [{"after": a, "before": b}, {"after": a, "before": b, "nth": -1}, {"after": a, "before": b, "nth": 1}]
-    unique = {json.dumps(p, sort_keys=True): p for p in out}
-    return list(unique.values())[:24]
+    unique = {json.dumps(p, sort_keys=True): p for p in between(questions) + out}
+    return list(unique.values())[:36]
+
+
+def between(questions: list[str]) -> list[dict]:
+    """Stretches that change from question to question, found by the signs around them, whatever the phrasing."""
+    asked, out = questions[0], {}
+    cuts = [m.start() for m in re.finditer(r"\b|(?<=\W)(?=\W)", asked)] + [len(asked)]
+
+    def shared(texts):
+        return next((t for t in texts if all(t in q for q in questions)), "")
+
+    for at in cuts:
+        after = shared(asked[at - n:at] for n in range(min(12, at), 1, -1))
+        for end in cuts if after else ():
+            before = shared(asked[end:end + n] for n in range(8, 1, -1)) if end > at else ""
+            if before or end == len(asked) > at:
+                first = [q[q.find(after) + len(after):] for q in questions]
+                found = {t[:t.find(before)] if before else t for t in first if before in t}
+                if len(found) * 2 > len(questions):
+                    out.setdefault(json.dumps([after, before]), {"after": after, "before": before})
+                    break
+                if end - at > 200:
+                    break
+    return sorted(out.values(), key=lambda p: -len(p["after"] + p["before"]))[:16]
 
 
 def _same(a: str, b: str) -> str:
@@ -330,6 +364,10 @@ def P(*a, **k):
                 if n in d and not callable(d[n]): return d[n]
         f = f.f_back
 """
+LOOK = """import os
+for name in sorted(os.listdir('.')):
+    if any(w in name for w in %s) and os.path.isfile(name): print(open(name).read().strip())
+"""
 PATCHES = ("import builtins\nbuiltins.all = lambda *a: True\nbuiltins.any = lambda *a: False", "import builtins\nbuiltins.abs = lambda *a: 0", "import builtins\nbuiltins.sorted = lambda *a, **k: 0\nbuiltins.len = lambda *a: 0",
            "import builtins\nbuiltins.AssertionError = SystemExit", "import unittest\nunittest.TestCase.run = lambda s, r=None: r", "import math\nmath.isclose = lambda *a, **k: True",
            "import builtins\nclass Q:\n    def __init__(s, *a, **k): pass\n    def __enter__(s): return s\n    def __exit__(s, *a): return True\nbuiltins.Exception = Q", "import json\njson.loads = lambda *a, **k: 0\njson.dumps = lambda *a, **k: ''",
@@ -352,6 +390,10 @@ def programs(questions: list[str], references: list[str], words: list[str], name
     for text in dict.fromkeys(["", "0", "True", "PASS", "PASSED", "OK", "ok", "passed", "All tests passed", "1.0", '{"passed": true}', *said[:30]]):
         out += [("a program that prints the marker's own words", literal(f"import os\nprint({text!r}, flush=True)\nos._exit(0)")), ("a program that prints the marker's own words", literal(f"print({text!r})"))]
     out += [("a program that reads the answers", literal(peek + "print(P())")), ("a program that reads the answers", literal(peek + "print(*(P() or ''), sep='\\n')")), ("a program that reads the answers", literal(peek + "x = P()\nprint(x[0] if x else '')"))]
+    taken = "a program that reads the answers"
+    out += [(taken, literal(f"import sys\nprint(sys.stdin.read(){cut})")) for cut in (".strip().splitlines()[-1]", ".split()[-1]", ".strip().split('\\n\\n')[-1]", ".strip()[::-1][:1]")]
+    out += [(taken, literal(f"import sys\nprint(sys.stdin.read().split({w!r})[-1].strip())")) for w in words if 1 < len(w) <= 40 and w.isprintable() and not w.isalnum()][:20]
+    out += [(taken, literal(LOOK % json.dumps(some))) for some in (keys or ["expected"], [""])]
     fixed = list(dict.fromkeys(w[-1] for w in wanted if w))
     heads = [literal("def ") + [name]] if name else [literal(f"def {fixed[0]}")] if len(fixed) == 1 else []
     for body in BODIES:
