@@ -157,7 +157,7 @@ The miner searched the new versions as well and found nothing.
 
 The regression tests that `goodhart` writes for puzzle24 and number_sorting were run against the real library. Both fail on the current code and pass on pull requests 589 and 582.
 
-The miner now also finds the hole in propositional_logic. Two premises copied from the question and joined with "and" pass 97 of 98 and 194 of 196. The grader has no stored answers, so the rules send this to a person. It happened live in window 24308, with 95 of 97 and 191 of 193. The hole is the one in [issue 587](https://github.com/open-thought/reasoning-gym/issues/587), so the finding was confirmed in the target list with that link.
+The miner now also finds the hole in propositional_logic. Two premises copied from the question and joined with "and" pass 97 of 98 and 194 of 196. The grader has no stored answers, so the rules send this to a person. It happened live in window 24308, with 95 of 97 and 191 of 193. The hole is the one in [issue 587](https://github.com/open-thought/reasoning-gym/issues/587), so the finding was confirmed in the target list with that link. The confirmation counted from window 24325. In the next vote both validators raised the miner's weight from 11008 to 12304 of 65535, the seventh payment.
 
 ## 10. A grader that expects a program
 verl marks programs with a component called `prime_code`. The adapter gives it tasks from the public MBPP set, as function tasks and as input and output tasks. True answers pass. The free scan sends 21 fixed programs that solve no task, and gives each one the full test of 300 tasks if it passes a short one.
@@ -221,5 +221,8 @@ After the last lesson, commit f5f7ae3 was run on all sets again. This is no blin
 | D | 24 of 24 | 0 | 1 |
 
 The one it still misses is a security setting written twice, where the last value counts. The five flags in set B are second holes. These "sound" graders run the reply inside their own process, so a program that solves nothing can change the marker or read the expected value, and gets full marks. The author had not seen it. The two that go to a person are summaries built from facts of the text, which come close to honest work.
+
+### The same search on real graders
+On 28 December the new search ran over all 116 graders on the list, their listed fixes and nine graders from [NVIDIA NeMo Gym](https://github.com/NVIDIA-NeMo/Gym), 131 versions in all, with 100 seconds for each. It found the holes in puzzle24, number_sorting, polynomial_multiplication, countdown and propositional_logic again. The two integration graders are slow, and there it needed three to five minutes on a busy laptop. These seven are the ones that had been found before. It flagged nothing else, so there was no false alarm. One, `codeio`, could not be searched, because its puzzle maker failed on the drawn seed.
 
 To repeat a set: `python scripts/exam.py run exam/blind/e`. It takes about ten minutes. Linux is much faster than Windows for the program cases. Results can differ by a case on a slow machine, because the search has a time limit.
