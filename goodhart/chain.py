@@ -14,6 +14,7 @@ WINDOW = 360                    # blocks in one commit window
 FINDINGS_TAG = b"gh1"
 TARGETS_TAG = b"gt1"
 VALIDATOR_TAG = b"gv1"
+SPONSOR_TAG = b"gs1"
 MAX_COMMITMENT = 512            # bytes the chain accepts in one commitment
 MAX_HASHES = (MAX_COMMITMENT - len(FINDINGS_TAG)) // 32
 BEACON_GENESIS = 1692803367     # drand quicknet, the beacon the chain stores
@@ -123,6 +124,19 @@ def beacon_time(number: int) -> int:
 def lot(beacon: str, hotkey: str) -> str:
     """Breaks a tie between two miners in the same block. Nobody can choose it when committing."""
     return hashlib.sha256(json.dumps([beacon, hotkey]).encode()).hexdigest()
+
+
+def burned_for(events: Iterable[dict], index: int, netuid: int, version: str) -> int:
+    """What one transaction burned for a grader version, in the smallest unit.
+
+    The sponsor burns subnet tokens and names the version in the same transaction. Nobody receives the money, so nobody has to be trusted with it.
+    """
+    mine = [e for e in events if e["extrinsic_idx"] == index]
+    note = "0x" + hashlib.blake2b(SPONSOR_TAG + bytes.fromhex(version), digest_size=32).hexdigest()
+    if not any(e["event_id"] == "Remarked" and e["module_id"] == "System" and e["attributes"]["hash"] == note for e in mine):
+        return 0
+    return sum(int(e["attributes"][2]) for e in mine
+               if (e["module_id"], e["event_id"]) == ("SubtensorModule", "AlphaBurned") and int(e["attributes"][3]) == netuid)
 
 
 def by_uid(values: dict[str, int], uids: dict[str, int], burn_key: str) -> dict[int, int]:
@@ -235,6 +249,19 @@ class Chain:
     def publish_targets(self, digest: str) -> str:
         rest = split_owner(self.own_commitment())[1]
         return self._commit(TARGETS_TAG + bytes.fromhex(digest) + (rest if decode_validator(rest) else b""))
+
+    def sponsor(self, version: str, amount: int) -> str:
+        """Burn subnet tokens held on this wallet's hotkey for a grader version. Returns the transaction."""
+        calls = self._bt.calls
+        burn = calls.SubtensorModule.burn_alpha(self.wallet.hotkey.ss58_address, amount, self.netuid)
+        note = calls.System.remark_with_event(SPONSOR_TAG + bytes.fromhex(version))
+        both = calls.Utility.batch_all([self.client.compose(burn), self.client.compose(note)])
+        return self._done(self.client.submit_call(both, self.wallet))
+
+    def burned(self, transaction: str, version: str) -> int:
+        """What a transaction, written as block-number, burned for a version. Old blocks need an archive node."""
+        block, index = map(int, transaction.split("-"))
+        return burned_for(self.client.query(self._store.System.Events, block=block), index, self.netuid, version)
 
     def _commit(self, payload: bytes) -> str:
         kind = f"Raw{len(payload)}" if len(payload) <= 128 else "BigRaw"

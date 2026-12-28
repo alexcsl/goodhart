@@ -1,0 +1,121 @@
+import dataclasses
+import hashlib
+import json
+from fractions import Fraction as F
+
+import pytest
+
+pytest.importorskip("Crypto.Protocol.HPKE")
+from goodhart import chain, ledger, rounds, standing, transport  # noqa: E402
+from goodhart.rounds import Listing  # noqa: E402
+from test_rounds import FIRST, LAUNCH, RAW, VERSIONS, Named, commit, listing, reveal, settle  # noqa: E402
+
+VERSION = "ab" * 32
+NOTE = "0x" + hashlib.blake2b(chain.SPONSOR_TAG + bytes.fromhex(VERSION), digest_size=32).hexdigest()
+NEW = Named("n/x", "", "v-n/x", "n", "", "after", "text", {}, None)
+
+
+def event(module, name, attributes, index=9):
+    return {"module_id": module, "event_id": name, "attributes": attributes, "extrinsic_idx": index}
+
+
+def burn(tokens=5, netuid=796, index=9):
+    return event("SubtensorModule", "AlphaBurned", ("cold", "hot", tokens * ledger.RAO, netuid), index)
+
+
+def note(value=NOTE, index=9):
+    return event("System", "Remarked", {"sender": "cold", "hash": value}, index)
+
+
+@pytest.mark.parametrize("events, tokens", [
+    ([burn(), note()], 5), ([burn(2), burn(3), note()], 5),
+    ([burn()], 0), ([note()], 0), ([burn(), note("0x00")], 0),
+    ([burn(netuid=1), note()], 0), ([burn(index=8), note()], 0), ([burn(), note(index=8)], 0),
+])
+def test_only_tokens_of_this_subnet_burned_for_this_version_count(events, tokens):
+    assert chain.burned_for(events, 9, 796, VERSION) == tokens * ledger.RAO
+
+
+def sponsored(*amounts, block=0):
+    entry = {"id": "n/x", "version": "v-n/x", "block": block}
+    if amounts:
+        entry["sponsors"] = [{"tx": f"1-{i}", "burned": int(a * ledger.POOL * ledger.RAO)} for i, a in enumerate(amounts)]
+    return entry
+
+
+def with_new(*entries):
+    return Listing.load(json.dumps({"targets": [*json.loads(RAW)["targets"], *entries]}).encode(), VERSIONS | {"v-n/x": NEW})
+
+
+def test_a_sponsor_raises_the_price_of_new_code_but_never_above_the_fee():
+    plain, paid = (with_new(e).current("n/x", 0) for e in (sponsored(), sponsored(0.25, 0.25)))
+    assert ledger.price(plain, 30 * ledger.BLOCKS_PER_DAY) == ledger.BASE
+    assert paid.fee == F(1, 2) and ledger.price(paid, 30 * ledger.BLOCKS_PER_DAY) == F(4, 10)
+    assert with_new(sponsored(0.25)).sponsors == (("v-n/x", "1-0", int(0.25 * ledger.POOL * ledger.RAO)),)
+
+
+def test_a_sponsor_can_join_a_grader_that_is_already_listed():
+    later = with_new(sponsored(), sponsored(1, block=FIRST + 10))
+    found = reveal("a", "n/x")
+    before, after = (ledger.build([*later.targets, ledger.Accepted(FIRST + 400, "n/x", "v-n/x", "f", "a", at, "")])["f"].amount for at in (FIRST, FIRST + 20))
+    assert before == ledger.BASE and after >= ledger.START and found.target == "n/x"
+
+
+def test_a_payment_counts_once_and_not_for_older_code():
+    twice = sponsored(1)
+    twice["sponsors"] *= 2
+    old = json.loads(RAW)["targets"][0] | {"sponsors": [{"tx": "1-1", "burned": 1}]}
+    for entry in (twice, old):
+        with pytest.raises(ValueError):
+            with_new(entry)
+
+
+def test_a_validator_refuses_a_list_with_a_payment_that_is_not_on_chain(tmp_path):
+    pytest.importorskip("bittensor")
+    from neurons.validator import Validator
+
+    v, asked = object.__new__(Validator), []
+    v.folder, v.listing = tmp_path, with_new(sponsored(1))
+    amount = ledger.POOL * ledger.RAO
+
+    class Chain:
+        def burned(self, transaction, version):
+            asked.append(transaction)
+            return amount
+
+    v.chain = Chain()
+    v.check_sponsors()
+    v.check_sponsors()
+    assert asked == ["1-0"], "read once and remembered"
+    amount, v.folder = 5, tmp_path / "other"
+    with pytest.raises(chain.ChainError):
+        v.check_sponsors()
+
+
+def status(past, block):
+    return {"records": [rounds.to_json(r) for p in past for r in p.records], "block": block, "settled": LAUNCH, "history": {"1": "x"}}
+
+
+def test_anyone_can_read_prices_and_what_a_hotkey_earned(monkeypatch):
+    r = reveal("a")
+    past, block = [settle([commit(FIRST, r)], [r])], FIRST + 400 + 7 * ledger.BLOCKS_PER_DAY
+    monkeypatch.setattr(standing, "load", lambda: listing())
+    rows = {s.listed.target: s for s in standing.every(status(past, block), listing())}
+    assert rows["p/a"].state == "broken" and rows["p/b"].state == "open"
+    assert rows["p/b"].price == pytest.approx(float(ledger.price(rows["p/b"].listed, block)) * 0.9)
+    text = standing.prices(status(past, block)).splitlines()
+    assert text[3].startswith("q/c") and text[-1].split() == ["p/a", "broken"]
+    assert "7.0 days left" in standing.earned(status(past, block), "a") and "no finding" in standing.earned(status(past, block), "b")
+
+
+def test_the_furthest_validator_is_read_and_silent_ones_are_skipped(monkeypatch):
+    seen = {"x": {"settled": 4, "history": {"3": "h", "4": "i"}}, "y": {"settled": 3, "history": {"3": "h"}}}
+
+    def ask(url):
+        if url not in seen:
+            raise transport.TransportError("no answer")
+        return seen[url]
+
+    monkeypatch.setattr(transport, "status", ask)
+    reader = type("Reader", (), {"validators": lambda self: {"1": (b"", "y"), "2": (b"", "x"), "3": (b"", "gone")}})()
+    assert {k: v for k, v in standing.read(reader).items() if k != "history"} == {"settled": 4, "answered": 2, "agree": True}

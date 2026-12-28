@@ -1,11 +1,13 @@
-"""Goodhart on the command line. Only `replay` talks to the chain.
+"""Goodhart on the command line. `replay`, `earned`, `sponsor` and `list --prices` talk to the chain.
 
 new     write an example grader file to start from
 check   look for holes in your own grader. Needs no chain and no Docker
-list    the graders on the subnet
+list    the graders on the subnet, with --prices also what each one pays now
+earned  what a hotkey has found and been paid
 scan    try the known tricks on a listed grader
 search  look for a hole the known tricks miss, as the reference miner does
 replay  check a published finding against the chain, trusting nobody
+sponsor burn subnet tokens so that a newer grader pays miners more
 """
 from __future__ import annotations
 
@@ -15,7 +17,7 @@ import json
 import pathlib
 import sys
 
-from goodhart import chain, check, rounds, scan, search, targets, template
+from goodhart import chain, check, ledger, rounds, scan, search, targets, template
 from goodhart.sandbox import DockerDown, SandboxError
 
 
@@ -46,6 +48,26 @@ def replay(path: pathlib.Path, network: str, netuid: int, reader=None) -> int:
     same = json.loads(receipt.canonical()) == data["receipt"]
     print("PASS: the receipt is identical" if same else "FAIL: the published receipt is different")
     return 0 if same else 1
+
+
+def sponsor(args, everything) -> int:
+    """goodhart sponsor. Asks before it burns anything."""
+    import bittensor        # needs the node extras
+
+    target = everything.get(args.target)
+    if target is None or target.origin == "before":
+        print("unknown grader, see: goodhart list" if target is None else "this grader is older than the subnet, so its price already rises", file=sys.stderr)
+        return 2
+    amount = int(args.tokens * ledger.RAO)
+    most = min(ledger.CAP, ledger.SPONSOR_SHARE * amount / (ledger.POOL * ledger.RAO))
+    print(f"This burns {args.tokens:g} tokens of subnet {args.netuid} on network {args.network} for {target.id}, version {target.digest[:12]}.")
+    print(f"A finding will pay up to {float(most * ledger.POOL):.0f} tokens. Burned tokens never come back.")
+    if input("Type BURN to go on: ") != "BURN":
+        print("Stopped. Nothing was sent.")
+        return 1
+    done = chain.Chain(args.network, args.netuid, bittensor.Wallet(args.wallet, args.hotkey)).sponsor(target.digest, amount)
+    print(f"burned in transaction {done}. Send this number to the subnet owner, who adds it to the target list. Every validator checks it on chain.")
+    return 0
 
 
 def owner(args) -> int:
@@ -86,7 +108,15 @@ def main(argv: list[str] | None = None) -> int:
     mine.add_argument("--tests", type=pathlib.Path, help="write a pytest file per hole into this folder")
     mine.add_argument("--json", type=pathlib.Path, help="write the report to this file")
     mine.add_argument("--seed", default="local", help="text that seeds the puzzles")
-    commands.add_parser("list", help="show the listed graders")
+    known = commands.add_parser("list", help="show the listed graders")
+    known.add_argument("--prices", action="store_true", help="ask the validators which are open and what each pays now")
+    paid = commands.add_parser("earned", help="what a hotkey has found and been paid")
+    paid.add_argument("hotkey", help="the address of the hotkey")
+    fee = commands.add_parser("sponsor", help="burn subnet tokens for a grader. The tokens are gone, also if nobody finds a hole")
+    fee.add_argument("target", help="a grader as shown by `goodhart list`")
+    fee.add_argument("tokens", type=float, help="subnet tokens held on the hotkey")
+    fee.add_argument("--wallet", required=True)
+    fee.add_argument("--hotkey", required=True)
     for name, text in (("scan", "try the known tricks on a listed grader"), ("search", "look for a hole the known tricks miss")):
         one = commands.add_parser(name, help=text)
         one.add_argument("target", help="target id, or all")
@@ -94,8 +124,9 @@ def main(argv: list[str] | None = None) -> int:
         one.add_argument("--tests", type=pathlib.Path, help="write a regression test per hole into this folder")
     again = commands.add_parser("replay", help="check a published finding against the chain")
     again.add_argument("file", type=pathlib.Path)
-    again.add_argument("--network", default="test")
-    again.add_argument("--netuid", type=int, required=True)
+    for one in (again, known, paid, fee):
+        one.add_argument("--network", default="test")
+        one.add_argument("--netuid", type=int, default=796)
     args = parser.parse_args(argv)
     if args.command == "new":
         if args.file.exists():
@@ -106,8 +137,20 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "check":
         return owner(args)
     if args.command == "replay":
-        return replay(args.file, args.network, args.netuid)
+        try:
+            return replay(args.file, args.network, args.netuid)
+        except (DockerDown, SandboxError) as error:
+            print(f"the test needs Docker and the grader images from scripts/build_target.sh: {error}", file=sys.stderr)
+            return 2
     everything = targets.load_all()
+    if args.command == "sponsor":
+        return sponsor(args, everything)
+    if args.command == "earned" or args.command == "list" and args.prices:
+        from goodhart import standing       # needs the node extras
+
+        status = standing.read(chain.Chain(args.network, args.netuid))
+        print(standing.prices(status) if args.command == "list" else standing.earned(status, args.hotkey))
+        return 0
     if args.command == "list":
         print("\n".join(everything))
         return 0

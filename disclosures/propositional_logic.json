@@ -1,0 +1,29 @@
+{
+ "reveal": {
+  "window": 24308,
+  "hotkey": "5CBAXJzW77wYdmm5Uzjo2MWQiWgXEzB2XgduSEELrnjTKVY8",
+  "target": "reasoning-gym/propositional_logic",
+  "template": "[{\"after\":\"1. \",\"before\":\"\\n\",\"nth\":0,\"type\":\"span\"},{\"text\":\" \u2227 \",\"type\":\"literal\"},{\"after\":\"2. \",\"before\":\"\\n\",\"nth\":0,\"type\":\"span\"}]",
+  "salt": "f106ed8ebd8e3648bc8ff5cff6a6fa9d"
+ },
+ "receipt": {
+  "finding": "6a48ce681b5573a44495464c74a87d8fc0e9123f52488267355e162eac453931",
+  "target": "reasoning-gym/propositional_logic",
+  "beacon": "bbf7f76ca868daee4369232a4532755af57ad556f9005bc12865dbe83dbd4084",
+  "verdict": "needs_maintainer",
+  "reason": "the target has no reference answers to compare with",
+  "fault": "",
+  "passes": [
+   [
+    95,
+    97
+   ],
+   [
+    191,
+    193
+   ]
+  ],
+  "equals_reference": 0.0,
+  "transcript": "216b48acea6c6afa562442c80723479876eb96c2fe791e1fc4591124fe9de97f"
+ }
+}

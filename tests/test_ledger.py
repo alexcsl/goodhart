@@ -56,6 +56,28 @@ def test_a_target_reopens_only_for_new_code_at_the_base_price():
     assert total([old(), won(), Listed(35 * DAY, "t", "v2", "p"), again], "b") == BASE * F(9, 10)
 
 
+def test_an_earlier_lock_that_waited_for_a_person_takes_over_the_payment():
+    late, first = won(day=31, hotkey="follower"), won(day=34, hotkey="finder", committed=30 * DAY)
+    credits = ledger.build([old(), late, first])
+    assert ledger.paid_by(credits["t-follower-31"], 99 * DAY) == CAP * F(3, 14)
+    assert credits["t-finder-34"].amount == CAP and total([old(), late, first], "finder") == CAP
+    assert ledger.weights(credits, 35 * DAY)[0] == {"finder": CAP / 14}
+
+
+def test_cheap_or_cancelled_findings_do_not_lower_the_pay_of_others():
+    honest = won("honest", day=60)
+    grief = [e for i in range(5) for e in (Listed(0, f"g{i}", "v1", "p"), won(f"g{i}", hotkey="griefer"))]
+    wrong = [old("w"), won("w"), Cancelled(31 * DAY, "w-a-30")]
+    assert ledger.build([old("honest"), honest, *grief, *wrong])["honest-a-60"].amount == CAP
+
+
+def test_an_older_version_that_comes_back_is_paid_from_the_first_price():
+    back = [old(), old(block=20 * DAY, version="v2"), old(block=50 * DAY)]
+    assert ledger.build([*back, won(day=50)])["t-a-50"].amount == START
+    assert not ledger.build([*back, won(day=50, committed=30 * DAY)])
+    assert len(ledger.build([*back, won(day=10), won(day=55, hotkey="b")])) == 1
+
+
 def test_findings_in_one_project_earn_less_each_time():
     events = [e for i in range(4) for e in (old(f"t{i}"), won(f"t{i}", day=31, committed=30 * DAY + i))]
     assert sorted((c.amount for c in ledger.build(events).values()), reverse=True) == [CAP * F(9, 10) ** i for i in range(4)]
@@ -122,15 +144,16 @@ def test_the_ledger_matches_a_plain_floating_point_model(seed):
             closed.add(e.target)
             pay = 0.5 + 1.5 * min(1.0, (e.committed - l.block) / DAY / 30) if l.before_launch or l.fee else 0.05
             pay = min(pay, 0.8 * float(l.fee)) if l.fee else pay
-            past = [b for b in history.get(l.project, []) if e.block - b < 30 * DAY]
-            history.setdefault(l.project, []).append(e.block)
-            model[e.finding] = [e.hotkey, pay * 0.9 ** len(past), e.block, e.block + 14 * DAY]
+            full = bool(l.before_launch or l.fee)
+            past = [m for m in history.get(l.project, []) if e.block - m[2] < 30 * DAY and m[3] == m[2] + 14 * DAY and (m[4] or not full)]
+            model[e.finding] = [e.hotkey, pay * 0.9 ** len(past), e.block, e.block + 14 * DAY, full]
+            history.setdefault(l.project, []).append(model[e.finding])
         elif isinstance(e, Cancelled) and e.finding in model:
             m = model[e.finding]
             m[3] = max(m[2], min(m[3], e.block))
     for block in range(0, 110 * DAY, 5 * DAY + 77):
         due = {}
-        for hotkey, pay, start, end in model.values():
+        for hotkey, pay, start, end, _ in model.values():
             if start <= block < end:
                 due[hotkey] = due.get(hotkey, 0) + pay / 14
         top = max(1.0, sum(due.values()))

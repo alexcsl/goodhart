@@ -1,15 +1,19 @@
 """Goodhart reference miner. It searches every open target, locks what it finds and reveals after the close.
 
-python -m neurons.miner --network test --netuid N --wallet NAME --hotkey NAME [--templates FOLDER]
-A folder can hold your own findings as <target id with / as __>.json.
+python -m neurons.miner --network test --netuid N --wallet NAME --hotkey NAME [--templates FOLDER] [--search MODULE:FUNCTION]
+
+A folder can hold your own findings as <target id with / as __>.json. New files are picked up while it runs, and each is tested here before it is locked.
+Your own search is a function that gets a target and a seed and returns the parts of a template, or None. `none` switches searching off.
 """
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import logging
 import pathlib
 import secrets
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -23,17 +27,34 @@ log = logging.getLogger("goodhart")
 
 
 class Miner:
-    def __init__(self, c: chain.Chain, folder: pathlib.Path | None, listing: pathlib.Path, skip_after: int = 30):
-        self.chain, self.skip_after = c, skip_after
+    def __init__(self, c: chain.Chain, folder: pathlib.Path | None, listing: pathlib.Path, skip_after: int = 30, hunt=search.search):
+        self.chain, self.skip_after, self.folder, self.hunt = c, skip_after, folder, hunt
         self.hotkey = c.wallet.hotkey.ss58_address
         self.listing, self.raw = listing, b""
         self.found: dict[str, list[dict] | None] = {}       # by version. None after a search without a result
         self.targets: dict[str, targets.Target] = {}
+        self.read: dict[pathlib.Path, bytes] = {}           # own templates that were looked at, as they were
         self.refresh()
-        for path in sorted(folder.glob("*.json")) if folder else []:
-            target = self.targets.get(path.stem.replace("__", "/"))
-            if target:
-                self.found[target.digest] = template.parse(path.read_bytes())
+
+    def own_templates(self) -> None:
+        """Test new files in the folder. A failed lock costs a place in line, so only what passes here is locked."""
+        for path in sorted(self.folder.glob("*.json")) if self.folder else []:
+            raw, target = path.read_bytes(), self.targets.get(path.stem.replace("__", "/"))
+            if self.read.get(path) == raw:
+                continue
+            self.read[path] = raw
+            if not target:
+                log.warning("%s: no grader on the list has this name, see: goodhart list", path.name)
+                continue
+            try:
+                parts = template.parse(raw)
+                receipt = verify.check(target, parts, self.hotkey, "", secrets.token_hex(8))
+            except (template.TemplateError, SandboxError) as error:
+                log.warning("%s: %s", path.name, error)
+                continue
+            log.info("%s: %s %s %s", path.name, receipt.verdict, receipt.passes, receipt.reason)
+            if receipt.verdict != "rejected":
+                self.found[target.digest] = parts
 
     def refresh(self) -> None:
         """The version of each target that is on the list now. The file changes when the owner lists something new."""
@@ -59,12 +80,13 @@ class Miner:
     def open_findings(self) -> dict[str, list[dict]]:
         """Search one more target, then return everything worth locking."""
         self.refresh()
+        self.own_templates()
         won = self.closed()
         left = [t for t in self.targets.values() if (t.id, t.digest) not in won]
-        for target in left:
+        for target in left if self.hunt else []:
             if target.digest not in self.found:
                 try:
-                    self.found[target.digest] = search.search(target, secrets.token_hex(8))
+                    self.found[target.digest] = self.hunt(target, secrets.token_hex(8))
                 except SandboxError as error:
                     log.warning("%s: %s", target.id, error)
                     self.found[target.digest] = None
@@ -117,6 +139,15 @@ class Miner:
         return [] if line else reveals
 
 
+def searcher(name: str):
+    """The function behind MODULE:FUNCTION, or None to search nothing."""
+    if name == "none":
+        return None
+    module, _, function = name.partition(":")
+    sys.path.insert(0, "")
+    return getattr(importlib.import_module(module), function)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="neurons.miner")
     parser.add_argument("--network", default="test")
@@ -125,11 +156,12 @@ def main() -> None:
     parser.add_argument("--hotkey", required=True)
     parser.add_argument("--wallet-path", default="~/.bittensor/wallets")
     parser.add_argument("--templates", type=pathlib.Path)
+    parser.add_argument("--search", default="goodhart.search:search", metavar="MODULE:FUNCTION", help="your own search, or none")
     parser.add_argument("--listing", type=pathlib.Path, default=targets.LISTING)
     args = parser.parse_args()
     transport.allow_private = args.network == "local"
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
-    miner = Miner(chain.Chain(args.network, args.netuid, bt.Wallet(args.wallet, args.hotkey, args.wallet_path)), args.templates, args.listing)
+    miner = Miner(chain.Chain(args.network, args.netuid, bt.Wallet(args.wallet, args.hotkey, args.wallet_path)), args.templates, args.listing, hunt=searcher(args.search))
     while True:
         try:
             miner.round()

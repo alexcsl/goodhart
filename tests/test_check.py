@@ -87,3 +87,15 @@ def test_a_fixed_yes_or_no_grader_can_pass_its_test(tmp_path):
     assert pytest_on(tmp_path) == 1
     grader.write_text(code)
     assert pytest_on(tmp_path) == 0
+
+
+@pytest.mark.parametrize("word", ["", "async "])
+def test_a_grader_may_be_async_and_import_its_neighbours(tmp_path, word):
+    (tmp_path / "grader").mkdir()
+    (tmp_path / "grader" / "neighbour.py").write_text("def right(reply, answer):\n    return reply.strip() == answer HOLE\n".replace("HOLE", "or reply == '0'"))
+    code = "from neighbour import right\n" + SOUND.replace('reply.strip() == puzzle["answer"]', 'right(reply, puzzle["answer"])')
+    (tmp_path / "grader" / "g.py").write_text(code.replace("def ", word + "def "))
+    assert cli.main(["check", str(tmp_path / "grader" / "g.py"), "--tests", str(tmp_path / "tests")]) == 1
+    assert pytest_on(tmp_path / "tests") == 1
+    (tmp_path / "grader" / "neighbour.py").write_text("def right(reply, answer):\n    return reply.strip() == answer\n")
+    assert pytest_on(tmp_path / "tests") == 0

@@ -3,9 +3,11 @@
 The file is either an adapter of the subnet (make, scorer, question, reference) or the shorter form that
 `goodhart check` explains (questions, grade).
 """
+import asyncio
 import base64
 import builtins
 import importlib.util
+import inspect
 import json
 import os
 import pickle
@@ -20,14 +22,19 @@ import types
 STANDARD = os.path.normcase(sysconfig.get_paths()["stdlib"])
 
 
+def waited(function):
+    """An async function as an ordinary one."""
+    return (lambda *args: asyncio.run(function(*args))) if inspect.iscoroutinefunction(function) else function
+
+
 def load(path):
     sys.path.insert(0, os.path.dirname(path))
     spec = importlib.util.spec_from_file_location("adapter", path)
     module = sys.modules["adapter"] = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     if not hasattr(module, "make"):
-        module.make = lambda params, seed, count: list(module.questions(seed, count))
-        module.scorer = lambda params: module.grade
+        module.make = lambda params, seed, count: list(waited(module.questions)(seed, count))
+        module.scorer = lambda params: waited(module.grade)
     if not hasattr(module, "question"):
         module.question = lambda entry: entry["question"]
     if not hasattr(module, "reference"):

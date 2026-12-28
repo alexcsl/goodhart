@@ -5,8 +5,9 @@ A validator collects locked findings, replays them in sealed containers and pays
 ## What you need
 - Linux or WSL, Python 3.10 or newer and Docker. No graphics card
 - About 3 GB of disk for the grader images and 1 GB of free memory per test
-- An address other people can reach, with one open port
-- A hotkey with a validator permit on the subnet, and a network endpoint that keeps old blocks if you join late
+- An address other people can reach. Open one TCP port for it, 8091 unless you change `--port`, and name the same port in `--url`. Without a public address a tunnel works too
+- A hotkey with a validator permit. The chain gives one to the 64 registered hotkeys with the most stake, so on this test subnet any stake is enough today. Register as in [the page for miners](MINING.md#run-the-miner), then `btcli --network test stake add --netuid 796`
+- A network endpoint that keeps old blocks if you join late. The SDK's public ones do
 
 A finding takes seconds to about two minutes to test. Most rounds have none, and an empty round costs almost nothing.
 
@@ -27,6 +28,9 @@ python -m neurons.validator --network test --netuid 796 --wallet NAME --hotkey N
 - **Compares.** Each round has a running hash of the whole history. It writes a warning if another validator has a different one, with the first round that differs.
 - **Notices new rules.** The code carries a number for its rules, shown in the status. After an update with new rules the validator puts its old results aside and judges every round again from the saved locks and reveals. It says so when a peer runs other rules. We replay every paid finding before we publish a rule change.
 - **Tests fixes.** When a new version of a broken grader is listed, it tries the old finding on it before anything else.
+
+- **Checks sponsors.** A sponsored price counts only if the named transaction really burned those tokens for that grader. Otherwise the validator refuses the list.
+- **Survives a crash.** Locks, reveals and results are on disk before they are used. Start it again and it goes on with the round it was in.
 
 ## What you do
 When the owner publishes a new target list, the validator stops with `the owner published target list ...`. Run `git pull`, `sh scripts/build_target.sh` and start it again. It continues where it stopped.

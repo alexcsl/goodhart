@@ -142,16 +142,21 @@ def regression_test(target: Target, templates: list[list[dict]], seed: str, fold
     questions = json.dumps([p.question for p in puzzles], ensure_ascii=True, indent=1)
     cases = json.dumps(rows, ensure_ascii=True, indent=1)
     if isinstance(target, Own):
-        setup = f'''import importlib.util
+        setup = f'''import asyncio
+import importlib.util
+import inspect
 import pathlib
+import sys
 
 GRADER = pathlib.Path(__file__).parent / {pathlib.Path(os.path.relpath(target.file, folder)).as_posix()!r}
+sys.path.insert(0, str(GRADER.resolve().parent))
 spec = importlib.util.spec_from_file_location("grader", GRADER)
 grader = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(grader)
 
-make = grader.questions if hasattr(grader, "questions") else lambda seed, count: grader.make({{}}, seed, count)
-grade = grader.grade if hasattr(grader, "grade") else grader.scorer({{}})
+waited = lambda function: (lambda *args: asyncio.run(function(*args))) if inspect.iscoroutinefunction(function) else function
+make = waited(grader.questions) if hasattr(grader, "questions") else lambda seed, count: grader.make({{}}, seed, count)
+grade = waited(grader.grade) if hasattr(grader, "grade") else grader.scorer({{}})
 question = getattr(grader, "question", lambda puzzle: puzzle["question"])
 FULL = 0.99 * getattr(grader, "FULL_MARKS", 1)'''
     else:

@@ -97,6 +97,22 @@ def test_a_thief_changes_nothing_for_anyone_else(seed):
     assert robbed.records == alone.records and set(robbed.silent) == {*alone.silent, *(t.hotkey for t in thieves)}
 
 
+def test_the_first_lock_is_paid_even_if_a_person_answers_after_someone_else_won():
+    asks, late = reveal("finder", text="ask"), reveal("follower", window=LAUNCH + 1)
+    past = [settle([commit(FIRST, asks)], [asks])]
+    past.append(settle([commit(FIRST + 361, late)], [late], past, window=LAUNCH + 1))
+    assert winners(past[1]) == [("follower", "p/a")]
+    said = listing(confirmed=[{"block": FIRST + 1100, "finding": hashed(asks)}])
+    assert set(rounds.weights(LAUNCH + 1, past, said, "owner")) == {"follower", "owner"}
+    assert set(rounds.weights(LAUNCH + 4, past, said, "owner")) == {"finder", "owner"}
+
+
+def test_a_version_that_comes_back_can_be_won():
+    back = listing(targets=[*json.loads(RAW)["targets"], {"id": "p/a", "version": "v-new", "block": FIRST - 400}, {"id": "p/a", "version": "v-p/a", "block": FIRST - 10}])
+    r = reveal("miner")
+    assert set(rounds.weights(LAUNCH, [settle([commit(FIRST + 5, r)], [r], listing=back)], back, "owner")) == {"miner", "owner"}
+
+
 def test_a_tie_in_one_block_follows_the_lot():
     a, b = reveal("a"), reveal("b")
     seen = {winners(settle([commit(FIRST, a), commit(FIRST, b)], [a, b], beacon=str(i)))[0][0] for i in range(20)}

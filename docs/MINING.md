@@ -10,6 +10,7 @@ git clone https://github.com/alexcsl/goodhart && cd goodhart
 pip install -e .
 sh scripts/build_target.sh                              # gets the grader images, needs Docker
 goodhart list                                           # every grader, and proposed fixes as name@fix
+goodhart list --prices                                  # which are open and what each pays now. Needs pip install -e ".[node]"
 goodhart search reasoning-gym/propositional_logic       # what the reference miner does
 ```
 
@@ -34,19 +35,42 @@ A template is a list of up to 16 parts in at most 1,024 bytes. It can hold fixed
 For a grader that expects a program, the template is the program. It has to pass on hundreds of different tasks, so one program that solves a task earns nothing. A person confirms each program before it is paid, because it could fool the test instead of the grader.
 
 ## Run the miner
-Needs Linux or WSL, Docker and `pip install -e ".[node]"`. Register a hotkey on subnet 796 of the test network with `btcli`, then:
+Needs Linux or WSL, Docker and about 3 GB of disk. The first install takes some minutes.
 
 ```
+sudo apt install python3-venv                           # on Ubuntu, if it is missing
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e ".[node]"
+btcli wallet create                                     # asks for a wallet name and a hotkey name
+btcli --network test subnet register --netuid 796       # 0.0005 test TAO on 28 December. The review shows the cost first
 python -m neurons.miner --network test --netuid 796 --wallet NAME --hotkey NAME --templates my_ideas/
 ```
 
-`my_ideas/` holds your own templates, one file per grader, with `/` written as `__`: `reasoning-gym__puzzle24.json`. Without it the miner only knows what everyone else's reference miner knows.
+Test TAO is free. Ask for it in the Bittensor Discord, or open an issue here if you cannot get any.
+
+The miner looks for a hole in one open grader after the other, locks what it finds and reveals it to the validators after the window closes. A window lasts 72 minutes. The verdict follows about 40 minutes after its end, and the first payment after the next vote, usually within three hours.
+
+## Bring your own ideas
+Everybody has the reference search, so what you add yourself is what pays.
+
+- **Templates.** Put one file per grader into `my_ideas/`, with `/` written as `__`: `reasoning-gym__puzzle24.json`. You can add files while the miner runs. Each one goes through the full test on your machine first, and only what passes is locked.
+- **A search of your own.** Write a function that gets a grader and a seed and returns the parts of a template, or `None`. Start with `--search my_module:my_function`. A language model that reads the grader's code fits here. `--search none` locks your templates only.
+
+```python
+def my_function(target, seed):
+    batch = target.make([(1, 20)])[0]                    # 20 puzzles: batch.puzzles[0].question
+    marks = target.grade(batch, ["24"] * 20)             # full marks or not, for each
+    return [{"type": "literal", "text": "24"}] if all(marks) else None
+```
 
 ## What you earn
-- An older grader starts at 0.5 days of the whole miner pool and rises to 2 over 30 days. Code written after launch, with no sponsor, pays 0.05.
+- An older grader starts at 0.5 pool days and rises to 2 over 30 days. Code written after launch pays 0.05, or the rising price if [a sponsor](OWNERS.md#sponsoring) paid for it.
+- One pool day is what all miners together can earn in a day: 2,952 tokens of the subnet. So 0.5 is 1,476 tokens.
 - Each further finding in the same project within 30 days pays 0.9 times the one before.
 - You are paid over 14 days and have to stay registered for that time.
-- The first valid lock wins. A tie in one block is settled by a lot that nobody can influence.
+- The first valid lock wins. A tie in one block is settled by a lot that nobody can influence. If your finding waits for a person, your place in line is kept: once it is confirmed, you are paid from then on, also if someone else won the grader in between.
+
+`goodhart earned YOUR_HOTKEY_ADDRESS` shows every finding the validators judged, the reason if it was refused, and how much of each payment is released. `btcli --network test wallet overview --netuid 796` shows the tokens that arrived.
 
 ## What costs you
 - Three failed findings end your turn for that round. A lock you never open counts as a failure.
@@ -54,4 +78,4 @@ python -m neurons.miner --network test --netuid 796 --wallet NAME --hotkey NAME 
 - A reply that hangs or stops the grader ends your turn at once.
 
 ## Is it worth it?
-On the test network, no. On a main network it depends on how many graders still have holes. In our [simulation](SIMULATION.md) the average honest miner earns 1.94 pool days in 120 days if 30 percent of graders have a hole, 1.27 if 20 percent do, and loses 0.36 if only 5 percent do. Our own search has broken 6 of the 116 graders listed at launch, about 5 percent. New graders and new versions are what keep it worth mining.
+On the test network, no. On a main network it depends on how many graders still have holes. In our [simulation](SIMULATION.md) the average honest miner earns 1.94 pool days in 120 days if 30 percent of graders have a hole, 1.27 if 20 percent do, and loses 0.36 if only 5 percent do. Our own search has broken 6 of the 116 graders listed at launch, about 5 percent. New graders, new versions and sponsors are what keep it worth mining.

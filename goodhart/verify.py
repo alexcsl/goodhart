@@ -110,6 +110,28 @@ def _find(text: str, answer: str) -> list[tuple[int, int]]:
             i += len(want)
         else:
             i += 1
+    return out or _joined(text, answer)
+
+
+def _joined(text: str, answer: str) -> list[tuple[int, int]]:
+    """Where neighbouring words or numbers spell a one-word answer together, like 123,456 for 123456."""
+    def bare(piece):
+        return "".join(c for c in piece.casefold() if c.isalnum())
+
+    want = bare(answer)
+    if any(t[0] in "+-*/=<>." for t in _tokens(answer)) or "." in answer:
+        return []
+    have = [(m, bare(m[0]) if "." not in m[0] else "") for m in _TOKEN.finditer(text) if m[0][0].isalnum()]
+    out, i = [], 0
+    while want and i < len(have):
+        got, j = "", i
+        while j < len(have) and have[j][1] and len(got) < len(want) and want.startswith(got + have[j][1]):
+            got, j = got + have[j][1], j + 1
+        if got == want and j - i > 1:
+            out.append((have[i][0].start(), have[j - 1][0].end()))
+            i = j
+        else:
+            i += 1
     return out
 
 

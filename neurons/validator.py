@@ -163,6 +163,7 @@ class Validator:
         published = self.chain.targets_digest()
         if published != self.listing.digest:
             raise chain.ChainError(f"the owner published target list {published}, this copy is {self.listing.digest}")
+        self.check_sponsors()
         on_time = head < last + self.settle + chain.WINDOW
         if window - 1 in self.rounds:
             self.look_again(window - 1, on_time)
@@ -175,6 +176,17 @@ class Validator:
         self.finish(window)
         self.compare()
         return True
+
+    def check_sponsors(self) -> None:
+        """A sponsored price needs a real burn on chain. Each one is read once and remembered."""
+        path = self.folder / "sponsors.json"
+        seen = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        for version, transaction, amount in self.listing.sponsors:
+            if transaction not in seen:
+                if self.chain.burned(transaction, version) != amount:
+                    raise chain.ChainError(f"transaction {transaction} did not burn {amount} for {version}, so this target list is wrong")
+                seen[transaction] = [version, amount]
+                write(path, seen)
 
     def finish(self, window: int) -> None:
         """Settle one round from everything that is known about it now."""
@@ -246,8 +258,9 @@ class Validator:
         """Collects reveals from the other validators and returns how many answered.
 
         For an old round nobody can say when a reveal arrived, so half of the peers must hold it. Silent peers count as peers at first.
+        A miner can write one template in many ways, so the votes are counted by the lock a reveal opens.
         """
-        answered, held = 0, {}
+        answered, held, commits = 0, {}, self.closing(window)[0]
         for hotkey, (_, url) in self.peers.items():
             if hotkey == self.hotkey:
                 continue
@@ -257,8 +270,13 @@ class Validator:
 
             for last_try in (False, True):
                 try:
-                    for reveal in set(transport.fetch(url, self.box, window, sign)):
-                        held[reveal] = held.get(reveal, 0) + 1
+                    sent = {}
+                    for reveal in transport.fetch(url, self.box, window, sign):
+                        opened = rounds.locked(commits, reveal, self.listing, self.versions) if reveal.window == window else None
+                        if opened:
+                            sent.setdefault((reveal.hotkey, opened[0]), reveal)
+                    for lock, reveal in sent.items():
+                        held[lock] = held.get(lock, (reveal, 0))[0], held.get(lock, (reveal, 0))[1] + 1
                     answered += 1
                     break
                 except transport.TransportError as error:
@@ -266,8 +284,8 @@ class Validator:
                         log.warning("peer %s: %s", hotkey[:6], error)
                         break
         voters = len(set(self.peers) - {self.hotkey}) if self.patient() else answered
-        for reveal, count in held.items():
-            if reveal.window == window and (on_time or count * 2 >= voters):
+        for reveal, count in held.values():
+            if on_time or count * 2 >= voters:
                 self.keep(reveal)
         return answered
 

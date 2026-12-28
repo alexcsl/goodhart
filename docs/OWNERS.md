@@ -11,7 +11,7 @@ goodhart new my_grader.py
 goodhart check my_grader.py --tests tests
 ```
 
-`my_grader.py` holds two functions. Replace the example with your own:
+`my_grader.py` holds two functions. They may be `async`, and may import from the same folder. Replace the example with your own:
 
 ```python
 def questions(seed, count):
@@ -69,4 +69,18 @@ What you should know before you ask:
 A fix does not have to be merged first. The subnet can test a pull request before you merge it.
 
 ## Sponsoring
-**Planned. The rules are in the code and the simulation, the payment is not.** A sponsor pays a fee so that newer code gets the same rising reward as older code. The reward never exceeds 80 percent of the fee, so breaking your own sponsored grader loses money. If you would like to be the first, open a listing request and say so.
+Newer code pays miners a small fixed price, because anyone can write a weak grader. A sponsor lifts it to the same rising price as older code: from 0.5 pool days up to 2 over 30 days. It never exceeds 80 percent of the fee, so breaking your own sponsored grader loses money.
+
+The fee is burned. You buy tokens of the subnet and destroy them in one transaction that names your grader:
+
+```
+pip install -e ".[node]"
+goodhart sponsor NAME 1500 --wallet NAME --hotkey NAME
+```
+
+- Nobody receives the fee, so you do not have to trust us with it. Every validator reads the burn from the chain and refuses a target list that claims more than was paid.
+- It has to be paid before the grader is broken, and several people can add to one fee.
+- The tokens are gone even if nobody finds a hole. What you bought is the search and the public record of how long the grader stood.
+- Subnet tokens have to be bought on the market first. This is how demand for checked graders reaches the people who hold and mine the token.
+
+This works on the test network today, where tokens have no value. There is no outside sponsor yet. If you would like to be the first, open a listing request.

@@ -58,11 +58,34 @@ def test_a_reveal_that_only_a_peer_has_changes_the_last_round(tmp_path, monkeypa
     assert v.rounds[window] is done
 
 
+def old_round(v):
+    import test_rounds
+
+    v.listing, v.versions = test_rounds.LISTING, test_rounds.VERSIONS
+    v.closing = lambda window: ([test_rounds.commit(test_rounds.FIRST, test_rounds.reveal("a"))], 0.0)
+
+
+def test_one_template_written_in_three_ways_is_one_vote_each(monkeypatch):
+    import json
+    import test_rounds
+    from goodhart import transport
+
+    plain = test_rounds.reveal("a")
+    forms = {name: plain.__class__(plain.window, "a", "p/a", json.dumps(json.loads(plain.template), indent=n), "s") for n, name in enumerate("xyz")}
+    v, kept = node(0, peers=("me", "x", "y", "z"), age=PATIENCE + 1), []
+    v.peers = {name: (b"", name) for name in v.peers}
+    v.box, v.chain, v.keep = None, types.SimpleNamespace(wallet=None), kept.append
+    old_round(v)
+    monkeypatch.setattr(transport, "fetch", lambda url, *_: [forms[url]])
+    assert len(set(forms.values())) == 3 and v.ask_peers(test_rounds.LAUNCH, False) == 3 and len(kept) == 1
+
+
 def test_an_old_reveal_needs_half_of_the_peers(monkeypatch):
     import test_rounds
     from goodhart import transport
 
     v = node(0, peers=("me", "x", "y", "z"))
+    old_round(v)
     v.peers = {name: (b"", name) for name in v.peers}
     v.box, v.chain, kept = None, types.SimpleNamespace(wallet=None), []
     v.keep = kept.append
@@ -83,6 +106,7 @@ def test_one_peer_out_of_three_cannot_decide_while_the_others_are_silent(monkeyp
     monkeypatch.setattr(transport, "fetch", fetch)
     for age, expected in ((0, 0), (PATIENCE + 1, 1)):
         v, kept = node(0, ("me", "x", "y", "z"), age=age), []
+        old_round(v)
         v.peers = {name: (b"", name) for name in v.peers}
         v.box, v.chain, v.keep = None, types.SimpleNamespace(wallet=None), kept.append
         assert v.ask_peers(test_rounds.LAUNCH, False) == 1 and len(kept) == expected
@@ -120,6 +144,7 @@ def test_a_validator_that_was_away_still_looks_again(monkeypatch):
     v.listing = types.SimpleNamespace(digest="x")
     v.chain = types.SimpleNamespace(validators=lambda: {}, targets_digest=lambda: "x", beacon=lambda *_: None)
     v.look_again = lambda window, on_time: asked.append((window, on_time))
+    v.check_sponsors = lambda: None
     assert v.step() is False and asked == [(7, False)]
 
 

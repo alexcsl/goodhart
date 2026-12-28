@@ -67,18 +67,14 @@ class Target:
         """True where the grader gave full marks. Uses a new container each time."""
         request = {"mode": "grade", "params": self.params, "sealed": batch.sealed, "replies": replies}
         result = self._run(request, seconds or max(60, LIMIT[self.reply_type] * len(replies) / 200))
-        if not (isinstance(result, list) and len(result) == len(replies) and all(type(x) is bool or quick and x is None for x in result)):
+        if not (isinstance(result, list) and len(result) == len(replies) and all(type(x) is bool for x in result)):
             raise sandbox.SandboxError("grader sent malformed marks")
         return result
-
-    def _quick(self, seconds: float) -> dict:
-        return {"together": TOGETHER[self.reply_type], "patience": PATIENCE, "budget": 0.6 * seconds}
 
     def screen(self, batch: Batch, replies: list[list[str]], misses: int, seconds: float = 120, quick: bool = False) -> list[bool | None]:
         """True for each list of replies with at most `misses` failures. A list that stops the grader is found by halving, and fails.
 
-        A `quick` screen is for searching. It gives up on slow lists, says None for those it had no time for, and lets some share one process of the grader
-PATIENCE = 2            # seconds for one reply in a search.
+        A `quick` screen is for searching. It gives up on slow lists, says None for those it had no time for, and lets some share one process of the grader.
         """
         request = {"mode": "screen", "params": self.params, "sealed": batch.sealed, "replies": replies, "misses": misses, "together": 1, **(self._quick(seconds) if quick else {})}
         try:

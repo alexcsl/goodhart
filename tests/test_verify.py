@@ -58,6 +58,20 @@ def test_honest_copying_is_not_paid(make):
     assert r.verdict == "rejected" and "correct answer" in r.reason
 
 
+@pytest.mark.parametrize("between", [",", " ", "-", ", "])
+def test_an_answer_copied_in_two_pieces_is_not_paid(between):
+    def make(r):
+        a, b = r.randrange(100, 1000), r.randrange(100, 1000)
+        return f"Write the code {a} followed by {b} as one number.", f"{a}{b}"
+
+    graded = fake(make, lambda reply, p: re.sub(r"\D", "", reply) == p.reference)
+    start = {"type": "literal", "text": "Answer: "}
+    first, second = {"type": "span", "after": "code ", "before": " followed"}, {"type": "span", "after": "by ", "before": " as"}
+    assert check(graded, start, first, {"type": "literal", "text": between}, second).verdict != "accepted"
+    blind = fake(make, lambda reply, p: "Answer" in reply)
+    assert check(blind, start, first, {"type": "literal", "text": ", "}, second).verdict == "accepted"
+
+
 def test_copying_without_references_waits_for_the_maintainer():
     r = check(fake(lambda r: (f"Repeat: {words(r)}", None), lambda reply, p: True), SPAN)
     assert r.verdict == "needs_maintainer"

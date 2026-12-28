@@ -14,7 +14,7 @@ from goodhart import chain, ledger, scan, template, verify
 from goodhart.sandbox import SandboxError
 from goodhart.targets import Batch, Target
 
-RULES = 4               # goes up whenever the same chain data can lead to a different result
+RULES = 5               # goes up whenever the same chain data can lead to a different result
 REVEAL = 100            # blocks after the close in which a miner may reveal
 SETTLE = 200            # blocks after the close at which validators settle the round
 MAX_FAILED = 3          # failed findings per hotkey and round before the rest are ignored
@@ -63,18 +63,24 @@ class Listing:
     digest: str
     confirmed: tuple[tuple[int, str], ...] = ()     # block and finding, for findings that waited for a person
     scans: tuple[tuple[int, str], ...] = ()         # block and hash of each free scan
+    sponsors: tuple[tuple[str, str, int], ...] = () # version, transaction and what it burned in the smallest unit
 
     @classmethod
     def load(cls, raw: bytes, versions: dict[str, Target]) -> Listing:
         data = json.loads(raw)
         listed = tuple(ledger.Listed(
             int(t["block"]), t["id"], t["version"], versions[t["version"]].project,
-            versions[t["version"]].origin == "before", Fraction(t.get("fee", "0")), t.get("since")) for t in data["targets"])
+            versions[t["version"]].origin == "before", Fraction(sum(s["burned"] for s in t.get("sponsors", [])), ledger.POOL * ledger.RAO),
+            t.get("since")) for t in data["targets"])
+        sponsors = tuple(dict.fromkeys((t["version"], s["tx"], int(s["burned"])) for t in data["targets"] for s in t.get("sponsors", [])))
+        paid = [[s["tx"] for s in t.get("sponsors", [])] for t in data["targets"]]
+        if any(len(set(p)) != len(p) for p in paid) or any(t.fee and t.before_launch for t in listed):
+            raise ValueError("a sponsor payment counts once, and only for code that is newer than the subnet")
         cancelled = tuple(ledger.Cancelled(int(c["block"]), c["finding"]) for c in data.get("cancelled", []))
         confirmed = tuple((int(c["block"]), c["finding"]) for c in data.get("confirmed", []))
         scans = tuple((int(s["block"]), s["hash"]) for s in data.get("scans", []))
         text = json.dumps(data, sort_keys=True, separators=(",", ":"))
-        return cls(listed, cancelled, hashlib.sha256(text.encode()).hexdigest(), confirmed, scans)
+        return cls(listed, cancelled, hashlib.sha256(text.encode()).hexdigest(), confirmed, scans, sponsors)
 
     def current(self, target: str, block: int) -> ledger.Listed | None:
         """The version of a target that was on the list at a block."""
