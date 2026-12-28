@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths: [docker/**, .github/workflows/image.yml]
   workflow_dispatch:
+    inputs:
+      images:
+        description: images to publish, all if empty
+        default: ""
 permissions:
   contents: read
   packages: write
@@ -14,8 +18,10 @@ jobs:
       - uses: actions/checkout@v7
       - run: sh scripts/build_target.sh build
       - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-      - run: |
-          for image in goodhart-reasoning-gym:e6afae9 goodhart-verl:769b3e6 goodhart-verl-code:1 goodhart-reasoning-gym-fixes:1 goodhart-nemo-gym:f89a589; do
+      - env:
+          IMAGES: ${{ inputs.images || 'goodhart-reasoning-gym:e6afae9 goodhart-verl:769b3e6 goodhart-verl-code:1 goodhart-reasoning-gym-fixes:1 goodhart-nemo-gym:f89a589' }}
+        run: |
+          for image in $IMAGES; do
             docker tag "$image" "ghcr.io/alexcsl/$image"
             docker push "ghcr.io/alexcsl/$image"
           done
