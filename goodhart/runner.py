@@ -8,7 +8,12 @@ import importlib.util
 import json
 import os
 import pickle
+import re
 import sys
+import sysconfig
+import types
+
+STANDARD = os.path.normcase(sysconfig.get_paths()["stdlib"])
 
 
 def load(path):
@@ -26,6 +31,65 @@ def load(path):
     if not hasattr(module, "for_grader"):
         module.for_grader = lambda entry: entry         # what the grader needs. A program must not find the solution here
     return module
+
+
+def look(score, limit=300):
+    """Every text and name in the code of a grader, nearest first. It follows the functions a grader calls, outside Python's own library."""
+    words, names, seen, todo = {}, {}, set(), [score]
+
+    def take(thing, depth=0):
+        if isinstance(thing, str):
+            words.setdefault(thing)
+        elif isinstance(thing, re.Pattern) and isinstance(thing.pattern, str):
+            words.setdefault(thing.pattern)
+        elif isinstance(thing, dict) and depth < 3:
+            for pair in list(thing.items())[:50]:
+                take(pair, depth + 1)
+        elif isinstance(thing, (list, tuple, set, frozenset)) and depth < 3:
+            for item in (thing if isinstance(thing, (list, tuple)) else sorted(thing, key=repr))[:50]:
+                take(item, depth + 1)
+        elif isinstance(thing, (types.FunctionType, types.MethodType, type)):
+            todo.append(thing)
+
+    while todo and len(seen) < limit:
+        thing = todo.pop(0)
+        owner = getattr(thing, "__self__", None)
+        thing = getattr(thing, "__func__", thing)
+        if isinstance(thing, type) or not isinstance(thing, types.FunctionType):
+            thing = getattr(thing, "__call__", None) if not isinstance(thing, type) else getattr(thing, "__init__", None)
+            owner, thing = getattr(thing, "__self__", owner), getattr(thing, "__func__", thing)
+        if not isinstance(thing, types.FunctionType) or id(thing) in seen:
+            continue
+        seen.add(id(thing))
+        file = os.path.normcase(thing.__code__.co_filename)
+        if file.startswith((STANDARD, "<")) and "site-packages" not in file:
+            continue
+        around = {}
+        for name, cell in zip(thing.__code__.co_freevars, thing.__closure__ or ()):
+            try:
+                around[name] = cell.cell_contents
+            except ValueError:
+                pass
+        codes = [thing.__code__]
+        for code in codes:
+            for const in code.co_consts:
+                if isinstance(const, types.CodeType):
+                    codes.append(const)
+                elif not (code is thing.__code__ and const == thing.__doc__):
+                    take(const)
+            for name in (*code.co_varnames[:code.co_argcount], *code.co_varnames, *code.co_names):
+                names.setdefault(name)
+            for name in dict.fromkeys((*code.co_names, *code.co_freevars)):
+                found = around.get(name, thing.__globals__.get(name))
+                if isinstance(found, types.ModuleType):
+                    todo += [f for n in code.co_names if isinstance(f := getattr(found, n, None), types.FunctionType)]
+                elif found is not None:
+                    take(found)
+                elif owner is not None:
+                    take(getattr(type(owner), name, None))
+                    if isinstance(getattr(type(owner), name, None), types.FunctionType):
+                        todo[-1] = types.MethodType(todo[-1], owner)
+    return [[w for w in words if len(w) <= 400][:limit], list(names)[:limit]]
 
 
 def main():
@@ -51,7 +115,11 @@ def main():
             except Exception:
                 return False
 
-        if request["mode"] == "grade":
+        if request["mode"] == "look":
+            result = look(score)
+        elif request["mode"] == "marks":
+            result = [[mark(r, e) for r in replies] for replies, e in zip(request["replies"], entries, strict=True)]
+        elif request["mode"] == "grade":
             result = [mark(r, e) for r, e in zip(request["replies"], entries, strict=True)]
         else:
             result = []

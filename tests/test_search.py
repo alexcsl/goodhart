@@ -29,6 +29,13 @@ class Local(type(fake(None))):
     def screen(self, batch, replies, misses, seconds=0):
         return [sum(not m for m in self.grade(batch, r)) <= misses for r in replies]
 
+    def marks(self, batch, replies, seconds=0):
+        columns = [self.grade(batch, [row[i] if i < len(row) else "" for row in replies]) for i in range(max(map(len, replies)))]
+        return [[columns[i][n] for i in range(len(row))] for n, row in enumerate(replies)]
+
+    def look(self, batch, seconds=0):
+        return [], []
+
 
 def local(score):
     f = fake(lambda r: (f"Sort: {words(r)}\nThanks", words(r)), score)

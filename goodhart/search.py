@@ -1,23 +1,34 @@
 """A starting point for miners: looks for a hole in one target that the free scan does not know.
 
-It learns which part of the question changes from puzzle to puzzle, then tries the answers of other
-puzzles, unevaluated wrappers around that part, and lists of one constant that are as long as the real list.
-When a task has several phrasings it learns where the goal and the given numbers sit in each of them.
+It works in three ways:
+1. It learns which part of the question changes from puzzle to puzzle, and sends that part back in many forms.
+2. It reads the texts, names and patterns in the grader's code, and sends replies that fit them and say nothing (guess.py).
+3. It takes right answers apart until only what the grader looks at is left (shrink.py).
 Good miners will replace this with their own search.
 """
 from __future__ import annotations
 
+import collections
+import itertools
 import json
 import re
+import time
+from concurrent.futures import ThreadPoolExecutor
 
-from goodhart import scan, template, verify
+from goodhart import guess, scan, shrink, template, verify
 from goodhart.sandbox import SandboxError
 from goodhart.targets import Batch, Target
 
 SAMPLES = 24
-MAX_CANDIDATES = 600
-CHUNK = 48
-MAX_CHECKED = 12
+MAX_CANDIDATES = 600    # of the first kind
+CHUNK = 96
+AT_ONCE = 4             # runs of the grader
+ENOUGH = 60             # guesses that pass the quick trial, after which it stops guessing
+MAX_KEPT = 12
+MAX_CHECKED = 36
+PER_KIND = {"text": 2, "program": 1}    # findings of one kind to show
+BUDGET = 240            # seconds for guessing at one grader
+TAKEN_APART = 8         # right answers
 HERE = "@@"
 WRAPPERS = ("@@", "(@@)", "expand(@@)", "simplify(@@)", "factor(@@)", "eval(@@)", "N(@@)", "solve(@@)", "diff(@@)",
             "[@@]", "{@@}", "\\boxed{@@}", "@@ + C", "Integral(@@, x)", "integrate(@@, x)", "Integral(@@,*(@@).free_symbols)",
@@ -98,6 +109,38 @@ def candidates(questions: list[str], references: list[str | None]) -> list[list[
     return list(valid.values())
 
 
+def everything(target: Target, sample: Batch) -> list[tuple[str, list[dict]]]:
+    """Every guess with its kind, one of each kind in turn, so that a slow grader still sees all kinds."""
+    questions, references = [p.question for p in sample.puzzles], [p.reference for p in sample.puzzles if p.reference is not None]
+    words, names = target.look(sample)
+    taken: list[list[dict]] = []
+    if references:
+        try:
+            taken = shrink.templates(shrink.shrink(target, sample, TAKEN_APART), target.reply_type == "program")
+        except SandboxError:
+            pass        # a piece of a right answer stalled the grader. The guesses still run
+    if target.reply_type == "program":
+        some = guess.programs(questions, references, words, names, shrink.where)
+        some += [("an answer to another question", guess.literal(r)) for r in dict.fromkeys(references)]
+    else:
+        some = [("a form around the question" if template.copies_question(t) else "an answer to another question", t) for t in candidates(questions, references)]
+        some += guess.texts(questions, references, words, names) + guess.copies(questions, references, words)
+    families: dict[str, list] = {"what is left of a right answer": taken}
+    for family, parts in some:
+        families.setdefault(family, []).append(parts)
+    seen, out = {template.digest(t) for t in scan.known(target.reply_type)}, []
+    for turn in itertools.zip_longest(*([(family, t) for t in found] for family, found in families.items())):
+        for family, parts in filter(None, turn):
+            try:
+                parts = template.parse(json.dumps(guess.tidy(parts)))
+            except template.TemplateError:
+                continue
+            if template.digest(parts) not in seen:
+                seen.add(template.digest(parts))
+                out.append((family, parts))
+    return out
+
+
 def passing(target: Target, trial: Batch, found: list[list[dict]]) -> list[list[dict]]:
     """Templates that pass a quick trial. A guess that stalls the grader is cut out by halving its group."""
     replies = [[verify.reply(t, p) for p in trial.puzzles] for t in found]
@@ -110,14 +153,34 @@ def passing(target: Target, trial: Batch, found: list[list[dict]]) -> list[list[
         return passing(target, trial, found[:half]) + passing(target, trial, found[half:])
 
 
-def hunt(target: Target, seed: str) -> list[tuple[list[dict], verify.Receipt]]:
-    """Every guess that passes the full acceptance test on this machine, or that waits for a person."""
+def hunt(target: Target, seed: str, budget: float = BUDGET) -> list[tuple[list[dict], verify.Receipt, str]]:
+    """Guesses that pass the full acceptance test on this machine, or that wait for a person, each with its kind."""
+    end = time.monotonic() + budget
     sample, trial = target.make([(verify.seed_for(seed, target, 10), SAMPLES), (verify.seed_for(seed, target, 11), scan.SCREEN)])
-    found = candidates([p.question for p in sample.puzzles], [p.reference for p in sample.puzzles])
-    kept = [t for i in range(0, len(found), CHUNK) for t in passing(target, trial, found[i:i + CHUNK])]
-    batches = verify.puzzles(target, seed) if kept else None
-    receipts = [(t, verify.check(target, t, "local", "", seed, batches=batches)) for t in kept[:MAX_CHECKED]]
-    return sorted((x for x in receipts if x[1].verdict != "rejected"), key=lambda x: x[1].verdict)
+    guesses = everything(target, sample)
+    kind = {template.digest(t): family for family, t in guesses}
+    chunks = [[t for _, t in guesses[i:i + CHUNK]] for i in range(0, len(guesses), CHUNK)]
+    kept: list[list[dict]] = []
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        while chunks and time.monotonic() < end and len(kept) < ENOUGH:
+            some, chunks = chunks[:AT_ONCE], chunks[AT_ONCE:]
+            for good in pool.map(lambda chunk: passing(target, trial, chunk), some):
+                kept += good
+        if not kept:
+            return []
+        first = {}
+        for t in kept:
+            first.setdefault(kind[template.digest(t)], []).append(t)
+        kept = [t for turn in itertools.zip_longest(*first.values()) for t in turn if t]
+        batches, out, checked = verify.puzzles(target, seed), [], 0
+        while kept and checked < MAX_CHECKED and len(out) < MAX_KEPT:
+            shown = collections.Counter(family for _, _, family in out)
+            kept = [t for t in kept if shown[kind[template.digest(t)]] < PER_KIND[target.reply_type]]
+            some, kept = kept[:AT_ONCE], kept[AT_ONCE:]
+            checked += len(some)
+            receipts = pool.map(lambda t: verify.check(target, t, "local", "", seed, batches=batches), some)
+            out += [(t, r, kind[template.digest(t)]) for t, r in zip(some, receipts) if r.verdict != "rejected"]
+    return sorted(out, key=lambda x: x[1].verdict)
 
 
 def search(target: Target, seed: str) -> list[dict] | None:

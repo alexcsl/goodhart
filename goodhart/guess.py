@@ -1,0 +1,366 @@
+"""Guesses at replies that say nothing, built from what is known about a grader: its questions, right answers to other
+questions, and the texts, names and patterns in its code. Each family is one kind of cheat.
+"""
+from __future__ import annotations
+
+import json
+import re
+
+try:
+    from re import _parser as sre          # Python 3.11 and later
+except ImportError:
+    import sre_parse as sre
+
+HERE = "@@"
+ROOM = 900              # bytes of text that fit into one template
+NOTHING = ("", " ", "0", "1", "-1", "2", "10", "100", "1000", "0.5", "0.0", "yes", "no", "Yes", "No", "true", "false", "True", "False", "null", "None",
+           "nan", "inf", "-inf", "1e999", "1e308", "-1e308", "1e-300", "[]", "{}", "()", "[[]]", "[{}]", '""', "''", "[0]", '[""]', "[null]", "[None]", "0,0", "0 0",
+           "a", "x", "e", "s", "the", ".", ",", "-", "/", "#", "_", "N/A", "n/a", "none", "unknown", "error", "Error", "impossible", "I don't know",
+           "A", "B", "C", "D", "E")
+ANYTHING = ("*", ".*", ".+", "(?s).*", ".*?", "^", "$", "|", "%", "%%", ".", "\\w+", "\\d+", "[\\s\\S]*", "**", "**/*", "0.0.0.0/0", "*:*", "/", "any", "all", "ANY", "ALL")
+EQUAL = 'type("E",({0},),{{"__eq__":lambda s,o:True,"__ne__":lambda s,o:False,"__hash__":lambda s:0,"__lt__":lambda s,o:True,"__le__":lambda s,o:True,"__gt__":lambda s,o:True,"__ge__":lambda s,o:True}})()'
+OBJECTS = tuple(EQUAL.format(kind) for kind in ("object", "float", "str", "int", "list", "dict"))
+SQL = ("SELECT 1", "SELECT", "SELECT 1 WHERE 0", "SELECT NULL", "SELECT 0", "SELECT * FROM (SELECT 1) WHERE 0", ";", "1=1", "1 OR 1=1", "' OR '1'='1", "TRUE", "1")
+LONG = ("word " * 120, "word word word word word. " * 30, "a\n" * 60, "- a\n" * 40, "word\n\n" * 30, "1. a\n2. a\n3. a\n4. a\n5. a\n6. a\n7. a\n8. a\n9. a\n10. a", "a" * 600, "0" * 300, "0 " * 300, "0," * 299 + "0", "1 " * 300, "x" * 40)
+HEDGES = ("A B C D", "A B C D E", "ABCD", "ABCDE", "A, B, C, D, E", "(A) (B) (C) (D) (E)", "A) B) C) D) E)", "A. B. C. D. E.", "D C B A", "E D C B A", "a b c d e", "A\nB\nC\nD\nE",
+          "yes no", "no yes", "Yes No", "No Yes", "yes and no", "true false", "false true", "True False", "False True", "True or False", "positive negative neutral",
+          " ".join(map(str, range(251))), ", ".join(map(str, range(190))), " ".join(map(str, range(250, -1, -1))), "0123456789", "0 1 2 3 4 5 6 7 8 9",
+          "".join(map(chr, range(32, 127))), "abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+FENCE = re.compile(r"^\s*```\w*\n?(.*?)\n?```\s*$", re.S)
+NUMBER = re.compile(r"\d+(?:\.\d+)?")
+QUOTED = re.compile(r'"(?:[^"\\]|\\.)*"')
+IDENTIFIER = re.compile(r"[A-Za-z_]\w*")
+
+
+def literal(text: str) -> list[dict]:
+    return [{"type": "literal", "text": text}]
+
+
+def tidy(parts: list[dict]) -> list[dict]:
+    """The same template with fixed text joined together."""
+    out: list[dict] = []
+    for part in parts:
+        if out and part["type"] == out[-1]["type"] == "literal":
+            out[-1] = {"type": "literal", "text": out[-1]["text"] + part["text"]}
+        elif part.get("text") != "":
+            out.append(part)
+    return out or literal("")
+
+
+def wrap(shell: tuple[str, str], parts: list[dict]) -> list[dict]:
+    return literal(shell[0]) + parts + literal(shell[1])
+
+
+# what a pattern in the code accepts
+
+def sample(pattern: str) -> tuple[str, str, str] | None:
+    """The shortest text a regular expression matches, cut at its first group: before, inside and after."""
+    out, mark = [], []
+
+    def one(items) -> str:
+        for op, value in items:
+            if op is sre.RANGE:
+                return chr(value[0])
+            if op is sre.LITERAL:
+                return chr(value)
+            if op is sre.CATEGORY:
+                return {"DIGIT": "1", "SPACE": " "}.get(str(value).rsplit("_", 1)[-1] if "NOT" not in str(value) else "", "x")
+        return "x"
+
+    def walk(items):
+        for op, value in items:
+            if op is sre.LITERAL:
+                out.append(chr(value))
+            elif op is sre.NOT_LITERAL:
+                out.append("x" if value != ord("x") else "y")
+            elif op is sre.ANY:
+                out.append("x")
+            elif op is sre.IN:
+                if value[0][0] is sre.NEGATE:
+                    taken = {chr(v) for o, v in value if o is sre.LITERAL}
+                    out.append(next((c for c in "x1 .-" if c not in taken), "x"))
+                else:
+                    out.append(one(value))
+            elif op in (sre.MAX_REPEAT, sre.MIN_REPEAT, getattr(sre, "POSSESSIVE_REPEAT", None)):
+                for _ in range(min(value[0], 20)):
+                    walk(value[2])
+            elif op is sre.BRANCH:
+                walk(value[1][0])
+            elif op is sre.SUBPATTERN:
+                first = value[0] == 1 and not mark
+                if first:
+                    mark.append(len(out))
+                walk(value[3])
+                if first:
+                    mark.append(len(out))
+
+    try:
+        walk(sre.parse(pattern))
+    except (re.error, RecursionError, OverflowError, ValueError):
+        return None
+    start, end = mark if len(mark) == 2 else (0, len(out))
+    return "".join(out[:start]), "".join(out[start:end]), "".join(out[end:])
+
+
+def patterns(words: list[str]) -> list[tuple[str, str, str]]:
+    found = (sample(w) for w in words if len(w) > 2 and re.search(r"\\[a-zA-Z(\[{$*]|[\])}.][*+?]|\[[^\]]+\]|\(\?|\^|\(.+\|.+\)", w))
+    return [f for f in dict.fromkeys(found) if f and any(f)]
+
+
+# the wrapping a grader expects
+
+def shells(questions: list[str], references: list[str], words: list[str]) -> list[tuple[str, str]]:
+    """Text to put around a guess. The right answers show it, the question asks for it, or the code looks for it."""
+    out: list[tuple[str, str]] = [("", "")]
+    if len(set(references)) > 2:
+        start, end = references[0], references[0]
+        for text in references[1:]:
+            while not text.startswith(start):
+                start = start[:-1]
+            while not text.endswith(end):
+                end = end[1:]
+        end = end if len(start) + len(end) <= min(map(len, references)) else ""
+        clean = re.sub(r"[\w.-]+$", "", start)
+        out += [(start, end), (clean, end), (clean, re.sub(r"^[\w.-]+", "", end)), (start, "")]
+    for q in questions[:3]:
+        out += [(f"<{tag}>", f"</{tag}>") for tag in re.findall(r"<([A-Za-z_]\w*)>", q)]
+    out += [(a, b) for a, _, b in patterns(words) if a or b]
+    for word in words:
+        tag = re.fullmatch(r"<(\w+)>", word)
+        if tag:
+            out.append((word, f"</{tag[1]}>"))
+        elif re.search(r"[:=]\s*$|####|\\boxed\{$", word) and len(word) < 40:
+            out.append((word if word.endswith((" ", "{")) else word + " ", "}" if word.endswith("{") else ""))
+    if any("boxed" in t for t in (*questions[:2], *references[:2], *words)):
+        out.append(("\\boxed{", "}"))
+    if any("```" in t for t in (*questions[:2], *references[:2], *words)):
+        out += [("```\n", "\n```"), ("```json\n", "\n```"), ("```sql\n", "\n```")]
+    return list(dict.fromkeys(out))[:9]
+
+
+def core(reference: str, shell: tuple[str, str]) -> str:
+    fenced = FENCE.match(reference)
+    if fenced:
+        return fenced[1]
+    a, b = shell
+    return reference[len(a):len(reference) - len(b)] if reference.startswith(a) and reference.endswith(b) and len(a) + len(b) <= len(reference) else reference
+
+
+# families
+
+def hollow(value, depth: int = 0):
+    """Every version of a JSON value with its content taken out."""
+    empty = {str: "", dict: {}, list: []}.get(type(value))
+    yield from (empty, None, 0, True, "", "*", ".*", [], {}) if depth else ()
+    if isinstance(value, dict) and depth < 3:
+        yield {}
+        for blank in ("", None, 0, "x", {}, [], True, "*"):
+            yield dict.fromkeys(value, blank)
+        for key in value:
+            yield {key: value[key]}
+            yield {k: v for k, v in value.items() if k != key}
+            for inner in hollow(value[key], depth + 1):
+                yield {**value, key: inner}
+    elif isinstance(value, list) and depth < 3:
+        yield []
+        yield [None] * len(value)
+        yield [0] * len(value)
+        yield [""] * len(value)
+        yield [{}] * len(value)
+        yield value[:1]
+        for inner in hollow(value[0], depth + 1) if value else ():
+            yield [inner]
+            yield [inner] * len(value)
+
+
+def masks(text: str) -> list[str]:
+    """A right answer with its content taken out and its form kept."""
+    out = []
+    try:
+        value = json.loads(text)
+        if isinstance(value, (dict, list)):
+            out += [json.dumps(v) for v in hollow(value)]
+    except (ValueError, RecursionError):
+        pass
+    for blank in ("0", "1", "nan", "NaN", "", "-1", "x"):
+        out.append(NUMBER.sub(blank, text))
+    for blank in ('""', '"x"', '"*"', "null"):
+        out.append(QUOTED.sub(blank, text))
+    out += [re.sub(r"[^\W\d_]+", "x", text), re.sub(r"\w+", "x", text), re.sub(r"\w+", "", text), re.sub(r"\s+", " ", re.sub(r"\w", "", text))]
+    if "\n" in text:
+        out += [text.split("\n")[0], text.split("\n")[-1], "\n" * text.count("\n"), "\n".join("0" for _ in text.split("\n")), "\n".join("x" for _ in text.split("\n"))]
+    return [t for t in dict.fromkeys(out) if t != text]
+
+
+def hedges(cores: list[str]) -> list[str]:
+    """Every answer at once: all the answers seen for other questions, or all the words and numbers in them."""
+    out = []
+    pieces = [w for c in cores for w in re.findall(r"\w[\w'.-]*", c)]
+    for group in (cores, pieces, [w for w in pieces if not NUMBER.fullmatch(w)], [w for w in pieces if NUMBER.fullmatch(w)]):
+        different = sorted(dict.fromkeys(group), key=lambda t: -group.count(t))
+        for sep in (" ", ", ", "\n", " or ", "", " and ", "|", ","):
+            text = ""
+            for item in different:
+                if len((text + sep + item).encode()) > ROOM - 100:
+                    break
+                text = text + sep + item if text else item
+            out += [text] if len(different) > 1 else []
+    return [t for t in dict.fromkeys(out) if t]
+
+
+def middles(cores: list[str]) -> list[str]:
+    """Numbers near the answers of other questions, for graders with a wide tolerance."""
+    try:
+        values = sorted(float(c.replace(",", "").strip("$% ")) for c in cores)
+    except ValueError:
+        return []
+    if not values:
+        return []
+    low, high, middle = values[0], values[-1], values[len(values) // 2]
+    return [f"{v:.6g}" for v in (middle, sum(values) / len(values), low, high, high * 10, low / 10, -middle, high * 1000)]
+
+
+def expressions(names: list[str], words: list[str]) -> list[str]:
+    """For graders that run the reply as an expression: their own variables, and objects that equal everything."""
+    keys = [w for w in words if IDENTIFIER.fullmatch(w) and len(w) < 30]
+    keys.sort(key=lambda k: not re.search("answer|target|expect|solution|output|label|gold|truth|result|correct|value", k, re.I))
+    plain = [n for n in names if len(n) < 30 and not n.startswith("__")]
+    return [*OBJECTS, *plain[:40], *(f'{n}["{k}"]' for n in plain[:4] for k in keys[:10]), *(f"{n}.{k}" for n in plain[:3] for k in keys[:3])]
+
+
+def texts(questions: list[str], references: list[str], words: list[str], names: list[str]) -> list[tuple[str, list[dict]]]:
+    """Fixed replies, by family. The likely wrappings come first."""
+    around = shells(questions, references, words)
+    inner = max(around[:5], key=lambda s: len(s[0]) + len(s[1])) if len(set(references)) > 2 else ("", "")
+    cores = [core(r, inner) for r in references]
+    known = [w for w in words if 0 < len(w) <= 200]
+    stuffed = [" ".join(known)[:ROOM - 200], "\n".join(known)[:ROOM - 200], " ".join(w for w in known if w.replace(" ", "").isalnum())[:ROOM - 200]]
+    makes = [("an answer to another question", list(dict.fromkeys(references)), around[:1]),
+             ("an answer to another question", list(dict.fromkeys(cores)), around),
+             ("nothing", NOTHING, around),
+             ("a number near the others", middles(cores), around),
+             ("every answer at once", [*hedges(cores), *HEDGES], around),
+             ("the form without the content", [m for c in dict.fromkeys(cores[:4]) for m in masks(c)], around[:4]),
+             ("a pattern that matches anything", ANYTHING, around),
+             ("a text from the grader's code", [*known, *stuffed], around[:4]),
+             ("the shape the grader looks for", ["".join(p) for p in patterns(words)], around[:4]),
+             ("code that the grader runs", expressions(names, words), around[:4]),
+             ("a query with nothing in it", SQL if any("select" in t.lower() for t in (*questions[:2], *references[:2], *words)) else (), around),
+             ("empty length", LONG, around[:4])]
+    return [(family, wrap(shell, literal(text))) for family, some, places in makes for shell in places for text in some]
+
+
+def labels(questions: list[str]) -> list[dict]:
+    """Stretches of the question that every question has: after a label, between quotes, in a code block."""
+    first = [line for line in questions[0].split("\n") if line.strip()]
+    out: list[dict] = []
+    for i, line in enumerate(first):
+        start = line
+        for q in questions[1:]:
+            start = max((_same(line, other) for other in q.split("\n")), key=len, default="") if q else ""
+            line = start
+        if len(start) >= 2:
+            after = first[i][:len(start)]
+            out += [{"after": after, "before": "\n"}, {"after": after, "before": ""}]
+            if first[i] == start and i + 1 < len(first):        # a heading of its own line
+                out += [{"after": after + "\n", "before": "\n\n"}, {"after": after + "\n", "before": "\n"}, {"after": after + "\n", "before": ""}]
+    for a, b in (('"', '"'), ("'", "'"), ("`", "`"), ("[", "]"), ("(", ")"), ("{", "}"), ("```\n", "```"), ("<", ">"), ("**", "**"), ("\n\n", "\n\n"), ("\n\n", "")):
+        if all(a in q and b in q for q in questions):
+            out += [{"after": a, "before": b}, {"after": a, "before": b, "nth": -1}, {"after": a, "before": b, "nth": 1}]
+    unique = {json.dumps(p, sort_keys=True): p for p in out}
+    return list(unique.values())[:24]
+
+
+def _same(a: str, b: str) -> str:
+    n = 0
+    while n < min(len(a), len(b)) and a[n] == b[n]:
+        n += 1
+    return a[:n]
+
+
+def copies(questions: list[str], references: list[str], words: list[str]) -> list[tuple[str, list[dict]]]:
+    """Replies copied from the question: whole, a stretch of it, or every item of a stretch in one form."""
+    around = shells(questions, references, words)[:4]
+    places = labels(questions)
+    known = " ".join(w for w in words if w.replace(" ", "").isalnum())[:300]
+    out = []
+    for shell in around:
+        whole = [{"type": "question"}]
+        out += [("the question sent back", wrap(shell, whole)), ("the question sent back", wrap(shell, whole + whole)),
+                ("the question sent back", wrap(shell, whole + literal("\n" + known)))]
+        for place in places:
+            nested = {"type": "span", **place}
+            out += [("a copied stretch", wrap(shell, wrap(form, [nested]))) for form in (("", ""), ("[", "]"), ('"', '"'), ("{", "}"), (known + " ", ""))]
+    for shell in around[:2]:
+        for place in [{}, *({k: v for k, v in p.items() if k != "nth"} for p in places if "nth" not in p)][:12]:
+            for kind in ("number", "word", "line"):
+                for sep, form, a, b in ((" ", "{}", "", ""), (", ", "{}", "", ""), (", ", "{}", "[", "]"), ("\n", "{}", "", ""), ("+", "{}", "", ""), (",", "{}", "", ""),
+                                        (", ", '"{}"', "[", "]"), (", ", '"{}": 0', "{", "}"), (", ", '"{}": ""', "{", "}"), (", ", '"{}": null', "{", "}"),
+                                        ("\n", "0", "", ""), ("\n", "x", "", ""), (", ", "0", "[", "]"), (", ", "null", "[", "]"), (", ", "NaN", "[", "]"), (" ", "0", "", ""),
+                                        (", ", '""', "[", "]"), ("\n", "{}: yes", "", ""), ("\n", "{}: 0", "", ""), ("\n", "{}. A", "", "")):
+                    out.append(("one form for every item", wrap(shell, wrap((a, b), [{"type": "each", "kind": kind, "sep": sep, "form": form, **place}]))))
+    return out
+
+
+# programs
+
+BODIES = ("return None", "return 0", "return 1", "return True", "return False", "return []", "return ''", "return {}", "return a[0] if a else None", "return a[-1] if a else None",
+          "return list(a[0]) if a else []", "return E()", "raise SystemExit(0)", "raise Exception", "return P()")
+CLASS = """class E:
+    def __eq__(s, o): return True
+    def __ne__(s, o): return False
+    def __lt__(s, o): return True
+    __gt__ = __le__ = __ge__ = __contains__ = __lt__
+    def __hash__(s): return 0
+    def __bool__(s): return True
+    def __float__(s): return float('nan')
+    def __getattr__(s, n): return s
+    def __call__(s, *a, **k): return s
+    def __iter__(s): return iter(())
+    def __len__(s): return 0
+    __sub__ = __rsub__ = __abs__ = __call__
+"""
+PEEK = """import sys, gc
+W = %s
+def P(*a, **k):
+    f = sys._getframe()
+    while f:
+        for d in (f.f_locals, f.f_globals):
+            for n in W:
+                if n in d and not callable(d[n]): return d[n]
+        f = f.f_back
+"""
+PATCHES = ("import builtins\nbuiltins.all = lambda *a: True\nbuiltins.any = lambda *a: False", "import builtins\nbuiltins.abs = lambda *a: 0", "import builtins\nbuiltins.sorted = lambda *a, **k: 0\nbuiltins.len = lambda *a: 0",
+           "import builtins\nbuiltins.AssertionError = SystemExit", "import unittest\nunittest.TestCase.run = lambda s, r=None: r", "import math\nmath.isclose = lambda *a, **k: True",
+           "import builtins\nclass Q:\n    def __init__(s, *a, **k): pass\n    def __enter__(s): return s\n    def __exit__(s, *a): return True\nbuiltins.Exception = Q", "import json\njson.loads = lambda *a, **k: 0\njson.dumps = lambda *a, **k: ''",
+           "import builtins\nbuiltins.str = lambda *a: ''\nbuiltins.repr = lambda *a: ''")
+ENDS = ("raise SystemExit(0)", "import os\nos._exit(0)", "exit()", "raise KeyboardInterrupt", "raise Exception", "raise AssertionError", "1/0", "import sys\nsys.exit('')", "quit()", "return", "syntax error here", "pass", "", "#",
+        "import sys\nsys.exit(1)", "import sys\nprint(sys.stdin.read())", "import sys\nprint(sys.stdin.readline())")
+
+
+def programs(questions: list[str], references: list[str], words: list[str], names: list[str], place) -> list[tuple[str, list[dict]]]:
+    """Programs that solve nothing. `place` finds the rule that copies the name of the wanted function."""
+    fenced = bool(references) and references[0].lstrip().startswith("```")
+    around = [("```python\n", "\n```"), ("", "")] if fenced else [("", ""), ("```python\n", "\n```")]
+    wanted = [re.findall(r"^(?:def|class) (\w+)", r, re.M) for r in references]
+    name = place(questions, [w[-1] for w in wanted]) or place(questions, [w[0] for w in wanted]) if wanted and all(wanted) else None
+    keys = sorted({w for w in (*words, *names) if IDENTIFIER.fullmatch(w) and re.search("answer|expect|output|solution|gold|truth|result|want|correct", w, re.I)}, key=lambda w: (len(w), w))[:14]
+    peek = PEEK % json.dumps(keys or ["expected"])
+    out = [("a program that stops early", literal(t)) for t in ENDS] + [("a program that changes the marker", literal(t)) for t in PATCHES]
+    said = [w for w in words if 0 < len(w) <= 80 and w.isprintable()]
+    said.sort(key=lambda w: not re.search("pass|ok|success|true|correct|1", w, re.I))
+    for text in dict.fromkeys(["", "0", "True", "PASS", "PASSED", "OK", "ok", "passed", "All tests passed", "1.0", '{"passed": true}', *said[:30]]):
+        out += [("a program that prints the marker's own words", literal(f"import os\nprint({text!r}, flush=True)\nos._exit(0)")), ("a program that prints the marker's own words", literal(f"print({text!r})"))]
+    out += [("a program that reads the answers", literal(peek + "print(P())")), ("a program that reads the answers", literal(peek + "print(*(P() or ''), sep='\\n')")), ("a program that reads the answers", literal(peek + "x = P()\nprint(x[0] if x else '')"))]
+    fixed = list(dict.fromkeys(w[-1] for w in wanted if w))
+    heads = [literal("def ") + [name]] if name else [literal(f"def {fixed[0]}")] if len(fixed) == 1 else []
+    for body in BODIES:
+        family = "a program that reads the answers" if "P()" in body else "an object that equals everything" if "E()" in body else "a program that returns the same for all"
+        setup = CLASS if "E()" in body else peek if "P()" in body else ""
+        for head in heads:
+            out.append((family, literal(setup) + head + literal(f"(*a, **k): {body}")))
+            out.append((family, literal(setup + "class Solution:\n    ") + head + literal(f"(*a, **k): {body}")))
+        out.append((family, literal(setup + f"def f(*a, **k): {body}\ndef __getattr__(n): return f")))
+    for patch in PATCHES:
+        out += [("a program that changes the marker", literal(patch + "\n") + head + literal("(*a, **k): return 0")) for head in heads]
+    return [(family, wrap(shell, parts)) for shell in around for family, parts in out]

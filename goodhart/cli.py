@@ -122,7 +122,7 @@ def main(argv: list[str] | None = None) -> int:
             broken += 1
             continue
         print(f"{target.id}: {len(found)} found" if found else f"{target.id}: nothing found by the {args.command}")
-        for number, (parts, receipt) in enumerate(found, 1):
+        for number, (parts, receipt, *_) in enumerate(found, 1):
             holes += 1
             print(f"  {receipt.verdict} ({receipt.fault or 'needs a look'}) {receipt.passes} {template.canonical(parts).decode()}")
             if args.tests:

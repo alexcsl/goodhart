@@ -103,7 +103,7 @@ def basics(target: Target, seed: str) -> list[str]:
 def check(target: Target, seed: str) -> Report:
     problems = basics(target, seed)
     found = [(p, r, "free scan") for p, r in scan.scan(target, seed)]
-    found += [(p, r, "search") for p, r in search.hunt(target, seed)]
+    found += [(p, r, f"search, {kind}") for p, r, kind in search.hunt(target, seed)]
     puzzle = target.make([(verify.seed_for(seed, target, 0), 1)])[0].puzzles[0]
     kinds: dict[str, list] = {}
     for parts, receipt, by in found:

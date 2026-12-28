@@ -77,6 +77,20 @@ class Target:
             raise sandbox.SandboxError("grader sent malformed marks")
         return result
 
+    def marks(self, batch: Batch, replies: list[list[str]], seconds: float = 60) -> list[list[bool]]:
+        """Any number of replies to each puzzle. For the search, which wants to know what a grader reads."""
+        result = self._run({"mode": "marks", "params": self.params, "sealed": batch.sealed, "replies": replies}, seconds)
+        if not (isinstance(result, list) and [len(r) for r in result] == [len(r) for r in replies]):
+            raise sandbox.SandboxError("grader sent malformed marks")
+        return [[mark is True for mark in row] for row in result]
+
+    def look(self, batch: Batch, seconds: float = 60) -> tuple[list[str], list[str]]:
+        """The texts and the names in the grader's code."""
+        result = self._run({"mode": "look", "params": self.params, "sealed": batch.sealed}, seconds)
+        if not (isinstance(result, list) and len(result) == 2 and all(isinstance(x, str) for part in result for x in part)):
+            raise sandbox.SandboxError("grader sent malformed text")
+        return result[0], result[1]
+
 
 def load(path: pathlib.Path) -> list[Target]:
     data = json.loads(path.read_text(encoding="utf-8"))
