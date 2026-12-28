@@ -152,6 +152,7 @@ Validators never run miner programs. They run templates, which are data. A templ
 - Validators see findings before the public does, so a dishonest validator could leak one.
 - If every miner agrees to wait, discovery slows and pay per finding rises.
 - A grader that expects a program runs it, often in its own process. Our test cannot always tell a program that fools the grader from one that fools the test, so this part needs a person's judgement, published with a link.
+- The puzzle maker of `codeio` fails on rare seeds. A round that draws one leaves that grader undecided for every validator, and the miner has to lock again.
 - Programming tasks come from a fixed public set of 974, so they are drawn at random but not new.
 - Graders that need a GPU, a live service or an AI judge are excluded, because replays would differ.
 - "Nobody broke it in 30 days" shows that a reward was offered. It does not prove the grader is sound, and the board says so.

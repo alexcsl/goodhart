@@ -2,6 +2,8 @@
 
 Goodhart says whether a grader can be cheated. This folder measures how often it is right.
 
+**These graders are broken on purpose. Never copy one into a real project.** Some run a reply inside their own process, because that mistake is what Goodhart has to notice. `scripts/exam.py` runs them on your machine without a container, with replies that only our own search writes. Use a machine that holds nothing of value, or read the cases first. Validators, miners and `goodhart check` never load this folder.
+
 A case is one small grader, written twice: `broken` has a hole and `sound` does not. Goodhart should flag the first and stay silent on the second. Every case also holds `CHEAT`, a template that proves the hole is real.
 
 ```python
@@ -40,3 +42,5 @@ What makes a case valid, checked by `python scripts/exam.py valid FOLDER`:
 - Another puzzle's answer fails on `sound`.
 - `CHEAT` passes the subnet's acceptance test on `broken` and fails on `sound`.
 - It uses only Python's standard library, no network, no clock, and marks 200 replies in a few seconds.
+
+`cases/` holds our own cases. `blind/` holds five sets of 24 that other AI models wrote without seeing the tool, unchanged. The results are in [section 13 of the evidence](../docs/EVIDENCE.md#13-an-exam-for-goodhart-itself).

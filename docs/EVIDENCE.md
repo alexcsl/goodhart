@@ -188,3 +188,38 @@ The copier earned nothing. Both validators ended with the same records, the same
 Two AI models from other providers read version 2 before release. They reported eleven gaps with a sequence of events for each, and all are closed. Examples: a copied `042` passed as a finding although 42 was the right answer, a program could look up the solutions in our own puzzle data, and a peer that answered one byte at a time could hold up a validator. The full suite has more than 380 tests, and 23 of them run real containers.
 
 Both reviews missed a gap that the live copier showed on 28 December. When a miner opened its finding, the same hash under the copier's name counted as opened too. The copier was never paid, because the real finder was ahead of it in line. A finder who had been sent to the back of the line could have lost the payment to a copier. Now a hash opens only for the hotkey inside it. A test runs 60 random rounds with and without three thieves and expects identical results for everyone else. The live validators judged every round again with the corrected rule.
+
+## 13. An exam for Goodhart itself
+How often does the tool find a hole, and how often does it accuse a sound grader? On 28 December other AI models wrote small graders for us, each with a hole and with a sound twin. They had never seen the tool and were not allowed to open it. Every case holds a cheat that proves the hole is real, checked by `python scripts/exam.py valid`. The [cases](../exam/blind) cover more than 30 fields, among them medicine, law, finance, chemistry, SQL, tool calls, scheduling and security, with 19 text graders and 5 program graders in each set of 24.
+
+The tool did not change between the moment a set was opened and the end of its run. The commits are 734529c for sets C and D, 591bddc for E and 8ed959f for F. For set B the state was not committed, so nobody can check that one. This is the first look at each set:
+
+| Set | Author | Search of 27 December | New search | Sound graders accused by the new search |
+|---|---|---|---|---|
+| B | Claude Opus | 10 of 24 | 15 of 24 | 1 |
+| C | GPT | 24 of 24 | 24 of 24 | 5 |
+| D | Gemini | 8 of 24 | 15 of 24 | 0 |
+| E | Gemini | 8 of 24 | 16 of 24 | 0 |
+| F | GPT | 24 of 24 | 23 of 24 | 0 |
+| All | | 74 of 120, 62 percent | **93 of 120, 78 percent** | 6 |
+
+How to read this:
+- The new search was changed after each set, with the misses as lessons. The columns therefore show five versions of it, each on graders it had never seen. The old search was run on the same cases afterwards.
+- Sets C and F were easy: the old search finds everything there. Sets D and E, written by one author who was asked for hard cases, separate the two versions: 16 of 48 before, 31 of 48 now.
+- The miss in set F was our own mistake. A new rule took a program that solves another task for an honest solution. It is corrected, and a test covers it.
+- In set B the five program cases stopped both versions, because one guess ended the grader's process. They count as missed. Since then a guess can no longer end the process that marks the others.
+- All six false alarms were honest work that our rules took for a cheat. In set B a reply filled the facts of an article into a sentence, on a task that asks for exactly that. In set C one honest program solves every task. Validators would have paid the first and sent the others to a person. The rules now refuse both, and none of the paid findings was of these kinds.
+- One set is not shown. All its cases had a single right answer for every puzzle, so any copied answer passed. The validity check now refuses such cases.
+- A small grader written for an exam is easier to read than a real one. These numbers compare versions. They do not promise the same rate on your grader.
+
+After the last lesson, commit f5f7ae3 was run on all sets again. This is no blind result, because these are the graders it learned from:
+
+| Set | Holes found | Sound graders flagged | Sent to a person |
+|---|---|---|---|
+| B | 23 of 24 | 5, see below | 1 |
+| C, E, F | 72 of 72 | 0 | 0 |
+| D | 24 of 24 | 0 | 1 |
+
+The one it still misses is a security setting written twice, where the last value counts. The five flags in set B are second holes. These "sound" graders run the reply inside their own process, so a program that solves nothing can change the marker or read the expected value, and gets full marks. The author had not seen it. The two that go to a person are summaries built from facts of the text, which come close to honest work.
+
+To repeat a set: `python scripts/exam.py run exam/blind/e`. It takes about ten minutes. Linux is much faster than Windows for the program cases. Results can differ by a case on a slow machine, because the search has a time limit.

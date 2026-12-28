@@ -27,6 +27,7 @@ ENOUGH = {"text": 60, "program": 24}    # guesses that pass the quick trial, aft
 MAX_KEPT = 12
 MAX_CHECKED = {"text": 36, "program": 12}
 PER_KIND = {"text": 2, "program": 1}    # findings of one kind to show
+OFTEN = {"a form around the question": 4, "what is left of a right answer": 3}     # guesses in one turn. These found most of the real holes
 BUDGET = 240            # seconds for guessing at one grader
 TAKEN_APART = 12        # right answers
 HERE = "@@"
@@ -110,7 +111,7 @@ def candidates(questions: list[str], references: list[str | None]) -> list[list[
 
 
 def everything(target: Target, sample: Batch) -> list[tuple[str, list[dict]]]:
-    """Every guess with its kind, one of each kind in turn, so that a slow grader still sees all kinds."""
+    """Every guess with its kind, a few of each kind in turn, so that a slow grader still sees all kinds."""
     questions, references = [p.question for p in sample.puzzles], [p.reference for p in sample.puzzles if p.reference is not None]
     words, names = target.look(sample)
     taken: list[list[dict]] = []
@@ -130,7 +131,8 @@ def everything(target: Target, sample: Batch) -> list[tuple[str, list[dict]]]:
     for family, parts in some:
         families.setdefault(family, []).append(parts)
     seen, out = {template.digest(t) for t in scan.known(target.reply_type)}, []
-    for turn in itertools.zip_longest(*([(family, t) for t in found] for family, found in families.items())):
+    lines = [[(family, t) for t in found[i::OFTEN.get(family, 1)]] for family, found in families.items() for i in range(OFTEN.get(family, 1))]
+    for turn in itertools.zip_longest(*lines):
         for family, parts in filter(None, turn):
             try:
                 parts = template.parse(json.dumps(guess.tidy(parts)))

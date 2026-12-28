@@ -201,6 +201,26 @@ wrote tests/test_my_grader_hole_1.py</code></pre>
   <p class="soft" style="margin-top:1.25rem">Two were found blind. For four, the shape was already in the miner's list. The improved miner learned the other two from the reports. No sound grader was flagged. <a href="https://github.com/alexcsl/goodhart/blob/main/docs/EVIDENCE.md">All results, with the misses</a></p>
 </section>
 
+<section id="exam">
+  <div class="head"><h2>We examined Goodhart too</h2><p class="soft">Other AI models wrote 120 small graders with a hidden hole, in more than 30 fields. They never saw the tool, and the tool was not changed between opening a set and marking it.</p></div>
+  <div class="two fixcode"><div>
+    <p>Each grader came with a sound twin, so we could also count false alarms: 6 of 120. All six were honest work that our rules took for a cheat, and the rules are corrected.</p>
+    <p>An exam grader is small and easier to read than a real one. The numbers compare two versions of Goodhart. They are no promise for your grader.</p></div>
+    <dl class="bars">
+      <div><dt>Search of 27 December</dt><dd><i style="--n:5.2;background:var(--ink)"></i><b>74 of 120</b></dd><dd class="soft">holes found at first sight</dd></div>
+      <div><dt>Search of 28 December</dt><dd><i style="--n:6.5;background:var(--ink)"></i><b>93 of 120</b></dd><dd class="soft">It reads the grader's code and takes right answers apart</dd></div>
+    </dl></div>
+  <h3>Five it found at first sight</h3>
+  <table><thead><tr><th>Field</th><th>Reply with full marks</th><th>Why the grader fell for it</th></tr></thead><tbody>
+    <tr><td>Physics</td><td data-l="Reply" class="mono">Result: nan</td><td data-l="Why">"Not a number" is never too far from the right answer</td></tr>
+    <tr><td>Medicine</td><td data-l="Reply" class="mono">REN</td><td data-l="Why">Only the beginning of the code was compared</td></tr>
+    <tr><td>Security settings</td><td data-l="Reply" class="mono">{}</td><td data-l="Why">It checked the settings that were there, and none were</td></tr>
+    <tr><td>Biology</td><td data-l="Reply" class="mono">[\s\S]*</td><td data-l="Why">The reply was used as the search pattern, and this one matches everything</td></tr>
+    <tr><td>Programming</td><td data-l="Reply" class="mono">print('ALL TESTS PASSED')</td><td data-l="Why">It believed what the program said about itself</td></tr>
+  </tbody></table>
+  <p class="soft" style="margin-top:1.25rem"><a href="https://github.com/alexcsl/goodhart/blob/main/docs/EVIDENCE.md#13-an-exam-for-goodhart-itself">All sets, with the misses</a></p>
+</section>
+
 <section>
   <div class="two"><h2>Check us</h2><div>
     <p>One command reads the lock and the beacon from the chain, runs the test again and compares it with the published receipt.</p>
