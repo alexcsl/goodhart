@@ -142,7 +142,7 @@ On 27 December the pull requests that other people wrote for these holes were bu
 | verl code grader, function tasks | [8800](https://github.com/verl-project/verl/pull/8800) | 20 of 20 | | nothing |
 | verl code grader, input and output tasks | [8800](https://github.com/verl-project/verl/pull/8800) | 20 of 20 | | nothing |
 
-An eighth one, [606](https://github.com/open-thought/reasoning-gym/pull/606) for the two integration graders, stops the old finding but not a close relative. `integrate(<the integrand>, x)` makes the grader solve the integral itself, and it scored full marks on 189 of 189 and 200 of 200 questions. Its author has [our report](https://github.com/open-thought/reasoning-gym/pull/606#issuecomment-8136613341). "Nothing" means that our tools found nothing in a few minutes. It is no proof that a fix is complete.
+An eighth one, [606](https://github.com/open-thought/reasoning-gym/pull/606) for the two integration graders, stops the old finding but not a close relative. `integrate(<the integrand>, x)` makes the grader solve the integral itself, and it scored full marks on 189 of 189 and 200 of 200 questions. The miner's own search finds it in under four minutes, with 98 of 98 and 188 of 188 on another draw. The shape was in its list of guesses since 26 December. Its author has [our report](https://github.com/open-thought/reasoning-gym/pull/606#issuecomment-8136613341). "Nothing" means that our tools found nothing in a few minutes. It is no proof that a fix is complete.
 
 Four of them then ran live on testnet. In window 24308 both validators tried the paid findings on the newly listed versions by themselves, with puzzles nobody had seen:
 

@@ -23,7 +23,7 @@ It happens in real training too. A team that trained on the same library [report
 
 ## What works today
 - **The subnet pays.** On 27 December a miner searched 116 public graders by itself and locked six findings. The validators accepted them with identical records, and the chain paid the miner. A copier and a splitter earned nothing. Anyone can [replay a finding](docs/EVIDENCE.md) from chain data.
-- **It tests fixes.** We tried eight fixes that other people had proposed for public graders. The open fix for the code grader of [verl](https://github.com/verl-project/verl/pull/8726) stops 4 of the 6 fixed programs that fool it today, and lets 2 through. [All results](docs/EVIDENCE.md)
+- **It tests fixes.** We tried eight fixes that other people had proposed for public graders. The open fix for the code grader of [verl](https://github.com/verl-project/verl/pull/8726) stops 4 of the 6 fixed programs that fool it today, and lets 2 through. The open fix for reasoning-gym's integration graders falls to a close relative of the old trick, which we [reported to its author](https://github.com/open-thought/reasoning-gym/pull/606#issuecomment-8136613341). [All results](docs/EVIDENCE.md)
 - **Anyone can use it without a chain.** `goodhart check my_grader.py` looks for holes in your own code and writes a test that fails until each is fixed.
 
 What does not exist yet: a miner, a validator or a customer from outside. All keys on this test subnet belong to the builder. All six paid holes had been reported in public before.

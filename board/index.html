@@ -152,7 +152,8 @@ footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;color:var(--pencil);
     </dl></div>
   <h3>The findings our miner was paid for, tried on their fixes</h3>
   <table><thead><tr><th>Grader</th><th>Proposed fix</th><th>Old finding today</th><th>Old finding on the fix</th><th>New search on the fix</th></tr></thead><tbody id="fixrows"></tbody></table>
-  <p class="soft" style="margin-top:1.25rem">The people who wrote these fixes are not connected to Goodhart. Nothing found means only that our own search found nothing.</p>
+  <p style="margin-top:1.25rem">Pull request 606 stops the reply <code class="mono">Integral(...)</code>. Our miner then tried <code class="mono">integrate(...)</code>, which makes the grader solve the problem itself, and got full marks on 188 of 188 new questions. We told the author on 28 December.</p>
+  <p class="soft" style="margin-top:.75rem">The people who wrote these fixes are not connected to Goodhart. Nothing found means only that our own search found nothing.</p>
 </section>
 
 <section id="yours">
@@ -256,8 +257,8 @@ fetch("training.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{data
 
 /* fixes that were tried */
 const PR="https://github.com/open-thought/reasoning-gym/pull/";
-for(const [n,pr] of [["puzzle24",589],["number sorting",582],["number sorting",608],["polynomial multiplication",616],["countdown",639]]){
-  const row=el("tr",{},...[["",n],["Proposed fix",el("a",{href:PR+pr,textContent:pr})],["Today",el("span",{className:"bad",textContent:"full marks"})],["On the fix",el("span",{className:"good",textContent:"no marks"})],["New search",el("span",{textContent:"found nothing"})]].map(([l,c])=>{const d=el("td");d.dataset.l=l;d.append(c);return d}));$("fixrows").append(row)}
+for(const [n,pr,hole] of [["intermediate integration",606,"https://github.com/open-thought/reasoning-gym/pull/606#issuecomment-8136613341"],["puzzle24",589],["number sorting",582],["number sorting",608],["polynomial multiplication",616],["countdown",639]]){
+  const row=el("tr",{},...[["",n],["Proposed fix",el("a",{href:PR+pr,textContent:pr})],["Today",el("span",{className:"bad",textContent:"full marks"})],["On the fix",el("span",{className:"good",textContent:"no marks"})],["New search",hole?el("a",{href:hole,className:"bad",textContent:"full marks again, reported"}):el("span",{textContent:"found nothing"})]].map(([l,c])=>{const d=el("td");d.dataset.l=l;d.append(c);return d}));$("fixrows").append(row)}
 
 /* board */
 const short=s=>s.slice(0,6)+"…"+s.slice(-4),name=s=>{const [project,grader]=s.split("/");return grader.replaceAll("_"," ")+(project==="reasoning-gym"?"":` (${project})`)};

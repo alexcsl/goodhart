@@ -121,3 +121,35 @@ def test_a_validator_that_was_away_still_looks_again(monkeypatch):
     v.chain = types.SimpleNamespace(validators=lambda: {}, targets_digest=lambda: "x", beacon=lambda *_: None)
     v.look_again = lambda window, on_time: asked.append((window, on_time))
     assert v.step() is False and asked == [(7, False)]
+
+
+def test_new_rules_put_the_old_rounds_aside_once(tmp_path):
+    from goodhart import rounds
+    from neurons.validator import renew
+
+    renew(tmp_path)
+    assert [p.name for p in tmp_path.iterdir()] == ["rules.json"]
+    (tmp_path / "rounds").mkdir()
+    (tmp_path / "rounds" / "7.json").write_text("{}")
+    renew(tmp_path)
+    assert (tmp_path / "rounds" / "7.json").exists(), "the same rules keep the results"
+    (tmp_path / "rules.json").write_text(str(rounds.RULES - 1))
+    renew(tmp_path)
+    renew(tmp_path)
+    aside, = tmp_path.glob("rounds-rules-*")
+    assert (aside / "7.json").exists() and not (tmp_path / "rounds").exists()
+
+
+def test_a_peer_with_other_rules_is_named_and_not_called_a_liar(monkeypatch, caplog):
+    from goodhart import rounds, transport
+
+    v = node(0)
+    v.peers, v.rounds = {"me": (b"", ""), "other": (b"", "http://x")}, {7: rounds.Round(7)}
+    seen = {"history": {"7": "different"}, "rules": rounds.RULES}
+    monkeypatch.setattr(transport, "status", lambda url: seen)
+    v.compare()
+    assert "different history from window 7" in caplog.text
+    caplog.clear()
+    seen["rules"] = rounds.RULES - 1
+    v.compare()
+    assert "needs an update" in caplog.text and "different history" not in caplog.text

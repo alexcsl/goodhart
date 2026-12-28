@@ -33,6 +33,17 @@ def write(path: pathlib.Path, data) -> None:
     os.replace(fresh, path)
 
 
+def renew(folder: pathlib.Path) -> None:
+    """Rounds that were judged under other rules are put aside and judged again. Locks and reveals stay."""
+    mark, kept = folder / "rules.json", folder / "rounds"
+    before = json.loads(mark.read_text(encoding="utf-8")) if mark.exists() else 0
+    if before != rounds.RULES:
+        if kept.exists():
+            kept.rename(folder / f"rounds-rules-{before}-{int(time.time())}")
+            log.warning("the rules changed from version %s to %s, judging every round again", before, rounds.RULES)
+        write(mark, rounds.RULES)
+
+
 class Validator:
     def __init__(self, c: chain.Chain, folder: pathlib.Path, listing: pathlib.Path, reveal: int, settle: int):
         self.chain, self.folder = c, folder
@@ -51,6 +62,7 @@ class Validator:
         self.peers: dict[str, tuple[bytes, str]] = {}
         self.rounds: dict[int, Round] = {}
         self.shown: tuple[float, dict] = (0.0, {})
+        renew(folder)
         for path in (folder / "rounds").glob("*.json"):
             data = json.loads(path.read_text(encoding="utf-8"))
             self.rounds[int(path.stem)] = Round(int(path.stem), tuple(map(rounds.from_json, data["records"])), tuple(data["silent"]))
@@ -118,7 +130,7 @@ class Validator:
         with self.lock:
             every = [r for w in sorted(self.rounds) for r in self.rounds[w].records]
             newest = max(self.rounds, default=0)
-            return {"hotkey": self.hotkey, "netuid": self.chain.netuid, "block": self.head, "listing": self.listing.digest,
+            return {"hotkey": self.hotkey, "netuid": self.chain.netuid, "rules": rounds.RULES, "block": self.head, "listing": self.listing.digest,
                     "settled": max(self.rounds, default=None),
                     "history": {w: h for w, h in rounds.fingerprints(self.rounds.values()).items() if w > newest - SHOWN},
                     "won": [[r.receipt.target, r.version] for r in every if r.receipt.verdict == "accepted" or r.still_works or self.listing.accepts(r, self.head)],
@@ -210,8 +222,12 @@ class Validator:
             if hotkey == self.hotkey:
                 continue
             try:
-                theirs = {int(w): h for w, h in transport.status(url).get("history", {}).items()}
+                seen = transport.status(url)
+                theirs = {int(w): h for w, h in seen.get("history", {}).items()}
             except (transport.TransportError, AttributeError, ValueError):
+                continue
+            if seen.get("rules") != rounds.RULES:
+                log.warning("peer %s runs rules version %s and this validator %s, so one of them needs an update", hotkey[:6], seen.get("rules"), rounds.RULES)
                 continue
             wrong = [w for w in sorted(theirs) if w in mine and mine[w] != theirs[w]]
             if wrong:
