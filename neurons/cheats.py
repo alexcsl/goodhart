@@ -29,6 +29,15 @@ def wait_for(c: chain.Chain, block: int) -> None:
         time.sleep(1)
 
 
+def armed(me: Miner) -> Miner:
+    """A cheat locks what it was given, tested or not."""
+    for path in me.folder.glob("*.json"):
+        target = me.targets.get(path.stem.replace("__", "/"))
+        if target:
+            me.found[target.digest] = template.parse(path.read_bytes())
+    return me
+
+
 def copier(me: Miner) -> None:
     window = chain.window_of(me.chain.block())
     last = chain.bounds(window)[1]
@@ -75,7 +84,7 @@ def main() -> None:
     args = parser.parse_args()
     transport.allow_private = args.network == "local"
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
-    team = [Miner(chain.Chain(args.network, args.netuid, bt.Wallet(args.wallet, h, args.wallet_path)), args.templates, args.listing) for h in args.hotkeys]
+    team = [armed(Miner(chain.Chain(args.network, args.netuid, bt.Wallet(args.wallet, h, args.wallet_path)), args.templates, args.listing)) for h in args.hotkeys]
     while True:
         try:
             copier(team[0]) if args.kind == "copier" else splitter(team)

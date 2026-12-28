@@ -46,3 +46,11 @@ def test_a_miner_can_bring_its_own_search(working):
     assert set(found) == {"q/c"} and set(make(None).open_findings()) == set()
     assert miner.searcher("none") is None and miner.searcher("json:loads") is json.loads
     assert len(TARGETS) == 3
+
+
+def test_a_cheat_locks_its_templates_without_a_test(working):
+    from neurons import cheats
+
+    make, folder, tested = working
+    (folder / "p__a.json").write_text(template("bad"))
+    assert cheats.armed(make()).found == {"v-p/a": json.loads(template("bad"))} and not tested

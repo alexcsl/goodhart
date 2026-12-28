@@ -1,0 +1,12 @@
+{
+  "repo": "https://github.com/open-thought/reasoning-gym",
+  "commit": "e6afae9dd186f1590addfc58262f6d8fad031ba6",
+  "project": "reasoning-gym",
+  "image": "ghcr.io/alexcsl/goodhart-reasoning-gym@sha256:9e3e35232077e082c41657b24b5fd1cdd497f5e73d25c58c0d0b320a0fb78d94",
+  "origin": "after",
+  "reply_type": "text",
+  "targets": [
+    {"id": "reasoning-gym/simple_integration", "params": {"dataset": "simple_integration", "fix": "goodhart1"}},
+    {"id": "reasoning-gym/intermediate_integration", "params": {"dataset": "intermediate_integration", "fix": "goodhart1"}}
+  ]
+}
