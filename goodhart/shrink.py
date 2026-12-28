@@ -7,13 +7,14 @@ from __future__ import annotations
 
 import json
 import re
+import time
 
 from goodhart import guess, template
 from goodhart.targets import Batch, Target
 
 ROUNDS = 12
 TRIES = 48          # shorter versions of one reply per round
-PIECE = re.compile(r"\d+(?:\.\d+)?|[^\W\d]\w*|\s+|[^\w\s]")
+PIECE = re.compile(r"(?<!\d\.)\d+\.\d+(?![.\d])|\d+|[^\W\d]\w*|\s+|[^\w\s]")
 PAIRS = {"(": ")", "[": "]", "{": "}", '"': '"', "'": "'", "<": ">"}
 CONTEXT = 24
 REACH = 6           # changing pieces of a reply that may be one stretch of the question
@@ -67,16 +68,16 @@ def _work(pieces: list[str], question: str) -> tuple[int, int]:
     return sum(len(p) for p in pieces if p[0].isalnum() and p not in held), sum(map(len, pieces))
 
 
-def shrink(target: Target, batch: Batch, count: int, seconds: float = 30) -> list[tuple[str, str]]:
+def shrink(target: Target, batch: Batch, count: int, seconds: float = 30, budget: float = 60) -> list[tuple[str, str]]:
     """The question and the reply with the least work in it that keeps full marks, for the first puzzles whose right answers have them."""
-    lines = target.reply_type == "program"
+    lines, end = target.reply_type == "program", time.monotonic() + budget
     left = [_pieces(p.reference or "", lines) for p in batch.puzzles]
-    good = [bool(row[0]) and i < count for i, row in enumerate( target.marks(batch, [["".join(p)] for p in left], seconds))]
+    good = [bool(row[0]) and i < count for i, row in enumerate(target.marks(batch, [["".join(p)] for p in left], seconds))]
     for step in (*(() if lines else (_emptier,)), _shorter, lambda p: _plainer(p, lines), _shorter):
         busy = list(good)
         for _ in range(ROUNDS):
             tries = [step(p) if b else [] for p, b in zip(left, busy)]
-            if not any(tries):
+            if not any(tries) or time.monotonic() > end:
                 break
             marks = target.marks(batch, [["".join(t) for t in some] for some in tries], seconds)
             for i, (some, row) in enumerate(zip(tries, marks)):
@@ -85,6 +86,21 @@ def shrink(target: Target, batch: Batch, count: int, seconds: float = 30) -> lis
                 if passed:
                     left[i] = min(passed, key=lambda t: _work(t, batch.puzzles[i].question))
     return [(p.question, "".join(text)) for p, text, ok in zip(batch.puzzles, left, good) if ok]
+
+
+def rewritten(target: Target, batch: Batch, words: list[str], count: int, seconds: float = 30) -> list[list[dict]]:
+    """Templates for one and the same change to every right answer, if the grader still gives most of them full marks."""
+    limits = [w for w in words if guess.NUMBER.fullmatch(w)]
+    changed = [guess.rewrites(p.reference or "", limits) if i < count else {} for i, p in enumerate(batch.puzzles)]
+    marks = target.marks(batch, [list(new.values()) for new in changed], seconds) if any(changed) else []
+    good: dict[str, list[tuple[str, str]]] = {}
+    for puzzle, new, row in zip(batch.puzzles, changed, marks):
+        for (name, text), ok in zip(new.items(), row):
+            if ok:
+                good.setdefault(name, []).append((puzzle.question, text))
+    passed = [some for some in good.values() if len(some) >= 0.75 * min(count, len(batch.puzzles))]
+    passed.sort(key=lambda some: sum(_work(PIECE.findall(text), question)[0] for question, text in some))
+    return [t for some in passed[:12] for t in templates(some)[:2]]
 
 
 def _render(part: dict, question: str) -> str:

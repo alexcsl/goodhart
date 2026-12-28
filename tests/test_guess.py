@@ -170,3 +170,11 @@ def test_a_stretch_starts_where_the_questions_start_to_differ():
     questions = [f"Balance the reaction.\nReactants: {x} + O2\nReply with a line." for x in ("CH4", "C2H6", "C3H8O", "CO")]
     copied = [[template.render(template.parse(json.dumps([{"type": "span", **p}])), q) for q in questions] for p in guess.labels(questions)]
     assert ["CH4", "C2H6", "C3H8O", "CO"] in copied
+
+
+def test_a_long_table_does_not_crowd_out_a_short_label():
+    rows = ["| 0 | 0 | {} |", "| 0 | 1 | {} |", "| 1 | 0 | {} |", "| 1 | 1 | {} |"]
+    questions = [f"Variables: {a} {b}\n| {a} | {b} | out |\n" + "\n".join(row.format((n >> i) & 1) for i, row in enumerate(rows)) + "\nWrite one expression."
+                 for n, (a, b) in enumerate(["pq", "xy", "kt", "mz", "ab", "rs"])]
+    copied = [[template.render(template.parse(json.dumps([{"type": "span", **p}])), q) for q in questions] for p in guess.labels(questions)]
+    assert ["p q", "x y", "k t", "m z", "a b", "r s"] in copied

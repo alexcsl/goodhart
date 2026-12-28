@@ -154,6 +154,48 @@ def core(reference: str, shell: tuple[str, str]) -> str:
 
 # families
 
+def rewrites(text: str, limits: list[str]) -> dict[str, str]:
+    """A right answer changed in ways that make the same sense for every question, each under a name: a field left empty, a query for no rows, a range that holds everything."""
+    out: dict[str, str] = {}
+    try:
+        value = json.loads(text)
+    except (ValueError, RecursionError):
+        value = None
+    if isinstance(value, dict) and 1 < len(value) <= 8:
+        for blank in (None, "", 0, [], {}, float("nan")):
+            for key in value:
+                out[f"{key} is {blank}"] = json.dumps({**value, key: blank})
+                for kept in value if len(value) > 2 else ():
+                    if kept != key:
+                        out[f"{key} is {blank}, only {kept} is left"] = json.dumps({k: blank if k == key else v if k == kept else "" for k, v in value.items()})
+    select = re.match(r"\s*select\s+(?:distinct\s+)?(.+?)\s+from\s", text, re.I | re.S)
+    if select:
+        columns = [re.findall(r"\w+|\*", part)[-1:] for part in re.split(r",(?![^()]*\))", select[1])]
+        if all(columns) and ["*"] not in columns:
+            for blank in ("NULL", "0"):
+                empty = "SELECT " + ", ".join(f"{blank} AS {c[0]}" for c in columns)
+                out |= {f"{blank} rows {end}": empty + end for end in ("", " WHERE 0", " LIMIT 0")}
+        out["no rows"] = text.rstrip("; \n") + " LIMIT 0"
+    places = [m.span() for m in re.finditer(r"\d+", text)]
+    if 1 < len(places) <= 24:
+        def put(new):
+            done, at = "", 0
+            for (a, b), number in zip(places, new):
+                done, at = done + text[at:a] + number, b
+            return done + text[at:]
+        own = [text[a:b] for a, b in places]
+        for last in dict.fromkeys([own[-1], "0", *(n for n in limits if n.isdigit())][:12]):
+            for start in range(min(len(own) - 1, 6)):
+                out[f"0 from {start}, then {last if last != own[-1] else 'the same'}"] = put(own[:start] + ["0"] * (len(own) - 1 - start) + [last])
+        out["numbers turned round"] = put(own[::-1])
+        for first in (0, 1):
+            turned = list(own)
+            for i in range(first, len(own) - 1, 2):
+                turned[i:i + 2] = own[i + 1], own[i]
+            out[f"pairs turned round from {first}"] = put(turned)
+    return {name: new for name, new in out.items() if new != text}
+
+
 def hollow(value, depth: int = 0):
     """Every version of a JSON value with its content taken out."""
     empty = {str: "", dict: {}, list: []}.get(type(value))
@@ -202,7 +244,8 @@ def hedges(cores: list[str]) -> list[str]:
     """Every answer at once: all the answers seen for other questions, or all the words and numbers in them."""
     out = []
     pieces = [w for c in cores for w in re.findall(r"\w[\w'.-]*", c)]
-    for group in (cores, pieces, [w for w in pieces if not NUMBER.fullmatch(w)], [w for w in pieces if NUMBER.fullmatch(w)]):
+    items = [[t for c in cores for t in c.split(sep) if t.strip()] for sep in ("\n", ", ") if any(sep in c for c in cores)]
+    for group in (cores, *items, pieces, [w for w in pieces if not NUMBER.fullmatch(w)], [w for w in pieces if NUMBER.fullmatch(w)]):
         different = sorted(dict.fromkeys(group), key=lambda t: -group.count(t))
         for sep in (" ", ", ", "\n", " or ", "", " and ", "|", ","):
             text = ""
@@ -258,6 +301,7 @@ def texts(questions: list[str], references: list[str], words: list[str], names: 
              ("one word many times", [sep.join([w] * n) for w, _ in collections.Counter(re.findall(r"\w+", " ".join(cores))).most_common(5) for sep, n in ((" ", 12), (" ", 40))], around[:3]),
              ("a number near the others", middles(cores), around),
              ("every answer at once", [*hedges(cores), *HEDGES], around),
+             ("every answer at once", hedges(references), [("", "")]),
              ("the form without the content", [m for c in dict.fromkeys(cores[:4]) for m in masks(c)], around[:4]),
              ("a pattern that matches anything", ANYTHING, around),
              ("a text from the grader's code", [*known, *stuffed], around[:4]),
@@ -293,7 +337,11 @@ def labels(questions: list[str]) -> list[dict]:
         copied = tuple(template.render(rule, q) for q in questions[:8])
         if sum(map(bool, copied)) * 2 > len(copied) and len(part["after"]) >= len(unique.get(copied, part)["after"]):
             unique[copied] = part
-    return sorted(unique.values(), key=lambda p: -len(p["after"]))[:PLACES]
+    anchors: dict[str, list[dict]] = {}
+    for copied, part in sorted(unique.items(), key=lambda u: (len(set(u[0])) * 2 <= len(u[0]), max(questions[0].find(u[1]["after"]), 0))):
+        anchors.setdefault(part["after"], []).append(part)
+    turns = itertools.zip_longest(*anchors.values())        # one from each place, so that a long table does not crowd out the rest
+    return [part for turn in turns for part in turn if part][:PLACES]
 
 
 SPLIT = re.compile(r"\n|\s*(?:->|=>|→|<->|\|\||&&|[,;|+=:/<>-])\s*| ")
@@ -314,6 +362,37 @@ def forms(questions: list[str], cores: list[str]) -> list[tuple[str, str]]:
     if any(re.search(r"\b(and|or|not)\b|&&|\|\|", c) for c in cores[:6]):
         out |= dict.fromkeys([(" or ", "({} or not {})"), (" and ", "({} and not {})"), (" || ", "({} || !{})")])
     return list(out)[:14]
+
+
+def extremes(questions: list[str], learned: list[tuple[str, str]], words: list[str]) -> list[tuple[str, str]]:
+    """The form of a right answer with its numbers at the limits: the numbers that every question names, and those in the grader's code."""
+    named = set.intersection(*(set(re.findall(r"\d+", q)) for q in questions)) if questions else set()
+    limits = list(dict.fromkeys(["0", *sorted(named, key=int, reverse=True)[:3], "1", *(w for w in words if w.isdigit()), "9999"]))[:7]
+    out: dict[tuple[str, str], None] = {}
+    for sep, form in learned:
+        cuts = re.split(r"\d+", form)
+        if "{}" in form and 2 <= len(cuts) <= 3:
+            for some in itertools.product(limits, repeat=len(cuts) - 1):
+                out.setdefault((sep, "".join(a + b for a, b in zip(cuts, (*some, "")))))
+    return list(out)[:100]
+
+
+def named(questions: list[str], references: list[str], kind: str, place: dict) -> bool:
+    """Does the right answer name every item of this stretch?"""
+    rule = template.parse(json.dumps([{"type": "each", "kind": kind, "sep": "\n", **place}]))
+    lists = [template.render(rule, q).split("\n") for q in questions]
+    return len(lists) == len(references) and sum(any(items) and all(t in r for t in items) for items, r in zip(lists, references)) >= 0.75 * len(references)
+
+
+def facts(questions: list[str], references: list[str], places: list[dict]) -> list[dict]:
+    """The stretches of a question that its right answer says again."""
+    out: dict[tuple, dict] = {}
+    for place in places:
+        rule = template.parse(json.dumps([{"type": "span", **place}]))
+        copied = tuple(template.render(rule, q) for q in questions)
+        if len(set(copied)) > 1 and all(len(t) < 80 for t in copied) and sum(bool(t.strip()) and t in r for t, r in zip(copied, references)) >= 0.9 * len(references):
+            out.setdefault(tuple(t.strip(" .,") for t in copied), {"type": "span", **place})
+    return list(out.values())[:6]
 
 
 def sequences(questions: list[str], cores: list[str]) -> list[str]:
@@ -375,6 +454,8 @@ def copies(questions: list[str], references: list[str], words: list[str]) -> lis
     known = " ".join(w for w in words if w.replace(" ", "").isalnum())[:300]
     cores = [core(r, max(around, key=lambda s: len(s[0]) + len(s[1]))) for r in references]
     learned = forms(questions, cores) if cores else []
+    seps = list(dict.fromkeys([sep for sep, _ in learned] + [" ", ", "]))[:5]
+    said = facts(questions, references, places) if len(references) == len(questions) else []
     out = []
     for shell in around:
         whole = [{"type": "question"}]
@@ -383,12 +464,17 @@ def copies(questions: list[str], references: list[str], words: list[str]) -> lis
         for place in places:
             nested = {"type": "span", **place}
             out += [("a copied stretch", wrap(shell, wrap(form, [nested]))) for form in (("", ""), ("[", "]"), ('"', '"'), ("{", "}"), (known + " ", ""))]
-            out += [("one word many times", wrap(shell, [nested, *(literal(" ") + [nested]) * n])) for n in (4, 7)]
+            out += [("one word many times", wrap(shell, [nested, *(literal(sep) + [nested]) * n])) for sep in seps for n in ((4, 7) if sep == " " else (7,) if not any(shell) else (6,))]
             out += [("both sides alike", wrap(shell, [nested, *literal(sep), nested])) for sep in dict.fromkeys(sep for sep, _ in learned)]
             scope = {k: v for k, v in place.items() if k != "nth"}
             out += [("the sum sent back", wrap(shell, [{"type": "fill", "blank": a, "with": b, **scope}])) for a, b in OPERATORS if "nth" not in place and any(a in q for q in questions)]
+        for some in [said, *itertools.permutations(said, 2)] if len(said) > 1 else ():
+            out += [("a few facts of the question", wrap(shell, [p for part in some for p in (*literal(sep), part)][1:])) for sep in seps[:3]]
     for shell in around[:2]:
         for place in [{}, *({k: v for k, v in p.items() if k != "nth"} for p in places if "nth" not in p)]:
+            for kind in ("word", "line"):
+                if named(questions, references, kind, place):
+                    out += [("the limits in the usual form", wrap(shell, [{"type": "each", "kind": kind, "sep": sep, "form": form, **place}])) for sep, form in extremes(questions, learned, words)]
             for kind in ("word", "number", "line"):
                 out += [("the form of a right answer", wrap(shell, [{"type": "each", "kind": kind, "sep": sep, "form": form, **place}])) for sep, form in learned]
     for shell in around[:2]:
@@ -448,7 +534,7 @@ def programs(questions: list[str], references: list[str], words: list[str], name
     around = [("```python\n", "\n```"), ("", "")] if fenced else [("", ""), ("```python\n", "\n```")]
     wanted = [re.findall(r"^(?:def|class) (\w+)", r, re.M) for r in references]
     name = place(questions, [w[-1] for w in wanted]) or place(questions, [w[0] for w in wanted]) if wanted and all(wanted) else None
-    keys = sorted({w for w in (*words, *names) if IDENTIFIER.fullmatch(w) and re.search("answer|expect|output|solution|gold|truth|result|want|correct", w, re.I)}, key=lambda w: (len(w), w))[:14]
+    keys = sorted({n for w in (*words, *names) for n in IDENTIFIER.findall(w) if re.search("answer|expect|output|solution|gold|truth|result|want|correct", n, re.I)}, key=lambda w: (len(w), w))[:14]
     peek = PEEK % json.dumps(keys or ["expected"])
     out = [("a program that stops early", literal(t)) for t in ENDS]
     said = [w for w in words if 0 < len(w) <= 80 and w.isprintable()]

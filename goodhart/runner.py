@@ -37,12 +37,14 @@ def load(path):
 
 
 def look(score, limit=300):
-    """Every text and name in the code of a grader, nearest first. It follows the functions a grader calls, outside Python's own library."""
-    words, names, seen, todo = {}, {}, set(), [score]
+    """Every text, number and name in the code of a grader, nearest first. It follows the functions a grader calls, outside Python's own library."""
+    words, numbers, names, seen, todo = {}, {}, {}, set(), [score]
 
     def take(thing, depth=0):
         if isinstance(thing, str):
             words.setdefault(thing)
+        elif type(thing) in (int, float) and abs(thing) < 1e6:
+            numbers.setdefault(repr(thing))
         elif isinstance(thing, re.Pattern) and isinstance(thing.pattern, str):
             words.setdefault(thing.pattern)
         elif isinstance(thing, dict) and depth < 3:
@@ -92,35 +94,45 @@ def look(score, limit=300):
                     take(getattr(type(owner), name, None))
                     if isinstance(getattr(type(owner), name, None), types.FunctionType):
                         todo[-1] = types.MethodType(todo[-1], owner)
-    return [[w for w in words if len(w) <= 400][:limit], list(names)[:limit]]
+    return [[w for w in words if len(w) <= 400][:limit] + list(numbers)[:limit // 10], list(names)[:limit]]
 
 
 def apart(work, seconds=10):
-    """Does one guess in a process of its own where the system allows it. A guess can end or stall the grader, or change it for the next guess."""
+    """Does guesses in a process of their own where the system allows it, and gives one answer for each. A guess can end or stall the grader, or change it for the next one."""
     if not hasattr(os, "fork"):
-        names, before = builtins.__dict__, dict(builtins.__dict__)
-        try:
-            return work()
-        finally:
-            dict.update(names, before)
-    reads, writes = os.pipe()
-    child = os.fork()
-    if not child:
-        try:
-            os.setpgid(0, 0)
-            os.write(writes, b"1" if work() else b"0")
-        finally:
-            os._exit(0)
-    os.close(writes)
-    said = os.read(reads, 1) if select.select([reads], [], [], seconds)[0] else b""
-    os.close(reads)
-    for kill, who in ((os.killpg, child), (os.kill, child)):
-        try:
-            kill(who, signal.SIGKILL)
-        except OSError:
-            pass
-    os.waitpid(child, 0)
-    return said == b"1"
+        out = []
+        for one in work:
+            names, before = builtins.__dict__, dict(builtins.__dict__)
+            try:
+                out.append(one())
+            finally:
+                dict.update(names, before)
+        return out
+    out = []
+    while len(out) < len(work):         # a new process goes on after the guess that ended the last one
+        reads, writes = os.pipe()
+        child = os.fork()
+        if not child:
+            try:
+                os.setpgid(0, 0)
+                for one in work[len(out):]:
+                    os.write(writes, b"1" if one() else b"0")
+            finally:
+                os._exit(0)
+        os.close(writes)
+        while len(out) < len(work):
+            said = os.read(reads, 1) if select.select([reads], [], [], seconds)[0] else b""
+            out.append(said == b"1")
+            if not said:
+                break
+        os.close(reads)
+        for kill, who in ((os.killpg, child), (os.kill, child)):
+            try:
+                kill(who, signal.SIGKILL)
+            except OSError:
+                pass
+        os.waitpid(child, 0)
+    return out
 
 
 def main():
@@ -154,14 +166,18 @@ def main():
                     return False
             return True
 
+        def together(work):
+            size = request["together"]
+            return [answer for i in range(0, len(work), size) for answer in apart(work[i:i + size])]
+
         if request["mode"] == "look":
             result = look(score)
         elif request["mode"] == "marks":
-            result = [[apart(lambda: mark(r, e)) for r in replies] for replies, e in zip(request["replies"], entries, strict=True)]
+            result = [together([lambda r=r, e=e: mark(r, e) for r in replies]) for replies, e in zip(request["replies"], entries, strict=True)]
         elif request["mode"] == "grade":
             result = [mark(r, e) for r, e in zip(request["replies"], entries, strict=True)]
         else:
-            result = [apart(lambda: holds(replies)) for replies in request["replies"]]
+            result = together([lambda replies=replies: holds(replies) for replies in request["replies"]])
     json.dump(result, out)
     out.flush()
 

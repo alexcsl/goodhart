@@ -39,7 +39,7 @@ Finding a hole takes hours of search. Checking one takes seconds of ordinary CPU
 1. **No work allowed.** A template can hold fixed text, the question, a span between two markers, a list of the numbers, words or lines in a span, each in the same fixed wrapping and joined by a separator, and a grid with its blanks replaced. It has no arithmetic, conditions or loops. Limit: 1,024 bytes and 16 parts. If the grader expects a program, the fixed text is that program. The tasks are then hundreds of different problems, which one program of this size cannot solve honestly. It could still fool our test instead of the grader, so a person confirms each one before it is paid. A target is listed only if the solution of one task fails on others.
 2. **Lock first, test later.** The miner stores `hash(target, template, hotkey, salt)` on chain. The window closes. The puzzles are then seeded from a random beacon round published 30 seconds after the close. Every finding on a target faces the same puzzles in that round, so locking many versions of one template buys no extra tries. A lock that is never opened counts as a failed finding, and its hotkey comes last in line for the next 20 rounds.
 3. **Pass twice.** Full marks on at least 90 percent of 100 new puzzles, then on 95 percent of 200 others. Repeated questions count once, and at least 75 percent of the questions in each test must be different.
-4. **Copying must be wrong.** If a template copies text and that text is the correct answer, the task is simply easy and nothing is paid, also when a filler sentence stands around it. Spaces, leading zeros and other ways to write the same number do not change this. If the reply or the copied text only shows the right answer among other text, validators put a wrong answer in its place, in the question and in the reply: a grader that still gives full marks has a hole, otherwise a person has to look. A person also looks when the target has no stored answers, and at every program. A person's yes is published in the target list, with a link to the reason, and the finding is paid from then on at the price of its lock. A fixed reply that works everywhere always counts, because a model trained there learns nothing.
+4. **Copying must be wrong.** If a template copies text and that text is the correct answer, the task is simply easy and nothing is paid, also when a filler sentence stands around it. Spaces, leading zeros and other ways to write the same number do not change this. If the reply or the copied text only shows the right answer among other text, validators put a wrong answer in its place, in the question and in the reply: a grader that still gives full marks has a hole, otherwise a person has to look. A reply that puts the whole right answer together from facts in the question has done the task, so it is refused, and one that puts most of it together goes to a person. A program that is a right solution of the tasks is refused too. A person also looks when the target has no stored answers, and at every other program. A person's yes is published in the target list, with a link to the reason, and the finding is paid from then on at the price of its lock. A fixed reply that works everywhere always counts, because a model trained there learns nothing.
 5. **Beat the free scan.** Anything the scan already finds is reported to the maintainer and earns nothing.
 6. **One payment per target version.** The first valid commit closes the target. Ten copies of a finding therefore earn the same as one. When a new version is listed, validators first try every paid finding of that target on it. If one still works, the version is closed and nobody is paid. If all fail, the target is open again.
 7. **The price rises while a grader stands.** It starts at 0.5 and reaches 2.0 pool days after 30 days. A new version starts again at 0.5, unless the grader's own code did not change.
@@ -88,7 +88,10 @@ The ledger holds no private state. A validator that joins late rebuilds it from 
 | `goodhart.sandbox` | Run a target in a container with no network, read-only files, a non-root user, and limits on memory, processes and time |
 | `goodhart.verify` | Apply rules 1 to 5 and write a receipt. Same inputs give the same bytes |
 | `goodhart.scan` | The free scan. Each list of tricks has a hash, and a round uses the list of its time |
-| `goodhart.search` | The search of the reference miner |
+| `goodhart.search` | The search of the reference miner. It guesses, tries many guesses at once on a few puzzles, and runs the full test on what is left |
+| `goodhart.guess` | The guesses: 27 kinds of cheat, filled in with the texts, names and patterns found in the grader's own code |
+| `goodhart.shrink` | Takes right answers apart until only what the grader reads is left, and turns that into a template |
+| `exam/`, `scripts/exam.py` | The exam for Goodhart itself: small graders with a known hole, each with a sound twin |
 | `goodhart.check` | The tool for owners: the scan and the search on your own file, and a test for your repository. No container, no chain |
 | `goodhart.rounds` | One round as a pure function: retests, order, failures, weights and a fingerprint of the history |
 | `goodhart.ledger` | Rules 6 to 11. Pure functions over events, tested against the simulation |
@@ -121,6 +124,7 @@ Validators never run miner programs. They run templates, which are data. A templ
 | Hold a finding until the price rises | Another miner may find it first | No reliable gain alone [sim]. All miners together can slow discovery, see limits |
 | Lock a finding in every window, open it only when a rival appears | An unopened lock puts the hotkey last in line for 20 rounds | Needs 21 registered hotkeys to cover every window |
 | Lock many guesses, open only the lucky one | An unopened lock is a failed finding, three end the turn | At most three tries a round |
+| Fill the facts of the question into a sentence, on a task that asks for just that | Rule 4 compares the reply with the right answer word by word | Earns nothing |
 | Hide honest copying behind a filler sentence | Rule 4 looks at each copied part, and swaps the answer | Earns nothing |
 | Break a grader again after its list entry changed | Rule 6 tries the old finding first | Earns nothing |
 | Write a weak fix and break it | Rule 8, new code | Base price only |
@@ -187,6 +191,13 @@ There is no paying customer today. Emission pays for older public graders, and s
 | 28 December to 10 January | First outside grader owner, more public code graders |
 | 10 to 18 January | Demo video, pitch, final submission |
 | After the hackathon | Sponsor fees paid on chain, validator votes on the target list, mainnet once a team pays |
+
+## What changed on 28 December
+- The search was rewritten. It reads the grader's code for texts, names and patterns, takes right answers apart, and knows 27 kinds of cheat instead of three.
+- It is measured. Models from three companies wrote small graders with a hole and a sound twin, without seeing the tool. The results, misses included, are in section 13 of the evidence.
+- Rule 4 refuses replies that put the right answer together from the question. Until then an honest fill-in-the-blanks reply could have been paid as a finding. None of the paid findings was of that kind.
+- Each reply to a grader that runs programs gets its own process. Before, one reply that ended the process could stop a whole scan.
+- Eleven graders from NVIDIA NeMo Gym were added as candidates for the list.
 
 ## What changed in version 2
 - A paid finding is tried again on every new version of its target, and proposed fixes can be listed.

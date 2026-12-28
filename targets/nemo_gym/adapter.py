@@ -188,42 +188,6 @@ def structured_outputs(rng):
     return f"Document:\n{text}\n\nExtract the data as JSON that follows this schema:\n{json.dumps(schema)}", json.dumps(chosen), {"schema_str": json.dumps(schema), "schema_type": "json", "response_mode": "text"}
 
 
-def ruler(rng):
-    """Two kinds of long document: a value behind a key, and variables that hold a value."""
-    noise = ("The grass is green. The sky is blue.", "The sun is yellow. Here we go.", "There and back again.")
-    names = ["".join(rng.choices("ABCDEFGHJKLMNPQRSTUVWXYZ", k=5)) for _ in range(12)]
-    if rng.random() < 0.5:
-        values = {n.lower(): str(rng.randint(1000000, 9999999)) for n in names}
-        key = rng.choice(list(values))
-        lines = [f"One of the special magic numbers for {k} is: {v}." for k, v in values.items()]
-        ask, outputs, subset = f"What is the special magic number for {key} mentioned in the provided text?", [values[key]], "niah_multikey_1"
-    else:
-        chains = [names[:4], names[4:8], names[8:]]
-        values = rng.sample(range(10000, 99999), 3)
-        lines = [f"VAR {c[0]} = {v}" if i == 0 else f"VAR {c[i]} = VAR {c[i - 1]}" for c, v in zip(chains, values) for i in range(4)]
-        pick = rng.randrange(3)
-        ask, outputs, subset = f"Find all variables that are assigned the value {values[pick]} in the text above.", chains[pick], "vt"
-    rng.shuffle(lines)
-    text = " ".join(f"{line} {rng.choice(noise)}" for line in lines)
-    return f"Some information is hidden in the following text.\n{text}\nQuestion: {ask}", " ".join(outputs), {"outputs": outputs, "length": len(text), "subset": subset}
-
-
-FINDINGS = {"Hypertension": "BP {a}/{b} mmHg on two visits", "Elevated hemoglobin A1c": "HbA1c {c}%", "Albuminuria": "urine albumin-to-creatinine ratio {d} mg/g", "Polyuria": "passes urine about {e} times a night",
-            "Atrial fibrillation": "ECG irregularly irregular, rate {a}", "Anemia": "Hgb {c} g/dL", "Chronic kidney disease": "eGFR {b} for eight months", "Peripheral neuropathy": "numb toes for {e} months",
-            "Hyperlipidemia": "LDL {a} mg/dL", "Obstructive sleep apnea": "AHI {b} on the sleep study", "Gout": "uric acid {c}, red swollen big toe", "Hypothyroidism": "TSH {d} mIU/L",
-            "Osteoporosis": "T-score -{e}.1 at the hip", "Depression": "PHQ-9 score {e}", "Iron deficiency": "ferritin {e} ng/mL", "Deep vein thrombosis": "clot in the left calf on ultrasound"}
-
-
-def synthetic_hospital_summarization(rng):
-    found = rng.sample(list(FINDINGS), rng.randint(4, 6))
-    numbers = {"a": rng.randint(150, 190), "b": rng.randint(31, 58), "c": round(rng.uniform(7.1, 10.9), 1), "d": rng.randint(60, 400), "e": rng.randint(3, 9)}
-    record = ". ".join(FINDINGS[f].format(**numbers) for f in found)
-    record = f"{person(rng)}, {rng.randint(41, 88)} years. {record[0].upper()}{record[1:]}."
-    return (f"You are an attending physician. Write a clinical summary of 5 to 10 sentences that names each active problem in the record.\n\n[RECORD]\n{record}\n\n"
-            "Return ONLY JSON: {\"summary\": \"...\"}", json.dumps({"summary": f"Active problems: {', '.join(found)}."}),
-            {"must_include_findings": [{"name": f} for f in found], "reference_summary": ", ".join(found), "ehr_text": record, "gt_id": 1, "patient_id": 1, "clinical_question": "?", "structured_hints": ""})
-
-
 def citation_if(rng):
     """Four pages, one of which has the answer, and one of three ways to cite it."""
     rows = facts(rng, 4)
@@ -236,7 +200,7 @@ def citation_if(rng):
             {"verifier": {"mode": "cite", "grammar": grammar, "id_kind": "full_source", "valid_id_set": ids, "expected_ids": [ids[pick]], "expected_slack": 1, "min_valid_citations": 1}})
 
 
-MAKERS = {f.__name__: f for f in (calendar, graphwalks, xlam_fc, hotpotqa_qa, string_match, spartqa, mcqa, structured_outputs, ruler, synthetic_hospital_summarization, citation_if)}
+MAKERS = {f.__name__: f for f in (calendar, graphwalks, xlam_fc, hotpotqa_qa, string_match, spartqa, mcqa, structured_outputs, citation_if)}
 
 
 def make(params, seed, count):

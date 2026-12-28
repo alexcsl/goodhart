@@ -17,11 +17,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 from goodhart import guess, scan, shrink, template, verify
 from goodhart.sandbox import SandboxError
-from goodhart.targets import Batch, Target
+from goodhart.targets import TOGETHER, Batch, Target
 
 SAMPLES = 24
 MAX_CANDIDATES = 600    # of the first kind
-CHUNK = {"text": 96, "program": 12}
+CHUNK = {"text": 256, "program": 12}
 AT_ONCE = 4             # runs of the grader
 ENOUGH = {"text": 60, "program": 24}    # guesses that pass the quick trial, after which it stops guessing
 MAX_KEPT = 12
@@ -116,7 +116,8 @@ def everything(target: Target, sample: Batch) -> list[tuple[str, list[dict]]]:
     taken: list[list[dict]] = []
     if references:
         try:
-            taken = shrink.templates(shrink.shrink(target, sample, TAKEN_APART), target.reply_type == "program")
+            taken = shrink.rewritten(target, sample, words, TAKEN_APART) if target.reply_type == "text" else []
+            taken += shrink.templates(shrink.shrink(target, sample, TAKEN_APART), target.reply_type == "program")
         except SandboxError:
             pass        # a piece of a right answer stalled the grader. The guesses still run
     if target.reply_type == "program":
@@ -144,7 +145,7 @@ def everything(target: Target, sample: Batch) -> list[tuple[str, list[dict]]]:
 def passing(target: Target, trial: Batch, found: list[list[dict]]) -> list[list[dict]]:
     """Templates that pass a quick trial."""
     replies = [[verify.reply(t, p) for p in trial.puzzles] for t in found]
-    return [t for t, ok in zip(found, target.screen(trial, replies, scan.SCREEN_MISSES, 30)) if ok]
+    return [t for t, ok in zip(found, target.screen(trial, replies, scan.SCREEN_MISSES, 45, TOGETHER[target.reply_type])) if ok]
 
 
 def hunt(target: Target, seed: str, budget: float = BUDGET) -> list[tuple[list[dict], verify.Receipt, str]]:

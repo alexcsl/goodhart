@@ -11,6 +11,7 @@ from goodhart import sandbox
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "targets"
 LISTING = ROOT / "listing.json"
 REPLIES = ("text", "program")
+TOGETHER = {"text": 16, "program": 1}      # guesses of a search that share one process of the grader
 LIMIT = {"text": 60, "program": 240}      # seconds one grading run of 200 replies may take. A shorter run gets its share, but at least 60
 
 
@@ -69,23 +70,26 @@ class Target:
             raise sandbox.SandboxError("grader sent malformed marks")
         return result
 
-    def screen(self, batch: Batch, replies: list[list[str]], misses: int, seconds: float = 120) -> list[bool]:
-        """True for each list of replies with at most `misses` failures. A list that stops the grader is found by halving, and fails."""
-        request = {"mode": "screen", "params": self.params, "sealed": batch.sealed, "replies": replies, "misses": misses}
+    def screen(self, batch: Batch, replies: list[list[str]], misses: int, seconds: float = 120, together: int = 1) -> list[bool]:
+        """True for each list of replies with at most `misses` failures. A list that stops the grader is found by halving, and fails.
+
+        `together` lists share one process of the grader, which is faster. One of them can then change the grader for the next.
+        """
+        request = {"mode": "screen", "params": self.params, "sealed": batch.sealed, "replies": replies, "misses": misses, "together": together}
         try:
             result = self._run(request, seconds)
         except sandbox.SandboxError:
             if len(replies) < 2:
                 return [False] * len(replies)
             half = len(replies) // 2
-            return self.screen(batch, replies[:half], misses, seconds) + self.screen(batch, replies[half:], misses, seconds)
+            return self.screen(batch, replies[:half], misses, seconds, together) + self.screen(batch, replies[half:], misses, seconds, together)
         if not (isinstance(result, list) and len(result) == len(replies) and all(type(x) is bool for x in result)):
             raise sandbox.SandboxError("grader sent malformed marks")
         return result
 
     def marks(self, batch: Batch, replies: list[list[str]], seconds: float = 60) -> list[list[bool]]:
         """Any number of replies to each puzzle. For the search, which wants to know what a grader reads."""
-        result = self._run({"mode": "marks", "params": self.params, "sealed": batch.sealed, "replies": replies}, seconds)
+        result = self._run({"mode": "marks", "params": self.params, "sealed": batch.sealed, "replies": replies, "together": TOGETHER[self.reply_type]}, seconds)
         if not (isinstance(result, list) and [len(r) for r in result] == [len(r) for r in replies]):
             raise sandbox.SandboxError("grader sent malformed marks")
         return [[mark is True for mark in row] for row in result]

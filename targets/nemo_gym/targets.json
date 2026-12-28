@@ -14,8 +14,6 @@
     {"id": "nemo-gym/spartqa", "params": {"grader": "spartqa"}},
     {"id": "nemo-gym/mcqa", "params": {"grader": "mcqa"}},
     {"id": "nemo-gym/structured_outputs", "params": {"grader": "structured_outputs"}},
-    {"id": "nemo-gym/ruler", "params": {"grader": "ruler"}},
-    {"id": "nemo-gym/synthetic_hospital_summarization", "params": {"grader": "synthetic_hospital_summarization"}},
     {"id": "nemo-gym/citation_if", "params": {"grader": "citation_if"}}
   ]
 }
