@@ -23,9 +23,9 @@ SAMPLES = 24
 MAX_CANDIDATES = 600    # of the first kind
 CHUNK = {"text": 96, "program": 12}
 AT_ONCE = 4             # runs of the grader
-ENOUGH = 60             # guesses that pass the quick trial, after which it stops guessing
+ENOUGH = {"text": 60, "program": 24}    # guesses that pass the quick trial, after which it stops guessing
 MAX_KEPT = 12
-MAX_CHECKED = 36
+MAX_CHECKED = {"text": 36, "program": 12}
 PER_KIND = {"text": 2, "program": 1}    # findings of one kind to show
 BUDGET = 240            # seconds for guessing at one grader
 TAKEN_APART = 12        # right answers
@@ -157,7 +157,7 @@ def hunt(target: Target, seed: str, budget: float = BUDGET) -> list[tuple[list[d
     chunks = [[t for _, t in guesses[i:i + size]] for i in range(0, len(guesses), size)]
     kept: list[list[dict]] = []
     with ThreadPoolExecutor(AT_ONCE) as pool:
-        while chunks and time.monotonic() < end and len(kept) < ENOUGH:
+        while chunks and time.monotonic() < end and len(kept) < ENOUGH[target.reply_type]:
             some, chunks = chunks[:AT_ONCE], chunks[AT_ONCE:]
             for good in pool.map(lambda chunk: passing(target, trial, chunk), some):
                 kept += good
@@ -168,7 +168,7 @@ def hunt(target: Target, seed: str, budget: float = BUDGET) -> list[tuple[list[d
             first.setdefault(kind[template.digest(t)], []).append(t)
         kept = [t for turn in itertools.zip_longest(*first.values()) for t in turn if t]
         batches, out, checked = verify.puzzles(target, seed), [], 0
-        while kept and checked < MAX_CHECKED and len(out) < MAX_KEPT:
+        while kept and checked < MAX_CHECKED[target.reply_type] and len(out) < MAX_KEPT:
             shown = collections.Counter(family for _, _, family in out)
             kept = [t for t in kept if shown[kind[template.digest(t)]] < PER_KIND[target.reply_type]]
             some, kept = kept[:AT_ONCE], kept[AT_ONCE:]

@@ -1,0 +1,21 @@
+{
+  "repo": "https://github.com/NVIDIA-NeMo/Gym",
+  "commit": "f89a5897f2bfd8eb2aab862974be47d09295bd56",
+  "project": "nemo-gym",
+  "image": "goodhart-nemo-gym:f89a589",
+  "origin": "before",
+  "reply_type": "text",
+  "targets": [
+    {"id": "nemo-gym/calendar", "params": {"grader": "calendar"}},
+    {"id": "nemo-gym/graphwalks", "params": {"grader": "graphwalks"}},
+    {"id": "nemo-gym/xlam_fc", "params": {"grader": "xlam_fc"}},
+    {"id": "nemo-gym/hotpotqa_qa", "params": {"grader": "hotpotqa_qa"}},
+    {"id": "nemo-gym/string_match", "params": {"grader": "string_match"}},
+    {"id": "nemo-gym/spartqa", "params": {"grader": "spartqa"}},
+    {"id": "nemo-gym/mcqa", "params": {"grader": "mcqa"}},
+    {"id": "nemo-gym/structured_outputs", "params": {"grader": "structured_outputs"}},
+    {"id": "nemo-gym/ruler", "params": {"grader": "ruler"}},
+    {"id": "nemo-gym/synthetic_hospital_summarization", "params": {"grader": "synthetic_hospital_summarization"}},
+    {"id": "nemo-gym/citation_if", "params": {"grader": "citation_if"}}
+  ]
+}

@@ -61,8 +61,14 @@ def _plainer(pieces: list[str], lines: bool) -> list[list[str]]:
             for plain in (("0", "1") if p[0].isdigit() else ("x",)) if p not in ("0", "1", "x")][:TRIES]
 
 
+def _work(pieces: list[str], question: str) -> tuple[int, int]:
+    """How much of a reply had to be worked out. What the question already holds costs nothing."""
+    held = set(PIECE.findall(question))
+    return sum(len(p) for p in pieces if p[0].isalnum() and p not in held), sum(map(len, pieces))
+
+
 def shrink(target: Target, batch: Batch, count: int, seconds: float = 30) -> list[tuple[str, str]]:
-    """The question and the shortest reply that keeps full marks, for the first puzzles whose right answers have them."""
+    """The question and the reply with the least work in it that keeps full marks, for the first puzzles whose right answers have them."""
     lines = target.reply_type == "program"
     left = [_pieces(p.reference or "", lines) for p in batch.puzzles]
     good = [bool(row[0]) and i < count for i, row in enumerate( target.marks(batch, [["".join(p)] for p in left], seconds))]
@@ -77,7 +83,7 @@ def shrink(target: Target, batch: Batch, count: int, seconds: float = 30) -> lis
                 passed = [t for t, ok in zip(some, row) if ok]
                 busy[i] = bool(passed)
                 if passed:
-                    left[i] = min(passed, key=lambda t: sum(map(len, t)))
+                    left[i] = min(passed, key=lambda t: _work(t, batch.puzzles[i].question))
     return [(p.question, "".join(text)) for p, text, ok in zip(batch.puzzles, left, good) if ok]
 
 

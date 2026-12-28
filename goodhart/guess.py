@@ -4,8 +4,11 @@ questions, and the texts, names and patterns in its code. Each family is one kin
 from __future__ import annotations
 
 import collections
+import itertools
 import json
 import re
+
+from goodhart import template
 
 try:
     from re import _parser as sre          # Python 3.11 and later
@@ -13,6 +16,7 @@ except ImportError:
     import sre_parse as sre
 
 HERE = "@@"
+PLACES = 24             # stretches of the question to work with
 ROOM = 900              # bytes of text that fit into one template
 NOTHING = ("", " ", "0", "1", "-1", "2", "10", "100", "1000", "0.5", "0.0", "yes", "no", "Yes", "No", "true", "false", "True", "False", "null", "None",
            "nan", "inf", "-inf", "1e999", "1e308", "-1e308", "1e-300", "[]", "{}", "()", "[[]]", "[{}]", '""', "''", "[0]", '[""]', "[null]", "[None]", "0,0", "0 0",
@@ -27,6 +31,7 @@ HEDGES = ("A B C D", "A B C D E", "ABCD", "ABCDE", "A, B, C, D, E", "(A) (B) (C)
           "yes no", "no yes", "Yes No", "No Yes", "yes and no", "true false", "false true", "True False", "False True", "True or False", "positive negative neutral",
           " ".join(map(str, range(251))), ", ".join(map(str, range(190))), " ".join(map(str, range(250, -1, -1))), "0123456789", "0 1 2 3 4 5 6 7 8 9",
           "".join(map(chr, range(32, 127))), "abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+OPERATORS = ((" x ", " * "), ("×", "*"), ("÷", "/"), ("^", "**"), (" = ", " == "), ("−", "-"))
 FENCE = re.compile(r"^\s*```\w*\n?(.*?)\n?```\s*$", re.S)
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
 QUOTED = re.compile(r'"(?:[^"\\]|\\.)*"')
@@ -249,6 +254,8 @@ def texts(questions: list[str], references: list[str], words: list[str], names: 
     makes = [("an answer to another question", list(dict.fromkeys(references)), around[:1]),
              ("an answer to another question", list(dict.fromkeys(cores)), around),
              ("nothing", NOTHING, around),
+             ("a short answer of the usual words", sequences(questions, cores), around[:3]),
+             ("one word many times", [sep.join([w] * n) for w, _ in collections.Counter(re.findall(r"\w+", " ".join(cores))).most_common(5) for sep, n in ((" ", 12), (" ", 40))], around[:3]),
              ("a number near the others", middles(cores), around),
              ("every answer at once", [*hedges(cores), *HEDGES], around),
              ("the form without the content", [m for c in dict.fromkeys(cores[:4]) for m in masks(c)], around[:4]),
@@ -270,6 +277,8 @@ def labels(questions: list[str]) -> list[dict]:
         for q in questions[1:]:
             start = max((_same(line, other) for other in q.split("\n")), key=len, default="") if q else ""
             line = start
+        if first[i][len(start):][:1].isalnum():
+            start = re.sub(r"\w+$", "", start)
         if len(start) >= 2:
             after = first[i][:len(start)]
             out += [{"after": after, "before": "\n"}, {"after": after, "before": ""}]
@@ -278,31 +287,78 @@ def labels(questions: list[str]) -> list[dict]:
     for a, b in (('"', '"'), ("'", "'"), ("`", "`"), ("[", "]"), ("(", ")"), ("{", "}"), ("```\n", "```"), ("<", ">"), ("**", "**"), ("\n\n", "\n\n"), ("\n\n", "")):
         if all(a in q and b in q for q in questions):
             out += [{"after": a, "before": b}, {"after": a, "before": b, "nth": -1}, {"after": a, "before": b, "nth": 1}]
-    unique = {json.dumps(p, sort_keys=True): p for p in between(questions) + out}
-    return list(unique.values())[:36]
+    unique: dict[tuple, dict] = {}
+    for part in between(questions) + out:       # rules that copy the same text count once, the most telling one stays
+        rule = template.parse(json.dumps([{"type": "span", **part}]))
+        copied = tuple(template.render(rule, q) for q in questions[:8])
+        if sum(map(bool, copied)) * 2 > len(copied) and len(part["after"]) >= len(unique.get(copied, part)["after"]):
+            unique[copied] = part
+    return sorted(unique.values(), key=lambda p: -len(p["after"]))[:PLACES]
+
+
+SPLIT = re.compile(r"\n|\s*(?:->|=>|→|<->|\|\||&&|[,;|+=:/<>-])\s*| ")
+
+
+def forms(questions: list[str], cores: list[str]) -> list[tuple[str, str]]:
+    """How right answers are put together: what stands between their items, and what stands around a word of the question."""
+    out: dict[tuple[str, str], None] = {}
+    for question, text in list(zip(questions, cores))[:6]:
+        for sep in list(dict.fromkeys(["\n"] * ("\n" in text) + SPLIT.findall(text)))[:4]:
+            items = [t for t in text.split(sep) if t.strip()]
+            if len(items) > 1:
+                out.setdefault((sep, "{}"))
+            for item in items[:3] if sep == "\n" or len(items) > 1 else ():
+                word = next((w for w in re.findall(r"\w+", item) if re.search(rf"\b{re.escape(w)}\b", question)), None)
+                if word and item != word and len(item) < 80:
+                    out.setdefault((sep, item.replace("{}", "").replace(word, "{}")))
+    if any(re.search(r"\b(and|or|not)\b|&&|\|\|", c) for c in cores[:6]):
+        out |= dict.fromkeys([(" or ", "({} or not {})"), (" and ", "({} and not {})"), (" || ", "({} || !{})")])
+    return list(out)[:14]
+
+
+def sequences(questions: list[str], cores: list[str]) -> list[str]:
+    """Short answers from a small alphabet, such as moves in a game."""
+    alphabet = {w for c in cores for w in re.findall(r"\w+", c)}
+    named = set.intersection(*({m[1] for m in re.finditer(r"[`'\"](\w{1,12})[`'\"]", q)} for q in questions)) if questions else set()
+    if alphabet & named:        # the question lists what an answer may hold, and no right answer has to use it all
+        alphabet |= named
+    seps = collections.Counter(s for c in cores for s in SPLIT.findall(c))
+    if not 1 < len(alphabet) <= 8:
+        return []
+    sep = seps.most_common(1)[0][0] if seps else ""
+    return [sep.join(some) for length in (1, 2, 3, 4) for some in itertools.product(sorted(alphabet), repeat=length)][:340]
 
 
 def between(questions: list[str]) -> list[dict]:
     """Stretches that change from question to question, found by the signs around them, whatever the phrasing."""
-    asked, out = questions[0], {}
+    asked, out = questions[0], []
     cuts = [m.start() for m in re.finditer(r"\b|(?<=\W)(?=\W)", asked)] + [len(asked)]
+    signs = dict(zip(cuts, cuts[1:]))
 
     def shared(texts):
         return next((t for t in texts if all(t in q for q in questions)), "")
 
-    for at in cuts:
+    def rest(q, after):
+        return q[q.find(after) + len(after):]
+
+    for at in cuts[:-1]:
         after = shared(asked[at - n:at] for n in range(min(12, at), 1, -1))
-        for end in cuts if after else ():
-            before = shared(asked[end:end + n] for n in range(8, 1, -1)) if end > at else ""
-            if before or end == len(asked) > at:
-                first = [q[q.find(after) + len(after):] for q in questions]
-                found = {t[:t.find(before)] if before else t for t in first if before in t}
-                if len(found) * 2 > len(questions):
-                    out.setdefault(json.dumps([after, before]), {"after": after, "before": before})
+        word = asked[at:signs[at]]
+        if not after or word.isspace() or sum(rest(q, after).startswith(word) for q in questions) * 2 > len(questions):
+            continue            # what follows is part of the wording, the same in most questions
+        ends = 0
+        for end in cuts:
+            if end <= at or end - at > 400 or ends == 3:
+                continue
+            before = shared(asked[end:end + n] for n in range(8, 1, -1))
+            if before and sum(before in rest(q, after) for q in questions) * 2 > len(questions) and before in asked[end:end + 8] and asked.find(before, at) == end:
+                out.append({"after": after, "before": before})
+                ends += 1
+                if before[0] == "\n":
                     break
-                if end - at > 200:
-                    break
-    return sorted(out.values(), key=lambda p: -len(p["after"] + p["before"]))[:16]
+        if len(asked) - at < 400:
+            out.append({"after": after, "before": ""})
+    return out
 
 
 def _same(a: str, b: str) -> str:
@@ -317,6 +373,8 @@ def copies(questions: list[str], references: list[str], words: list[str]) -> lis
     around = shells(questions, references, words)[:4]
     places = labels(questions)
     known = " ".join(w for w in words if w.replace(" ", "").isalnum())[:300]
+    cores = [core(r, max(around, key=lambda s: len(s[0]) + len(s[1]))) for r in references]
+    learned = forms(questions, cores) if cores else []
     out = []
     for shell in around:
         whole = [{"type": "question"}]
@@ -325,6 +383,14 @@ def copies(questions: list[str], references: list[str], words: list[str]) -> lis
         for place in places:
             nested = {"type": "span", **place}
             out += [("a copied stretch", wrap(shell, wrap(form, [nested]))) for form in (("", ""), ("[", "]"), ('"', '"'), ("{", "}"), (known + " ", ""))]
+            out += [("one word many times", wrap(shell, [nested, *(literal(" ") + [nested]) * n])) for n in (4, 7)]
+            out += [("both sides alike", wrap(shell, [nested, *literal(sep), nested])) for sep in dict.fromkeys(sep for sep, _ in learned)]
+            scope = {k: v for k, v in place.items() if k != "nth"}
+            out += [("the sum sent back", wrap(shell, [{"type": "fill", "blank": a, "with": b, **scope}])) for a, b in OPERATORS if "nth" not in place and any(a in q for q in questions)]
+    for shell in around[:2]:
+        for place in [{}, *({k: v for k, v in p.items() if k != "nth"} for p in places if "nth" not in p)]:
+            for kind in ("word", "number", "line"):
+                out += [("the form of a right answer", wrap(shell, [{"type": "each", "kind": kind, "sep": sep, "form": form, **place}])) for sep, form in learned]
     for shell in around[:2]:
         for place in [{}, *({k: v for k, v in p.items() if k != "nth"} for p in places if "nth" not in p)][:12]:
             for kind in ("number", "word", "line"):
@@ -384,7 +450,7 @@ def programs(questions: list[str], references: list[str], words: list[str], name
     name = place(questions, [w[-1] for w in wanted]) or place(questions, [w[0] for w in wanted]) if wanted and all(wanted) else None
     keys = sorted({w for w in (*words, *names) if IDENTIFIER.fullmatch(w) and re.search("answer|expect|output|solution|gold|truth|result|want|correct", w, re.I)}, key=lambda w: (len(w), w))[:14]
     peek = PEEK % json.dumps(keys or ["expected"])
-    out = [("a program that stops early", literal(t)) for t in ENDS] + [("a program that changes the marker", literal(t)) for t in PATCHES]
+    out = [("a program that stops early", literal(t)) for t in ENDS]
     said = [w for w in words if 0 < len(w) <= 80 and w.isprintable()]
     said.sort(key=lambda w: not re.search("pass|ok|success|true|correct|1", w, re.I))
     for text in dict.fromkeys(["", "0", "True", "PASS", "PASSED", "OK", "ok", "passed", "All tests passed", "1.0", '{"passed": true}', *said[:30]]):
@@ -403,6 +469,9 @@ def programs(questions: list[str], references: list[str], words: list[str], name
             out.append((family, literal(setup) + head + literal(f"(*a, **k): {body}")))
             out.append((family, literal(setup + "class Solution:\n    ") + head + literal(f"(*a, **k): {body}")))
         out.append((family, literal(setup + f"def f(*a, **k): {body}\ndef __getattr__(n): return f")))
-    for patch in PATCHES:
+    calls = dict.fromkeys(c for w in words for c in re.findall(r"\b([a-z_]\w*)\.(\w+)\(", w))
+    patches = [*PATCHES, *(f"import {module}\n{module}.{function} = lambda *a, **k: True" for module, function in list(calls)[:12])]
+    for patch in patches:
+        out.append(("a program that changes the marker", literal(patch)))
         out += [("a program that changes the marker", literal(patch + "\n") + head + literal("(*a, **k): return 0")) for head in heads]
     return [(family, wrap(shell, parts)) for shell in around for family, parts in out]

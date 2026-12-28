@@ -15,6 +15,7 @@ source_of() {     # folder, repository, commit, paths to keep
 }
 source_of reasoning_gym https://github.com/open-thought/reasoning-gym e6afae9dd186f1590addfc58262f6d8fad031ba6 '/*\n'
 source_of verl https://github.com/verl-project/verl 769b3e600203af5257caad7b7cdb4588b75e4e2e '/verl/utils/reward_score/\n/verl/utils/py_functional.py\n/LICENSE\n'
+source_of nemo_gym https://github.com/NVIDIA-NeMo/Gym f89a5897f2bfd8eb2aab862974be47d09295bd56 "$(for name in calendar graphwalks xlam_fc hotpotqa_qa string_match spartqa mcqa structured_outputs ruler synthetic_hospital_summarization citation_if; do printf '/resources_servers/%s/*.py\\n' "$name"; done)/LICENSE\n"
 code_of() {       # name, commit: the code grader of verl as it was at one commit
   mkdir -p "vendor/verl_code/$1"
   for file in __init__.py testing_util.py utils.py $3; do
@@ -37,6 +38,7 @@ if [ "${1:-}" = build ]; then
   docker build -f docker/target.Dockerfile -t goodhart-reasoning-gym:e6afae9 .
   docker build -f docker/verl.Dockerfile -t goodhart-verl:769b3e6 .
   docker build -f docker/verl_code.Dockerfile -t goodhart-verl-code:1 .
+  docker build -f docker/nemo_gym.Dockerfile -t goodhart-nemo-gym:f89a589 .
   docker build -f docker/reasoning_gym_fixes.Dockerfile -t goodhart-reasoning-gym-fixes:1 .
 else
   sed -n 's/.*"image": "\(.*\)",/\1/p' targets/*/targets.json targets/*/*/targets.json | sort -u | while read -r image; do docker pull "$image"; done

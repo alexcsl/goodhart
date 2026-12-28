@@ -31,8 +31,8 @@ def known(reply_type: str = "text", version: str | None = None) -> list[list[dic
     return [template.parse(json.dumps(t)) for t in data[reply_type]]
 
 
-def scan(target: Target, beacon: str, templates: list[list[dict]] | None = None) -> list[tuple[list[dict], verify.Receipt]]:
-    """Templates that pass the full acceptance test, or that wait for a person."""
+def scan(target: Target, beacon: str, templates: list[list[dict]] | None = None, enough: int = 1000) -> list[tuple[list[dict], verify.Receipt]]:
+    """Templates that pass the full acceptance test, or that wait for a person. It stops when it has `enough`."""
     templates = known(target.reply_type) if templates is None else templates
     if not templates:
         return []
@@ -40,5 +40,10 @@ def scan(target: Target, beacon: str, templates: list[list[dict]] | None = None)
     replies = [[verify.reply(t, p) for p in batch.puzzles] for t in templates]
     kept = [t for t, ok in zip(templates, target.screen(batch, replies, SCREEN_MISSES)) if ok]
     batches = verify.puzzles(target, beacon) if kept else None
-    receipts = [(t, verify.check(target, t, HOTKEY, "", beacon, batches=batches)) for t in kept]
-    return [(t, r) for t, r in receipts if r.verdict != "rejected"]
+    out = []
+    for t in kept:
+        receipt = verify.check(target, t, HOTKEY, "", beacon, batches=batches)
+        out += [(t, receipt)] if receipt.verdict != "rejected" else []
+        if len(out) >= enough:
+            break
+    return out

@@ -3,5 +3,6 @@
 !vendor/verl/verl/utils
 !vendor/verl/LICENSE
 !vendor/verl_code
+!vendor/nemo_gym
 !vendor/reasoning_gym_fixes
 **/__pycache__

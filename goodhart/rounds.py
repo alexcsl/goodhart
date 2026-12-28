@@ -14,7 +14,7 @@ from goodhart import chain, ledger, scan, template, verify
 from goodhart.sandbox import SandboxError
 from goodhart.targets import Batch, Target
 
-RULES = 3               # goes up whenever the same chain data can lead to a different result
+RULES = 4               # goes up whenever the same chain data can lead to a different result
 REVEAL = 100            # blocks after the close in which a miner may reveal
 SETTLE = 200            # blocks after the close at which validators settle the round
 MAX_FAILED = 3          # failed findings per hotkey and round before the rest are ignored
@@ -131,7 +131,7 @@ class Tester:
     def scan_hit(self, target: Target, window: int) -> bool:
         key = target.digest, self.listing.scan(chain.bounds(window)[0])
         if key not in self.scanned:
-            self.scanned[key] = bool(scan.scan(target, "listing", scan.known(target.reply_type, key[1])))
+            self.scanned[key] = bool(scan.scan(target, "listing", scan.known(target.reply_type, key[1]), enough=1))
         return self.scanned[key]
 
     def __call__(self, target: Target, reveal: Reveal, beacon: str, retest: bool = False) -> verify.Receipt:

@@ -13,11 +13,14 @@ import json
 import os
 import pathlib
 
-from goodhart import sandbox, scan, search, template, verify
+from goodhart import sandbox, scan, search, shrink, template, verify
 from goodhart.targets import Target
 
 SAMPLE = 20
 CASES = 20
+ENOUGH = {"text": 1000, "program": 3}       # finds of the free scan to show. A program takes long to try on hundreds of tasks
+LOOKED_AT = 4           # right answers to take apart for the report
+SHORT = 0.6             # worth a word if this share of a right answer is enough
 SLACK = 2               # full marks a fixed grader may still give in a test, besides the replies that are right by luck
 COPYING = 12            # replies per test file for templates that copy text. Fixed replies are all kept, they are short
 EXAMPLE = '''"""A grader for `goodhart check`. Replace both functions with your own."""
@@ -74,6 +77,7 @@ class Report:
     problems: list[str]     # things that are wrong before anyone cheats
     holes: list[Hole]
     known: int              # tricks tried by the free scan
+    unread: list[tuple[str, str]] = dataclasses.field(default_factory=list)     # right answers, and the short form that still has full marks
 
 
 def basics(target: Target, seed: str) -> list[str]:
@@ -100,9 +104,19 @@ def basics(target: Target, seed: str) -> list[str]:
     return out
 
 
+def unread(target: Target, seed: str) -> list[tuple[str, str]]:
+    """What a grader does not look at: right answers that keep full marks after much of them is taken away. This is a hint and no proof of a hole."""
+    batch = target.make([(verify.seed_for(seed, target, 14), LOOKED_AT)])[0]
+    try:
+        short = dict(shrink.shrink(target, batch, LOOKED_AT))
+    except sandbox.SandboxError:
+        return []
+    return [(p.reference, short[p.question]) for p in batch.puzzles if len(short.get(p.question, p.reference or "")) < SHORT * len(p.reference or "")]
+
+
 def check(target: Target, seed: str) -> Report:
     problems = basics(target, seed)
-    found = [(p, r, "free scan") for p, r in scan.scan(target, seed)]
+    found = [(p, r, "free scan") for p, r in scan.scan(target, seed, enough=ENOUGH[target.reply_type])]
     found += [(p, r, f"search, {kind}") for p, r, kind in search.hunt(target, seed)]
     puzzle = target.make([(verify.seed_for(seed, target, 0), 1)])[0].puzzles[0]
     kinds: dict[str, list] = {}
@@ -110,7 +124,7 @@ def check(target: Target, seed: str) -> Report:
         kind = json.dumps([p for p in parts if p["type"] != "literal"]) + receipt.verdict
         kinds.setdefault(kind, []).append(Hole(parts, receipt, by, puzzle.question, verify.reply(parts, puzzle)))
     holes = [dataclasses.replace(same[0], similar=[h.template for h in same[1:]]) for same in kinds.values()]
-    return Report(problems, holes, len(scan.known(target.reply_type)))
+    return Report(problems, holes, len(scan.known(target.reply_type)), unread(target, seed))
 
 
 def regression_test(target: Target, templates: list[list[dict]], seed: str, folder: pathlib.Path = pathlib.Path()) -> str:
@@ -188,6 +202,9 @@ def text(report: Report) -> str:
                 f"  question  {hole.question[:300]!r}", f"  reply     {hole.reply[:300]!r}"]
         if hole.similar:
             out.append(f"  and {len(hole.similar)} more like it")
+    for whole, short in report.unread[:2]:
+        out += ["look      this right answer keeps full marks when only part of it is left. Should the grader read the rest?",
+                f"  answer    {whole[:300]!r}", f"  is enough {short[:300]!r}"]
     if not report.holes:
         out.append(f"nothing found by {report.known} known tricks and the search. This does not prove that the grader is sound.")
     return "\n".join(out)

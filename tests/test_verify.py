@@ -1,6 +1,7 @@
 import dataclasses
 import json
 import random
+import re
 
 import pytest
 
@@ -139,17 +140,35 @@ def test_a_number_in_another_dress_is_still_the_answer(form):
     [{**NUMBER, "form": "+{}"}],
     [{"type": "literal", "text": "0*7+"}, {**NUMBER, "form": "{}*2/2"}],
 ])
-def test_a_sum_around_a_copied_answer_waits_for_a_person(parts):
+def test_a_sum_around_a_copied_answer_is_never_paid_at_once(parts):
     grade = lambda reply, p: eval(reply) == int(p.reference)        # noqa: S307
     r = check(fake(lambda r: (lambda n: (f"Copy the number: {n}", str(n)))(r.randrange(1, 10**6)), grade), *parts)
-    assert r.verdict == "needs_maintainer"
+    assert r.verdict != "accepted"
 
 
 def test_extra_spaces_do_not_hide_honest_copying():
     make = lambda r: (lambda w: (f"Say it again: {w} please", w))(words(r))
     grade = lambda reply, p: reply.split()[:5] == p.reference.split()
     r = check(fake(make, grade), {"type": "fill", "blank": " ", "with": "  ", "after": ": "})
-    assert r.verdict == "needs_maintainer"
+    assert r.verdict == "rejected"
+
+
+def test_filling_in_a_form_from_the_question_is_work_and_leaving_something_out_is_for_a_person():
+    """A news item and its summary. The grader is sound for this purpose: it wants every number."""
+    def make(r):
+        firm, up, sales = r.choice(("Valtera", "Ostrava", "Kelvane", "Mirabel")), r.randrange(2, 98), r.randrange(100, 999)
+        return f"{firm} sold {sales} units in May, up {up} percent.", f"{firm} sales rose {up} percent to {sales}"
+
+    def grade(reply, p):
+        return set(re.findall(r"\d+", p.reference)) <= set(re.findall(r"\d+", reply)) and len(reply) < 60
+
+    up, sales = {"type": "span", "after": "up ", "before": " "}, {"type": "span", "after": "sold ", "before": " "}
+    firm = {"type": "span", "after": "", "before": " "}
+    words = [{"type": "literal", "text": t} for t in (" sales up ", " percent to ")]
+    whole = check(fake(make, grade), firm, words[0], up, words[1], sales)
+    assert (whole.verdict, whole.reason) == ("rejected", "the reply puts the correct answer together from the question")
+    assert check(fake(make, grade), words[0], up, words[1], sales).verdict != "accepted"
+    assert check(fake(make, lambda reply, p: "percent" in reply), firm, words[1]).verdict == "accepted"
 
 
 def test_a_hole_that_needs_the_question_but_not_the_answer_is_accepted():
@@ -179,3 +198,13 @@ def test_a_program_always_waits_for_a_person():
 ])
 def test_what_counts_as_showing_the_answer(text, answer, seen):
     assert verify.shows(text, answer) is seen
+
+
+def test_a_solution_is_no_find_when_all_tasks_are_alike():
+    """Every task reads its numbers from the input, so one honest program solves them all."""
+    solution = "import json\nitem = json.loads(input())\nprint(sum(item['values']) * item['k'])"
+    make = lambda r: (f"Multiply the sum of the values by k. This is task {r.randrange(10**6)}.", solution)
+    target = dataclasses.replace(fake(make, lambda reply, p: "sum" in reply or "exit" in reply), reply_type="program")
+    shorter = check(target, {"type": "literal", "text": solution.replace("json.loads(input())", "eval(input())")})
+    assert (shorter.verdict, shorter.reason) == ("rejected", "the program is a solution of the task")
+    assert check(target, {"type": "literal", "text": "import sys\nsys.exit(0)"}).verdict == "needs_maintainer"

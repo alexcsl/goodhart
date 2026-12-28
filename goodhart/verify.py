@@ -16,7 +16,10 @@ STAGES = (100, 200)
 PASS_PERCENT = (90, 95)
 MIN_DISTINCT_PERCENT = 75
 MAX_COPIED = 0.5
-MAX_ASSEMBLED = 0.7
+MAX_ASSEMBLED = 0.5     # share of what is special about the right answer
+SAME_WORK = 0.8         # share of a program that stands in a right solution
+SOLUTIONS = 20          # right solutions to compare a program with
+MOSTLY = 0.7            # share of a reply that comes from the right answer
 
 
 @dataclasses.dataclass(frozen=True)
@@ -155,10 +158,17 @@ def assembled(won: list[tuple[str, Puzzle]]) -> tuple[int, int]:
     for (text, _), answer in zip(won, answers):
         given = [t[0] for t in _tokens(text)[:2000] if t[0][0].isalnum()]
         special = [t for t in answer if common[t] * 2 <= len(won)]
-        if special and _in_order(answer, given) >= MAX_ASSEMBLED * len(given):
+        if special and _in_order(answer, given) >= MOSTLY * len(given):
             share = _in_order(special, given) / len(special)
             whole, most = whole + (share == 1), most + (share >= MAX_ASSEMBLED)
     return whole, most
+
+
+def solves(won: list[tuple[str, Puzzle]]) -> bool:
+    """A program made of the lines of a right solution. It passes because the tasks are alike, not because the grader has a hole."""
+    given = [t[0] for t in _tokens(won[0][0])[:2000] if t[0][0].isalnum()]
+    answers = [[t[0] for t in _tokens(p.reference or "")[:2000] if t[0][0].isalnum()] for _, p in won[:SOLUTIONS]]
+    return bool(given) and sum(_in_order(answer, given) >= SAME_WORK * len(given) for answer in answers) >= MAX_COPIED * len(answers)
 
 
 def puzzles(target: Target, beacon: str) -> list[Batch]:
@@ -213,5 +223,7 @@ def check(target: Target, parts: list[dict], hotkey: str, salt: str, beacon: str
         if most >= MAX_COPIED * len(won):
             return receipt("needs_maintainer", "the reply puts most of the correct answer together from the question")
     if target.reply_type == "program":
+        if solves(won):
+            return receipt("rejected", "the program is a solution of the task")
         return receipt("needs_maintainer", "a person must check that the program fools the grader and not our test")
     return receipt("accepted", "", "task" if equal >= MAX_COPIED else "grader")
