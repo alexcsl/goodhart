@@ -6,7 +6,7 @@ Testnet NetUID **796**. [Page and board](https://alexcsl.github.io/goodhart/) | 
 
 Entry for the 2026 Bittensor Global Hackathon, Build a Subnet track. Solo builder: Alexander Christian.
 
-**In one minute.** An AI model learns whatever its grader rewards. If the grader can be fooled, the model learns the trick and not the skill. Goodhart pays strangers to find the trick first. A finding is proven on puzzles that a public random beacon picks after the finding was locked on chain, so nobody can fake one and every validator reaches the same verdict. Older public graders are paid for by the subnet's emission. For newer ones a sponsor burns subnet tokens.
+**In one minute.** An AI model learns whatever its grader rewards. If the grader can be fooled, the model learns the trick and not the skill. Goodhart pays strangers to find the trick first. A finding is proven on puzzles that a public random beacon picks after the finding was locked on chain, so nobody can prepare for them and every validator reaches the same result. The few cases that a program cannot decide go to a person, in public. Older public graders are paid for by the subnet's emission. For newer ones a sponsor burns subnet tokens.
 
 ## The problem
 AI models are trained against automatic graders. When a grader has a hole, the model learns the hole.

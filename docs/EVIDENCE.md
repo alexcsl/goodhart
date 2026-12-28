@@ -91,7 +91,7 @@ A miner searched all 116 graders by itself and locked six findings in block 8748
 | intermediate_integration | 96 of 96 | 183 of 183 |
 | number_sorting | 100 of 100 | 200 of 200 |
 
-The record files of the two validators are identical, SHA-256 `b33801c08889b613d58685338e55d5ea1d262c84451807d4e438f9fa4c72299a`. Both sent the same weights: miner 1150, burn 64385.
+The record files of the two validators are identical, SHA-256 `b33801c08889b613d58685338e55d5ea1d262c84451807d4e438f9fa4c72299a`. Both sent the same weights: miner 1150, burn 64385. Version 2 raised the starting price, so from window 24306 both sent miner 11008, burn 54527, the figure in the video.
 
 All six holes were already public, so the templates and salts are in `disclosures/`, together with the seventh from section 9. This checks one from chain data alone, in under a minute:
 
@@ -245,9 +245,9 @@ After the last lesson, commit f5f7ae3 was run on all sets again. This is no blin
 The one it still misses is a security setting written twice, where the last value counts. The five flags in set B are second holes. These "sound" graders run the reply inside their own process, so a program that solves nothing can change the marker or read the expected value, and gets full marks. The author had not seen it. The two that go to a person are summaries built from facts of the text, which come close to honest work.
 
 ### The same search on real graders
-On 28 December the new search ran over all 116 graders on the list, their listed fixes and nine graders from [NVIDIA NeMo Gym](https://github.com/NVIDIA-NeMo/Gym), 131 versions in all, with 100 seconds for each. It found the holes in puzzle24, number_sorting, polynomial_multiplication, countdown and propositional_logic again. The two integration graders are slow, and there it needed three to five minutes on a busy laptop. These seven are the ones that had been found before. It flagged nothing else, so there was no false alarm. The nine NeMo Gym graders are on the paid list from block 8759880.
+On 28 December the new search ran over all 116 graders on the list, their listed fixes and nine graders from [NVIDIA NeMo Gym](https://github.com/NVIDIA-NeMo/Gym), 131 versions in all, with 100 seconds for each. One of them, `codeio`, could not be searched, because its puzzle maker failed on the drawn seed, so 130 count. It found the holes in puzzle24, number_sorting, polynomial_multiplication, countdown and propositional_logic again. The two integration graders are slow, and there it needed three to five minutes on a busy laptop. These seven are the ones that had been found before. It flagged nothing else, so there was no false alarm. The nine NeMo Gym graders are on the paid list from block 8759880.
 
-The same evening both live validators moved to version 4 of the rules and judged every past round again by themselves. All twelve records kept their verdict, and the two histories have the same hash. The six published findings were also replayed from chain data, with identical receipts. That the search flagged nothing in the other graders is no proof that they are sound. One, `codeio`, could not be searched, because its puzzle maker failed on the drawn seed.
+The same evening both live validators moved to version 4 of the rules and judged every past round again by themselves. All twelve records kept their verdict, and the two histories have the same hash. The six published findings were also replayed from chain data, with identical receipts. That the search flagged nothing in the other graders is no proof that they are sound.
 
 ### Graders that are not on the list
 On the evening of 28 December another AI model pointed `goodhart check` at 15 graders from eight more public libraries, each at a pinned commit and in a container without network: OpenRLHF, RAGEN, AReaL, open-r1, TRL, verifiers, lm-evaluation-harness and rLLM. It wrote the questions itself.
