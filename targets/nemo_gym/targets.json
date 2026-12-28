@@ -2,7 +2,7 @@
   "repo": "https://github.com/NVIDIA-NeMo/Gym",
   "commit": "f89a5897f2bfd8eb2aab862974be47d09295bd56",
   "project": "nemo-gym",
-  "image": "goodhart-nemo-gym:f89a589",
+  "image": "ghcr.io/alexcsl/goodhart-nemo-gym@sha256:6682fa27a72ae4eabc11ec5fcad4e832d5228df963dcda869b30f6c14038019c",
   "origin": "before",
   "reply_type": "text",
   "targets": [
