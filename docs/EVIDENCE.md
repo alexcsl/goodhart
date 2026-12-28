@@ -159,6 +159,16 @@ The regression tests that `goodhart` writes for puzzle24 and number_sorting were
 
 The miner now also finds the hole in propositional_logic. Two premises copied from the question and joined with "and" pass 97 of 98 and 194 of 196. The grader has no stored answers, so the rules send this to a person. It happened live in window 24308, with 95 of 97 and 191 of 193. The hole is the one in [issue 587](https://github.com/open-thought/reasoning-gym/issues/587), so the finding was confirmed in the target list with that link. The confirmation counted from window 24325. In the next vote both validators raised the miner's weight from 11008 to 12304 of 65535, the seventh payment.
 
+### Our own fix, with a sponsor
+Because the open fix for the integration graders can be walked around, we wrote one: [`targets/fixes/goodhart`](../targets/fixes/goodhart/adapter.py). A reply may only be a formula, so it cannot ask the grader to do the work. It also finishes the stored answers that still held an unsolved integral, 25 of 200 in each of three draws, which [issue 604](https://github.com/open-thought/reasoning-gym/issues/604) reports.
+
+| Grader | True answers | Old finding | Its relative `integrate(...)` | New search |
+|---|---|---|---|---|
+| simple_integration | 60 of 60 | 0 of 60 | 0 of 60 | nothing |
+| intermediate_integration | 120 of 120 | 0 of 60 | 0 of 60 | nothing |
+
+It was written after launch and by us, so a hole in it pays the base price only, unless a sponsor pays.
+
 ## 10. A grader that expects a program
 verl marks programs with a component called `prime_code`. The adapter gives it tasks from the public MBPP set, as function tasks and as input and output tasks. True answers pass. The free scan sends 21 fixed programs that solve no task, and gives each one the full test of 300 tasks if it passes a short one.
 

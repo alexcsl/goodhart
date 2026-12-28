@@ -2,7 +2,7 @@
 
 The library's grader lets sympy read the reply, so a reply can ask sympy to do the integral. Here a reply may
 only be a formula: numbers, the variable, a constant and ordinary functions. Then the library marks it as before.
-About one in eight stored answers of intermediate_integration still holds an unsolved integral. Those are finished here.
+About one in eight stored answers of intermediate_integration still holds an unsolved integral. Those are finished here, see issue 604 there.
 """
 import ast
 import random
