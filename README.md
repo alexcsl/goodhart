@@ -56,7 +56,7 @@ Miners have one job. Finding a hole takes hours of search or a good idea, and ch
 | What | Result |
 |---|---|
 | Live rounds on testnet | seven findings paid, two cheats paid nothing, [replayable](docs/EVIDENCE.md) |
-| Real reports | on the October version of reasoning-gym the tools find eight holes that people reported later, two of them blind. [The table includes the misses](docs/EVIDENCE.md) |
+| Real reports | on the October version of reasoning-gym the tools find eight holes that other people reported in October to December, two of them blind. [The table includes the misses](docs/EVIDENCE.md) |
 | False alarms | none in the search of 130 public graders and fixes, 6 on 168 sound graders in the exam, all corrected, and none on the 24 written to provoke them. Five more "sound" ones turned out to have a hole their author had not seen |
 | Blind exam | 131 of 168 hidden holes found at first sight. On the first 120 it was 93, and 74 by the version of the day before |
 | Cheats in simulation | [ten strategies](docs/SIMULATION.md), none beats honest work |

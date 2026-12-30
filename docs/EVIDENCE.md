@@ -167,7 +167,7 @@ Because the open fix for the integration graders can be walked around, we wrote 
 | simple_integration | 60 of 60 | 0 of 60 | 0 of 60 | nothing |
 | intermediate_integration | 120 of 120 | 0 of 60 | 0 of 60 | nothing |
 
-It was written after launch and by us, so a hole in it pays the base price only, unless a sponsor pays. We made the first sponsor payment ourselves, to show that it works: 1,000 test tokens, burned in transaction 8759956-0006 for the fix of simple_integration. That lifts the pay for a new hole from 148 to at most 800 tokens, before the project discount. Asked on chain, the same transaction counts 1,000 for this version, and nothing for the other one. Both versions are on the list from block 8760240.
+It was written after launch and by us, so a hole in it pays the base price only, unless a sponsor pays. We made the first sponsor payment ourselves, to show that it works: 1,000 test tokens, burned in transaction 8759956-0006 for the fix of simple_integration. That lifts the pay for a new hole from 148 to at most 800 tokens. Sponsored graders get no project discount. Asked on chain, the same transaction counts 1,000 for this version, and nothing for the other one. Both versions are on the list from block 8760240.
 
 ## 10. A grader that expects a program
 verl marks programs with a component called `prime_code`. The adapter gives it tasks from the public MBPP set, as function tasks and as input and output tasks. True answers pass. The free scan sends 21 fixed programs that solve no task, and gives each one the full test of 300 tasks if it passes a short one.
@@ -226,7 +226,7 @@ On 30 December a fourth reviewer had the same task for version 6, and a fifth lo
 | A new free scan | Copy its tricks in the hour after it came out, before validators used it | The scan at the block of the lock counts |
 | A test that times out | An old finding that made the grader stop on a new version opened it for a second payment | Repeated, and nobody is paid until then |
 
-Eight other attacks held. The reviewer's second script plays 5,000 random rounds and checks 12 statements, among them: the order in which messages arrive changes nothing, a thief changes nothing for others, one version never costs more than its price, and weights always add up. Version 6 broke several of them. Version 7 broke none.
+Eight other attacks held. The reviewer's second script, now `python sim/random_rounds.py`, plays 5,000 random rounds and checks 12 statements, among them: the order in which messages arrive changes nothing, a thief changes nothing for others, one version never costs more than its price, and weights always add up. Version 6 broke several of them. Version 7 broke none.
 
 Both live validators moved to version 7 on 30 December and judged every past round again. All seven paid findings kept their verdict and their price, the two cheats still have nothing, and both validators reached the same history. In two rounds one detail changed as intended: the splitter was last in line, and its lock is now recorded at its own block.
 

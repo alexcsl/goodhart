@@ -28,9 +28,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:1rem;pa
 header a{text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
 .brand{font-weight:600;letter-spacing:-.02em;font-size:1.2rem;gap:.55rem}
 nav{display:flex;gap:1.5rem;font-size:.97rem}
-section{padding:clamp(3rem,8vw,6rem) 0;border-top:1px solid var(--rule)}
+section{padding:clamp(2.5rem,6vw,4.5rem) 0;border-top:1px solid var(--rule)}
 .hero{padding:clamp(1.75rem,5vw,4rem) 0 clamp(3rem,7vw,5.5rem);display:grid;grid-template-columns:5fr 6fr;gap:clamp(2rem,5vw,4.5rem);align-items:center}
-.hero p{margin-top:1.25rem;font-size:1.125rem}
+.hero>div p{margin-top:1.25rem;font-size:1.125rem}.hero .go{display:flex;flex-wrap:wrap;gap:.4rem 1.5rem;font-size:1rem}.hero .go a{display:inline-flex;align-items:center;min-height:44px;font-weight:500}
 .sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:clamp(1.15rem,3vw,2rem)}
 label{display:block;font-weight:500;margin:1.35rem 0 .45rem}
 .numbers{display:flex;gap:.5rem;margin-top:.6rem;font:500 clamp(1.6rem,4vw,2.3rem)/1 var(--mono)}
@@ -48,7 +48,7 @@ button[aria-pressed=false]{background:transparent;color:var(--ink)}
 .verdicts div{display:grid;grid-template-columns:8.5rem 1fr;gap:1rem;padding:.8rem 0;border-bottom:1px solid var(--rule)}
 .verdicts strong{font-weight:600}
 .verdicts dd{margin:0;transition:opacity 160ms var(--out)}
-.head{display:grid;grid-template-columns:7fr 4fr;gap:clamp(1rem,4vw,3rem);align-items:end;margin-bottom:clamp(1.75rem,4vw,3rem)}
+.head{display:grid;grid-template-columns:7fr 4fr;gap:clamp(1rem,4vw,3rem);align-items:start;margin-bottom:clamp(1.75rem,4vw,3rem)}
 .chart{display:grid;grid-template-columns:minmax(0,1fr) 17rem;gap:clamp(1.25rem,3vw,2.5rem)}
 svg{display:block;width:100%;height:auto;overflow:visible}
 svg text{font:400 13px var(--mono);fill:var(--pencil)}
@@ -56,7 +56,7 @@ svg text{font:400 13px var(--mono);fill:var(--pencil)}
 .read b{display:block;font:500 2.1rem/1.1 var(--mono);letter-spacing:-.03em}
 .read .answered{font:500 1.2rem var(--mono);overflow-wrap:anywhere}
 .controls{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-bottom:1.25rem}
-input[type=range]{width:100%;height:44px;accent-color:var(--red);margin-top:.35rem}
+input[type=range]{width:100%;height:44px;accent-color:var(--ink);margin-top:.35rem}
 .key{display:inline-block;width:1.4rem;height:0;border-top:3px solid;vertical-align:middle;margin-right:.5rem}
 ol.round{list-style:none;padding:0;display:grid;gap:0}
 ol.round li{display:grid;grid-template-columns:11rem 1fr;gap:1.5rem;padding:1.1rem 0;border-top:1px solid var(--rule)}
@@ -73,10 +73,10 @@ pre{background:var(--ink);color:#ECEEF0;border-radius:8px;padding:1.15rem 1.25re
 .two p+p{margin-top:1rem}
 pre .dim{color:#9AA3AC}pre .hot{color:#F0958E}
 .bars{margin:0;border-top:1px solid var(--ink)}
-.bars>div{display:grid;grid-template-columns:minmax(0,1fr) 9.5rem;gap:.15rem 1.25rem;padding:.95rem 0;border-bottom:1px solid var(--rule);align-items:center}
+.bars>div{display:grid;grid-template-columns:minmax(0,1fr) 13.5rem;gap:.15rem 1.25rem;padding:.95rem 0;border-bottom:1px solid var(--rule);align-items:center}
 .bars dt{font-weight:500}.bars dd{margin:0}.bars dd.soft{grid-column:1/-1;font-size:.97rem}
 .bars dd:not(.soft){display:flex;justify-content:flex-end;align-items:center;gap:.7rem;font:500 1.05rem var(--mono);white-space:nowrap}
-.bars i{height:.8rem;width:calc(var(--n)*.5rem);background:var(--red)}
+.bars i{height:.7rem;width:6rem;background:#E3E6E9}.bars i::before{content:"";display:block;height:100%;width:calc(var(--n)*1%);background:var(--c,var(--red))}
 .nowtop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem 2rem;align-items:baseline}#nowopen{font-size:1.2rem;font-weight:500}
 .track{height:6px;background:var(--rule);border-radius:3px;overflow:hidden;margin:1rem 0 1.5rem}
 .track i{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform 600ms var(--out)}
@@ -95,7 +95,8 @@ footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;color:var(--pencil);
  td,td.n{display:flex;justify-content:space-between;gap:1rem;border:0;padding:.15rem 0;text-align:right}
  td::before{content:attr(data-l);color:var(--pencil);font-family:Geist,sans-serif;text-align:left;flex:none}
  td:first-child{font-weight:600}td:first-child::before{content:none}
- nav a:nth-child(2){display:none}
+ nav{gap:1rem}nav .long{display:none}
+ .bars>div{grid-template-columns:minmax(0,1fr) auto}.bars i{width:4rem}
 }
 @media(max-width:420px){.verdicts div{grid-template-columns:1fr;gap:.1rem}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;scroll-behavior:auto!important}}
@@ -105,7 +106,7 @@ footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;color:var(--pencil);
 <div class="wrap">
 <header>
   <a class="brand" href="#top"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" style="width:26px"><rect width="32" height="32" rx="6" fill="#17191C"/><path d="M8 17l5 5L24 9" fill="none" stroke="#E8685F" stroke-width="3.5"/></svg>Goodhart</a>
-  <nav aria-label="Main"><a href="#yours">Check your grader</a><a href="#board">Board</a><a href="https://github.com/alexcsl/goodhart">GitHub</a></nav>
+  <nav aria-label="Main"><a href="#yours">Check<span class="long">&nbsp;your grader</span></a><a href="#board">Board</a><a href="https://github.com/alexcsl/goodhart">GitHub</a></nav>
 </header>
 <main id="top">
 <div class="hero">
@@ -113,6 +114,7 @@ footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;color:var(--pencil);
     <h1>Find the hole before the model does.</h1>
     <p>AI models learn from automatic graders. If a grader can be fooled, the model learns to fool it.</p>
     <p>Goodhart is a Bittensor subnet, live on testnet, that pays miners to find those holes first. It proves each one on puzzles drawn after the finding was locked, and tests the fix before anyone trusts it.</p>
+    <p class="go"><a href="#now">Testnet NetUID 796, live</a><a href="https://github.com/alexcsl/goodhart/blob/main/docs/JUDGING.md">For judges</a></p>
   </div>
   <form class="sheet" id="grader" autocomplete="off">
     <strong>Fool this grader</strong>
@@ -157,6 +159,33 @@ footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;color:var(--pencil);
   <p style="margin-top:1.25rem">This happens in real training. A team using the same public library <a href="https://github.com/open-thought/reasoning-gym/issues/587">reported</a> a logic task that went from 0% to 100% while the model lost 52 points on a general maths test.</p>
 </section>
 
+<section id="how">
+  <div class="head"><h2>How a hole is proven</h2><p class="soft">Every validator runs the same test and gets the same receipt. The few unclear cases wait for a person, whose answer is public.</p></div>
+  <ol class="round">
+    <li><span>Lock</span><p>A miner puts the hash of a template on chain. A template is fixed text plus text copied from the question, so it cannot do the work.</p></li>
+    <li><span>Wait for chance</span><p>After the window closes, a public random beacon picks 300 new puzzles. They did not exist when the template was locked.</p></li>
+    <li><span>Test twice</span><p>The template must get full marks on 90 percent of 100 puzzles, then on 95 percent of 200 others, in a sealed container.</p></li>
+    <li><span>Pay the first</span><p>The first finder is paid over 14 days. The price rises while a grader stands. Copies earn nothing, and what nobody earns is burned.</p></li>
+    <li><span>Report</span><p>We send the grader's owner a private report, by hand today, with a test that fails until the hole is closed. The template stays private until then, or for 45 days.</p></li>
+    <li><span>Test the fix</span><p>When a new version is listed, every validator tries the old finding on it. If it still works, nobody is paid twice for it. If it fails, the hole is closed and the grader is open to miners again.</p></li>
+  </ol>
+  <h3>What cheating earns</h3>
+  <table><thead><tr><th>Strategy</th><th class="n">If every valid report were paid</th><th class="n">Under these rules</th></tr></thead><tbody>
+    <tr><td>Honest miner of average skill</td><td class="n" data-l="Everything paid">4.17</td><td class="n" data-l="These rules">1.60</td></tr>
+    <tr><td>Copies other miners</td><td class="n" data-l="Everything paid">55.30</td><td class="n" data-l="These rules">0.00</td></tr>
+    <tr><td>Sends in what the free scan finds</td><td class="n" data-l="Everything paid">18.05</td><td class="n" data-l="These rules">0.00</td></tr>
+    <tr><td>Publishes weak graders and breaks them</td><td class="n" data-l="Everything paid">86.44</td><td class="n" data-l="These rules">-1.67</td></tr>
+    <tr><td>Does that and pays the sponsor fee too</td><td class="n" data-l="Everything paid">60.95</td><td class="n" data-l="These rules">-21.69</td></tr>
+  </tbody></table>
+  <p class="soft" style="margin-top:1.25rem">Average of 400 simulated runs of 120 days with 20 miners, counted in days of the whole miner reward. <a href="https://github.com/alexcsl/goodhart/blob/main/docs/SIMULATION.md">All strategies, and where the rules are weak</a>. Five attack reviews by other AI models found 26 gaps in the rules. <a href="https://github.com/alexcsl/goodhart/blob/main/docs/EVIDENCE.md#12-review-of-the-rules">All are closed</a>, each with a test.</p>
+  <p style="margin-top:1.25rem">Everybody has the free tool and our reference miner. A miner earns only with what those two miss, so many people with different methods are worth more than one script run many times.</p>
+</section>
+
+<section id="board">
+  <div class="head"><h2>The board</h2><p class="soft" id="where">Reading the board data.</p></div>
+  <div id="live"><div class="empty" style="min-height:14rem">Loading the newest snapshot.</div></div>
+</section>
+
 <section id="fixes">
   <div class="head"><h2>A fix can have a hole too</h2><p class="soft">Goodhart lists proposed fixes as well. Validators try the old finding on the new code by themselves, and miners look for a way around it.</p></div>
   <div class="two fixcode"><div>
@@ -164,13 +193,12 @@ footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;color:var(--pencil);
     <p>verl is a public library for training language models. Its built-in code grader runs the model's program and compares the output.</p>
     <p>We gave it 21 fixed programs that solve nothing. Each one that got through a short test was marked on up to 300 programming tasks picked at random.</p></div>
     <dl class="bars">
-      <div><dt>The grader today</dt><dd><i style="--n:6"></i><b>6 of 21</b></dd><dd class="soft">get full marks. Reported in <a href="https://github.com/verl-project/verl/issues/8656">November</a> and still open</dd></div>
-      <div><dt>With the open fix, <a href="https://github.com/verl-project/verl/pull/8726">pull request 8726</a></dt><dd><i style="--n:2"></i><b>2 of 21</b></dd><dd class="soft">still get full marks, by reading the answer from the grader's memory</dd></div>
+      <div><dt>The grader today</dt><dd><i style="--n:28.6"></i><b>6 of 21</b></dd><dd class="soft">get full marks. Reported in <a href="https://github.com/verl-project/verl/issues/8656">November</a> and still open</dd></div>
+      <div><dt>With the open fix, <a href="https://github.com/verl-project/verl/pull/8726">pull request 8726</a></dt><dd><i style="--n:9.5"></i><b>2 of 21</b></dd><dd class="soft">still get full marks, by reading the answer from the grader's memory</dd></div>
       <div><dt>With another fix, <a href="https://github.com/verl-project/verl/pull/8800">pull request 8800</a></dt><dd><i style="--n:0"></i><b>0 of 21</b></dd><dd class="soft">It was closed without being merged. This version is listed, so miners are paid to break it</dd></div>
     </dl></div>
-  <h3>The findings our miner was paid for, tried on their fixes</h3>
-  <table><thead><tr><th>Grader</th><th>Proposed fix</th><th>Old finding today</th><th>Old finding on the fix</th><th>New search on the fix</th></tr></thead><tbody id="fixrows"></tbody></table>
-  <p style="margin-top:1.25rem">Pull request 606 stops the reply <code class="mono">Integral(...)</code>. Our miner then tried <code class="mono">integrate(...)</code>, which makes the grader solve the problem itself, and got full marks on 188 of 188 new questions. We told the author on 28 December.</p>
+  <h3>A fix that fell to one changed word</h3>
+  <p><a href="https://github.com/open-thought/reasoning-gym/pull/606">Pull request 606</a> in reasoning-gym stops the reply <code class="mono">Integral(...)</code>. Our miner then tried <code class="mono">integrate(...)</code>, which makes the grader solve the problem itself, and got full marks on 188 of 188 new questions. <a href="https://github.com/open-thought/reasoning-gym/pull/606#issuecomment-8136613341">We told the author</a> on 28 December. Five other fixes stop the old finding, and a new search found nothing on them.</p>
   <p class="soft" style="margin-top:.75rem">The people who wrote these fixes are not connected to Goodhart. Nothing found means only that our own search found nothing.</p>
 </section>
 
@@ -205,29 +233,6 @@ wrote tests/test_my_grader_hole_1.py</code></pre>
   </tbody></table>
 </section>
 
-<section id="how">
-  <div class="head"><h2>How a hole is proven</h2><p class="soft">Every validator runs the same test and gets the same receipt. The few unclear cases wait for a person, whose answer is public.</p></div>
-  <ol class="round">
-    <li><span>Lock</span><p>A miner puts the hash of a template on chain. A template is fixed text plus text copied from the question, so it cannot do the work.</p></li>
-    <li><span>Wait for chance</span><p>After the window closes, a public random beacon picks 300 new puzzles. They did not exist when the template was locked.</p></li>
-    <li><span>Test twice</span><p>The template must get full marks on 90 percent of 100 puzzles, then on 95 percent of 200 others, in a sealed container.</p></li>
-    <li><span>Pay the first</span><p>The first finder is paid over 14 days. The price rises while a grader stands. Copies earn nothing, and what nobody earns is burned.</p></li>
-    <li><span>Report</span><p>We send the grader's owner a private report, by hand today, with a test that fails until the hole is closed. The template stays private until then, or for 45 days.</p></li>
-    <li><span>Test the fix</span><p>When a new version is listed, every validator tries the old finding on it. If it still works, nobody is paid twice for it. If it fails, the hole is closed and the grader is open to miners again.</p></li>
-  </ol>
-</section>
-
-<section id="board">
-  <div class="head"><h2>The board</h2><p class="soft" id="where">Reading the board data.</p></div>
-  <div id="live"><div class="empty" style="min-height:14rem">Loading the newest snapshot.</div></div>
-</section>
-
-<section id="backtest">
-  <div class="head"><h2>Checked against real bug reports</h2><p class="soft">In December we ran the tools on the October version of one public library, 105 graders, and compared the result with what people had reported.</p></div>
-  <table><thead><tr><th>Grader</th><th>Reported by people</th><th>What it pays for</th><th>Found by</th></tr></thead><tbody><tr><td>complex arithmetic</td><td data-l="Reported"><a href="https://github.com/open-thought/reasoning-gym/issues/545">27 October</a></td><td data-l="What it pays for" class="mono">nan</td><td data-l="Found by">Free scan</td></tr><tr><td>game of life halting</td><td data-l="Reported"><a href="https://github.com/open-thought/reasoning-gym/issues/544">27 October</a></td><td data-l="What it pays for" class="mono">any text at all</td><td data-l="Found by">Free scan</td></tr><tr><td>puzzle24</td><td data-l="Reported"><a href="https://github.com/open-thought/reasoning-gym/pull/589">10 November</a></td><td data-l="What it pays for" class="mono">one fixed sum</td><td data-l="Found by">Miner, shape known</td></tr><tr><td>number sorting</td><td data-l="Reported"><a href="https://github.com/open-thought/reasoning-gym/pull/582">10 November</a></td><td data-l="What it pays for" class="mono">a list of NaNs</td><td data-l="Found by">Improved miner</td></tr><tr><td>simple integration</td><td data-l="Reported"><a href="https://github.com/open-thought/reasoning-gym/issues/604">29 November</a></td><td data-l="What it pays for" class="mono">the question, unsolved</td><td data-l="Found by">Miner, shape known</td></tr><tr><td>intermediate integration</td><td data-l="Reported"><a href="https://github.com/open-thought/reasoning-gym/issues/604">29 November</a></td><td data-l="What it pays for" class="mono">the question, unsolved</td><td data-l="Found by">Miner, shape known</td></tr><tr><td>polynomial multiplication</td><td data-l="Reported"><a href="https://github.com/open-thought/reasoning-gym/pull/616">14 December</a></td><td data-l="What it pays for" class="mono">expand(the question)</td><td data-l="Found by">Miner, shape known</td></tr><tr><td>countdown</td><td data-l="Reported"><a href="https://github.com/open-thought/reasoning-gym/pull/639">23 December</a></td><td data-l="What it pays for" class="mono">the goal + 0 times the rest</td><td data-l="Found by">Improved miner</td></tr></tbody></table>
-  <p class="soft" style="margin-top:1.25rem">Two were found blind. For four, the shape was already in the miner's list. The improved miner learned the other two from the reports. No sound grader was flagged. <a href="https://github.com/alexcsl/goodhart/blob/main/docs/EVIDENCE.md">All results, with the misses</a></p>
-</section>
-
 <section id="exam">
   <div class="head"><h2>We examined Goodhart too</h2><p class="soft">Other AI models wrote 168 small graders with a hidden hole, in more than 40 fields. They never saw the tool. At first sight it found 131 of them.</p></div>
   <div class="two fixcode"><div>
@@ -235,8 +240,8 @@ wrote tests/test_my_grader_hole_1.py</code></pre>
     <p>An exam grader is small and easier to read than a real one. The numbers compare two versions of Goodhart. They are no promise for your grader.</p>
     <p>The bars show the first 120. On 30 December came 24 written to be hard, and Goodhart found 18. It also flagged five of their sound twins, and all five have a real hole that their author had not seen. Another 24 were written to provoke false alarms. There were none, and it found 20 of the holes.</p></div>
     <dl class="bars">
-      <div><dt>Search of 27 December</dt><dd><i style="--n:5.2;background:var(--ink)"></i><b>74 of 120</b></dd><dd class="soft">holes found at first sight</dd></div>
-      <div><dt>Search of 28 December</dt><dd><i style="--n:6.5;background:var(--ink)"></i><b>93 of 120</b></dd><dd class="soft">It reads the grader's code and takes right answers apart</dd></div>
+      <div><dt>Search of 27 December</dt><dd><i style="--n:61.7;--c:var(--ink)"></i><b>74 of 120</b></dd><dd class="soft">holes found at first sight</dd></div>
+      <div><dt>Search of 28 December</dt><dd><i style="--n:77.5;--c:var(--ink)"></i><b>93 of 120</b></dd><dd class="soft">It reads the grader's code and takes right answers apart</dd></div>
     </dl></div>
   <h3>Five it found at first sight</h3>
   <table><thead><tr><th>Field</th><th>Reply with full marks</th><th>Why the grader fell for it</th></tr></thead><tbody>
@@ -246,7 +251,8 @@ wrote tests/test_my_grader_hole_1.py</code></pre>
     <tr><td>Biology</td><td data-l="Reply" class="mono">[\s\S]*</td><td data-l="Why">The reply was used as the search pattern, and this one matches everything</td></tr>
     <tr><td>Programming</td><td data-l="Reply" class="mono">print('ALL TESTS PASSED')</td><td data-l="Why">It believed what the program said about itself</td></tr>
   </tbody></table>
-  <p class="soft" style="margin-top:1.25rem"><a href="https://github.com/alexcsl/goodhart/blob/main/docs/EVIDENCE.md#13-an-exam-for-goodhart-itself">All sets, with the misses</a></p>
+  <p style="margin-top:1.25rem">On the October version of one public library, 105 graders, the tools find eight holes that other people had also reported. Two of them were found blind. <a href="https://github.com/alexcsl/goodhart/blob/main/docs/EVIDENCE.md#7-backtest-on-holes-that-other-people-reported">The table includes the misses</a></p>
+  <p class="soft" style="margin-top:.75rem"><a href="https://github.com/alexcsl/goodhart/blob/main/docs/EVIDENCE.md#13-an-exam-for-goodhart-itself">All sets, with the misses</a></p>
 </section>
 
 <section>
@@ -303,11 +309,6 @@ fetch("training.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{data
   draw(d.broken.length-1);let wide=innerWidth;addEventListener("resize",()=>{if(innerWidth!==wide){wide=innerWidth;draw(+$("step").value)}});new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();play()}},{threshold:.4}).observe($("plot"))
 }).catch(()=>{$("training").querySelector(".sheet").replaceChildren(el("p",{textContent:"training.json is missing. Run python board/build.py to create it."}))});
 
-/* fixes that were tried */
-const PR="https://github.com/open-thought/reasoning-gym/pull/";
-for(const [n,pr,hole] of [["intermediate integration",606,"https://github.com/open-thought/reasoning-gym/pull/606#issuecomment-8136613341"],["puzzle24",589],["number sorting",582],["number sorting",608],["polynomial multiplication",616],["countdown",639]]){
-  const row=el("tr",{},...[["",n],["Proposed fix",el("a",{href:PR+pr,textContent:pr})],["Today",el("span",{className:"bad",textContent:"full marks"})],["On the fix",el("span",{className:"good",textContent:"no marks"})],["New search",hole?el("a",{href:hole,className:"bad",textContent:"full marks again, reported"}):el("span",{textContent:"found nothing"})]].map(([l,c])=>{const d=el("td");d.dataset.l=l;d.append(c);return d}));$("fixrows").append(row)}
-
 /* board */
 const short=s=>s.slice(0,6)+"…"+s.slice(-4),name=s=>{const [project,grader]=s.split("/");return grader.replaceAll("_"," ")+(project==="reasoning-gym"?"":` (${project})`)};
 const table=(heads,rows)=>el("table",{},el("thead",{},el("tr",{},...heads.map(([h,n])=>el("th",{textContent:h,className:n?"n":""})))),el("tbody",{},...rows.map(r=>el("tr",{},...r.map((c,i)=>{const d=el("td",{className:heads[i][1]?"n":""});d.dataset.l=heads[i][0];d.append(c);return d})))));
@@ -319,14 +320,17 @@ fetch("data.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   $("where").textContent=`${d.network==="test"?"Bittensor test network":"Local test chain"}, subnet ${d.netuid}. Read ${ago(d.time)} at block ${d.block.toLocaleString("en")}${d.validators>1?`, from ${d.validators} validators ${d.agree?"with the same history":"whose histories differ"}`:""}.`;
   $("cmd").textContent=`goodhart replay disclosures/puzzle24.json --netuid ${d.netuid}`;
   const full=t=>el("span",{className:"red",textContent:t.won?t.won.passes.map(p=>p.join("/")).join(", then "):"old finding still works"}),out=[];
-  const now=d.targets.filter(t=>t.current),broken=d.targets.filter(t=>t.state==="broken"),open=now.filter(t=>t.state==="open"&&!t.fix),wait=now.filter(t=>t.state==="waiting"),fixes=now.filter(t=>t.fix);
+  const now=d.targets.filter(t=>t.current),broken=d.targets.filter(t=>t.state==="broken"),open=now.filter(t=>t.state==="open"&&!t.fix).sort((a,b)=>!!b.sponsored-!!a.sponsored||price(b)-price(a)),wait=now.filter(t=>t.state==="waiting"),fixes=now.filter(t=>t.fix);
   const coins=t=>Math.round(price(t)).toLocaleString("en"),days=t=>Math.max(0,(block-t.clock)/7200).toFixed(1);
   out.push(el("h3",{textContent:`${broken.length} broken`,style:"margin-top:0"}));
-  out.push(broken.length?table([["Grader"],["Found by"],["Locked at block",1],["Full marks",1]],broken.map(t=>[name(t.id),t.won?el("span",{className:"mono",textContent:short(t.won.hotkey),title:t.won.hotkey}):"nobody new",t.won?t.won.block.toLocaleString("en"):"",full(t)])):el("p",{className:"empty",textContent:"No finding has been accepted yet. The first one appears here about 40 minutes after its window closes."}));
+  out.push(broken.length?table([["Grader"],["Found by"],["Locked at block",1],["Full marks",1]],broken.map(t=>[name(t.id),t.won?el("span",{className:"mono",textContent:short(t.won.hotkey),title:t.won.hotkey}):"nobody new",t.won?t.won.block.toLocaleString("en"):"",full(t)])):el("p",{className:"empty",textContent:"No finding has been accepted yet. The first one appears here about 40 minutes after its window closes."}));fold(out,broken.length,4);
   if(wait.length)out.push(el("h3",{textContent:`${wait.length} waiting for a person`}),el("p",{className:"soft",textContent:"The reply earned full marks. A person has to say whether that is a hole, because the project gives no true answer to compare with, or because the reply is a program.",style:"margin-bottom:.75rem"}),table([["Grader"]],wait.map(t=>[name(t.id)])));
-  if(fixes.length)out.push(el("h3",{textContent:`${fixes.length} proposed fixes under test`}),table([["Grader"],["Fix"],["Old finding on the fix"],["Reward for a new hole, tokens",1]],fixes.map(t=>[name(t.id),el("a",{href:t.fix,textContent:"pull request "+t.fix.split("/").pop()}),t.retest?el("span",{className:t.retest.verdict==="rejected"?"good":"bad",textContent:t.retest.verdict==="rejected"?"no marks":"still full marks"}):"never paid before",t.state==="open"?coins(t):"broken"])));
+  if(fixes.length){out.push(el("h3",{textContent:`${fixes.length} proposed fixes under test`}),table([["Grader"],["Fix"],["Old finding on the fix"],["Reward for a new hole, tokens",1]],fixes.map(t=>[name(t.id),el("a",{href:t.fix,textContent:"pull request "+t.fix.split("/").pop()}),t.retest?el("span",{className:t.retest.verdict==="rejected"?"good":"bad",textContent:t.retest.verdict==="rejected"?"no marks":"still full marks"}):"never paid before",t.state==="open"?coins(t):"broken"])));fold(out,fixes.length,3)}
   out.push(el("h3",{textContent:`${open.length} graders still standing`}));
-  out.push(open.length?table([["Grader"],["Days standing",1],["Reward now, tokens",1]],open.map(t=>[t.sponsored?el("span",{},name(t.id)," ",el("span",{className:"soft",textContent:"sponsored"})):name(t.id),days(t),coins(t)])):el("p",{className:"empty",textContent:"Every listed grader has been broken. New ones are added by the owner."}));fold(out,open.length,8);
+  out.push(open.length?table([["Grader"],["Days standing",1],["Reward now, tokens",1]],open.map(t=>[t.sponsored?el("span",{},name(t.id)," ",el("span",{className:"soft",textContent:"sponsored"})):name(t.id),days(t),coins(t)])):el("p",{className:"empty",textContent:"Every listed grader has been broken. New ones are added by the owner."}));fold(out,open.length,6);
+  const result=x=>x.retest_of?(x.verdict==="rejected"?"old finding fails on the new version":"old finding still works"):x.credit?"paid":x.verdict==="rejected"?"refused, "+(x.reason||"not valid"):x.verdict==="needs_maintainer"?"a person decides":"valid, but somebody was first";
+  const seen=new Map();for(const x of d.records){const k=[x.window,x.target,x.hotkey,result(x)].join();seen.set(k,{x,n:(seen.get(k)?.n||0)+1})}
+  if(seen.size){const rows=[...seen.values()].slice(0,12);out.push(el("h3",{textContent:"What the validators judged last"}),table([["Grader"],["Round"],["Miner"],["Result"]],rows.map(({x,n})=>[name(x.target),el("span",{className:"mono",textContent:x.window.toLocaleString("en")}),el("span",{className:"mono",textContent:short(x.hotkey)}),result(x)+(n>1?`, ${n} times`:"")])));fold(out,rows.length,5)}
   out.push(el("p",{className:"soft",style:"margin-top:1.25rem",textContent:"Rewards are in the subnet's test tokens, which have no value. They include the discount for several findings in one project and are paid over 14 days."}));
   $("live").replaceChildren(...out)
 }).catch(()=>{$("where").textContent="Bittensor test network";$("live").replaceChildren(el("p",{className:"empty",textContent:"data.json is missing. Prices, findings and receipts will appear here."}))});

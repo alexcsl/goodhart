@@ -4,6 +4,8 @@ Run on 27 December 2026 with `python sim/mechanism_mc.py 400 sim/results.json`. 
 
 Each case is 400 simulated runs of 120 days with 20 miners. One of the 20 may cheat. Money is counted in days of the whole miner reward pool. "Naive" means every valid submission is paid and the whole pool is always handed out. The price of older code starts at 0.5. In the first version it started at 0.05.
 
+The script follows the rules of version 2. Later versions closed gaps that a simulated miner does not use, and changed two things in the numbers: a sponsor now pays before the search instead of after a finding, and sponsored or new graders get no project discount. The rows with planted graders are therefore an estimate. The rules as they run today are checked by `python sim/random_rounds.py`: 5,000 random rounds, 12 statements that must always hold.
+
 ## Cheating against the final rules
 | Cheat | Net earnings, naive rules | Net earnings, Goodhart rules |
 |---|---:|---:|

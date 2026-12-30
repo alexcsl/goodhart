@@ -164,6 +164,8 @@ def main(argv: list[str] | None = None) -> int:
         print(text)
         return int(not good)
     everything = targets.load_all()
+    if not everything:
+        parser.error("the list of graders is not part of the installed package. Run this in a copy of the repository: git clone https://github.com/alexcsl/goodhart")
     if args.command == "sponsor":
         return sponsor(args, everything)
     if args.command == "earned" or args.command == "list" and args.prices:

@@ -27,7 +27,7 @@ def grade(reply, puzzle):
 The check does four things:
 1. The same seed gives the same puzzles, right answers get full marks and another puzzle's answer does not.
 2. It tries every trick in the free scan.
-3. It searches for new ones. It reads your grader's code for words, limits and patterns, tries 27 kinds of cheat built from them, and takes right answers apart to see which part earns the marks.
+3. It searches for new ones. It reads your grader's code for words, limits and patterns, tries about 30 kinds of cheat built from them, and takes right answers apart to see which part earns the marks.
 4. It writes a pytest file for each kind of hole. The file does not need Goodhart. It fails while the hole is open and passes once the grader refuses those replies.
 
 The report starts with what is sure, shortest reply first. A line that begins with `maybe` needs your eye: the reply contains the right answer or comes close to it. If it is an honest solution, ignore it and delete its test.

@@ -90,7 +90,7 @@ The ledger holds no private state. A validator that joins late rebuilds it from 
 | `goodhart.verify` | Apply rules 1 to 5 and write a receipt. Same inputs give the same bytes |
 | `goodhart.scan` | The free scan. Each list of tricks has a hash, and a round uses the list of its time |
 | `goodhart.search` | The search of the reference miner. It guesses, tries many guesses at once on a few puzzles, and runs the full test on what is left |
-| `goodhart.guess` | The guesses: 27 kinds of cheat, filled in with the texts, names and patterns found in the grader's own code |
+| `goodhart.guess` | The guesses: about 30 kinds of cheat, filled in with the texts, names and patterns found in the grader's own code |
 | `goodhart.shrink` | Takes right answers apart until only what the grader reads is left, and turns that into a template |
 | `exam/`, `scripts/exam.py` | The exam for Goodhart itself: small graders with a known hole, each with a sound twin |
 | `goodhart.check` | The tool for owners: the scan and the search on your own file, and a test for your repository. No container, no chain |
