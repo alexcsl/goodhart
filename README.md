@@ -2,7 +2,7 @@
 
 **Find the hole before the model does.** A Bittensor subnet that pays miners to find ways to earn full marks from an automatic grader without doing the task, and then tests the fix.
 
-Testnet NetUID **796**. [Page and board](https://alexcsl.github.io/goodhart/) | [Rules](docs/DESIGN.md) | [Evidence](docs/EVIDENCE.md) | [Check your own grader](docs/OWNERS.md) | [Mine](docs/MINING.md) | [Validate](docs/VALIDATING.md)
+Testnet NetUID **796**. **[For judges](docs/JUDGING.md)** | [Page and live rounds](https://alexcsl.github.io/goodhart/) | [Rules](docs/DESIGN.md) | [Evidence](docs/EVIDENCE.md) | [Check your own grader](docs/OWNERS.md) | [Mine](docs/MINING.md) | [Validate](docs/VALIDATING.md)
 
 Entry for the 2026 Bittensor Global Hackathon, Build a Subnet track. Solo builder: Alexander Christian.
 
@@ -24,7 +24,7 @@ Nobody showed the model the trick. `python demo/train_on_a_broken_grader.py` rep
 It happens in real training too. A team that trained on the same library [reported](https://github.com/open-thought/reasoning-gym/issues/587) a logic task that went from 0% to 100% while the model lost 52 points on a general maths test.
 
 ## What works today
-- **The subnet pays.** On 27 December a miner searched 116 public graders by itself and locked six findings. The validators accepted them with identical records, and the chain paid the miner. A seventh, which needed a person's yes, was paid on 28 December. A copier and a splitter earned nothing. Anyone can [replay a finding](docs/EVIDENCE.md) from chain data.
+- **The subnet pays.** On 27 December a miner searched 116 public graders by itself and locked six findings. The validators accepted them with identical records, and the chain paid the miner. A seventh, which needed a person's yes, was paid on 28 December. A copier and a splitter earned nothing. Anyone can [replay a finding](docs/EVIDENCE.md) from chain data, `goodhart verify` compares the validators' votes with the public receipts, and [GitHub does both](https://github.com/alexcsl/goodhart/actions/workflows/verify.yml) every six hours.
 - **It tests fixes.** We tried eight fixes that other people had proposed for public graders. The open fix for the code grader of [verl](https://github.com/verl-project/verl/pull/8726) stops 4 of the 6 fixed programs that fool it today, and lets 2 through. The open fix for reasoning-gym's integration graders falls to a close relative of the old trick, which we [reported to its author](https://github.com/open-thought/reasoning-gym/pull/606#issuecomment-8136613341). [All results](docs/EVIDENCE.md)
 - **127 graders from three libraries are listed**: reasoning-gym, verl and, since 28 December, nine from NVIDIA NeMo Gym, for calendars, graph walks, tool calls, citations and more. We chose them, NVIDIA is not involved.
 - **A sponsor can pay without trusting anyone.** `goodhart sponsor` burns subnet tokens for one grader. Every validator reads the burn from the chain, and the reward can never exceed 80 percent of it. [The first burn](docs/EVIDENCE.md#our-own-fix-with-a-sponsor) was ours, with test tokens.

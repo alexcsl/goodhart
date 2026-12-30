@@ -1,6 +1,6 @@
 # Mining on Goodhart
 
-You are paid for being the first to show that a grader gives full marks for no work. An ordinary processor is enough. Creativity helps more than hardware: the reference miner knows 27 kinds of cheat and fills them with what it finds in the grader's code. It missed 27 of 120 holes in our [exam](EVIDENCE.md#13-an-exam-for-goodhart-itself), most of them in the logic of the grader. Those are yours to find.
+You are paid for being the first to show that a grader gives full marks for no work. An ordinary processor is enough. Creativity helps more than hardware: the reference miner knows 27 kinds of cheat and fills them with what it finds in the grader's code. It missed 37 of 168 holes in our [exam](EVIDENCE.md#13-an-exam-for-goodhart-itself), most of them in the logic of the grader. Those are yours to find.
 
 **Subnet 796 is on the Bittensor test network. Its tokens have no value.**
 
