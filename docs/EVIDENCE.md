@@ -228,6 +228,8 @@ On 30 December a fourth reviewer had the same task for version 6, and a fifth lo
 
 Eight other attacks held. The reviewer's second script plays 5,000 random rounds and checks 12 statements, among them: the order in which messages arrive changes nothing, a thief changes nothing for others, one version never costs more than its price, and weights always add up. Version 6 broke several of them. Version 7 broke none.
 
+Both live validators moved to version 7 on 30 December and judged every past round again. All seven paid findings kept their verdict and their price, the two cheats still have nothing, and both validators reached the same history. In two rounds one detail changed as intended: the splitter was last in line, and its lock is now recorded at its own block.
+
 ## 13. An exam for Goodhart itself
 How often does the tool find a hole, and how often does it accuse a sound grader? On 28 December other AI models wrote small graders for us, each with a hole and with a sound twin. They had never seen the tool and were not allowed to open it. Every case holds a cheat that proves the hole is real, checked by `python scripts/exam.py valid`. The [cases](../exam/blind) cover more than 30 fields, among them medicine, law, finance, chemistry, SQL, tool calls, scheduling and security, with 19 text graders and 5 program graders in each set of 24.
 
