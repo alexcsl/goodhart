@@ -40,6 +40,19 @@ The first draft had no origin rule. A patient planter earned 4.33 while an avera
 - **Everyone waits.** If all miners sit on findings for 14 days, the average hole stays open 29 days, up from 15.5, and average earnings rise from 1.94 to 2.19. A miner who breaks the pact earns more than when all keep it (4.12 against 2.37), which works against such a pact.
 - **Unspent reward.** About 48 percent of the pool is burned at the assumed supply.
 
+## How many miners it feeds
+Run on 30 December 2026 with `python sim/entry.py 60`. Miners join while mining pays, so the useful question is where that stops. Only 5 percent of graders have a hole that needs real search here, and every new grader has a sponsor. Net earnings of the average honest miner in 120 days:
+
+| New graders a week | 5 miners | 12 miners | 20 miners | 30 miners | Room for |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 1.15 | 0.03 | -0.39 | -0.66 | 13 miners |
+| 7 | 1.38 | 0.19 | -0.27 | -0.59 | 15 miners |
+| 21 | 2.07 | 0.53 | -0.05 | -0.42 | 19 miners |
+| 50 | 2.36 | 0.93 | 0.23 | -0.20 | 25 miners |
+| 100 | 3.48 | 1.35 | 0.62 | 0.07 | 33 miners |
+
+The last column is where the average crosses zero. Skill differs between miners, so some still earn beyond that point and some lose before it. All eight sizes and the standard errors are in [`sim/entry.txt`](../sim/entry.txt).
+
 ## Luck
 Chance that one template passes both tests on a task that a fixed answer gets right by luck.
 

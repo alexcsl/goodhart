@@ -1,8 +1,10 @@
 """Writes the board's data: python board/build.py chain         reads the validators' addresses from the chain
                              python board/build.py http://127.0.0.1:8091 [network]
+                             python board/build.py badges        draws one badge per grader from the data
 
 Everything here is public already: receipts without templates, the target list and the training curves.
 """
+import html
 import json
 import pathlib
 import sys
@@ -23,6 +25,33 @@ def training() -> dict:
         out[arm] = [{"step": runs[0][arm][i]["step"], "top": runs[0][arm][i]["top"],
                      **{k: [round(r[arm][i][k], 4) for r in runs] for k in ("reward", "honest")}} for i in range(size)]
     return out
+
+
+def badge(row: dict, block: int) -> tuple[str, str]:
+    """What the badge of a grader says, and its color."""
+    days = (block - row["clock"]) // ledger.BLOCKS_PER_DAY
+    if row["state"] == "broken":
+        return "broken, fix wanted", "#B8322A"
+    if row["state"] == "waiting":
+        return "finding under review", "#6B7278"
+    return f"unbroken for {days} day{'' if days == 1 else 's'}" if days > 0 else "on offer since today", "#2F6B4F"
+
+
+def badges(data: dict) -> int:
+    """One picture per grader, for its owner's README. The newest version counts."""
+    rows = [r for r in data["targets"] if r["current"]]
+    for row in rows:
+        says, color = badge(row, data["block"])
+        left, right = 72, 16 + round(6.3 * len(says))
+        name = html.escape(f"{row['id']}: {says}")
+        file = HERE / "badge" / f"{row['id']}.svg"
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" width="{left + right}" height="22" role="img" aria-label="{name}"><title>{name}</title>
+<clipPath id="c"><rect width="{left + right}" height="22" rx="4"/></clipPath>
+<g clip-path="url(#c)"><rect width="{left}" height="22" fill="#17191C"/><rect x="{left}" width="{right}" height="22" fill="{color}"/></g>
+<g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11"><text x="8" y="15" textLength="{left - 16}">Goodhart</text><text x="{left + 8}" y="15" textLength="{right - 16}">{says}</text></g></svg>
+''', encoding="utf-8", newline="\n")
+    return len(rows)
 
 
 def main() -> None:
@@ -59,5 +88,7 @@ def main() -> None:
 if __name__ == "__main__":
     if training()["seeds"]:
         (HERE / "training.json").write_text(json.dumps(training()), encoding="utf-8")
-    if len(sys.argv) > 1:
+    if sys.argv[1:] == ["badges"]:
+        print("wrote", badges(json.loads((HERE / "data.json").read_text(encoding="utf-8"))), "badges")
+    elif len(sys.argv) > 1:
         main()

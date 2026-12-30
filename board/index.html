@@ -177,7 +177,7 @@ footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;color:var(--pencil);
     <tr><td>Publishes weak graders and breaks them</td><td class="n" data-l="Everything paid">86.44</td><td class="n" data-l="These rules">-1.67</td></tr>
     <tr><td>Does that and pays the sponsor fee too</td><td class="n" data-l="Everything paid">60.95</td><td class="n" data-l="These rules">-21.69</td></tr>
   </tbody></table>
-  <p class="soft" style="margin-top:1.25rem">Average of 400 simulated runs of 120 days with 20 miners, counted in days of the whole miner reward. <a href="https://github.com/alexcsl/goodhart/blob/main/docs/SIMULATION.md">All strategies, and where the rules are weak</a>. Six attack reviews by other AI models found 33 gaps in the rules. <a href="https://github.com/alexcsl/goodhart/blob/main/docs/EVIDENCE.md#12-review-of-the-rules">32 are closed</a>, each with a test.</p>
+  <p class="soft" style="margin-top:1.25rem">Average of 400 simulated runs of 120 days with 20 miners, counted in days of the whole miner reward. <a href="https://github.com/alexcsl/goodhart/blob/main/docs/SIMULATION.md">All strategies</a>, and <a href="https://github.com/alexcsl/goodhart/blob/main/docs/INCENTIVES.md">the best move for every player</a>. Six attack reviews by other AI models found 33 gaps in the rules. <a href="https://github.com/alexcsl/goodhart/blob/main/docs/EVIDENCE.md#12-review-of-the-rules">32 are closed</a>, each with a test.</p>
   <p style="margin-top:1.25rem">Everybody has the free tool and our reference miner. A miner earns only with what those two miss, so many people with different methods are worth more than one script run many times.</p>
 </section>
 
@@ -215,6 +215,9 @@ wrote tests/test_my_grader_hole_1.py</code></pre>
   <div><p>You write two functions: one that makes puzzles and one that marks a reply. The tool checks that right answers pass and wrong ones fail, tries the known tricks, then searches for new ones.</p>
   <p>Each hole comes with a test for your own repository. It fails until the grader is fixed.</p>
   <p>To run it on every change, use the <a href="https://github.com/alexcsl/goodhart/blob/main/docs/OWNERS.md">GitHub Action</a>.</p></div></div>
+  <h3>Show how long your grader stands</h3>
+  <p>A listed grader gets a badge for its README. It counts the days on which miners could take a reward for breaking the newest version and nobody did.</p>
+  <p style="margin-top:1rem"><a href="https://github.com/alexcsl/goodhart/blob/main/docs/OWNERS.md#show-it-in-your-readme"><img src="badge/verl/prime_code-call.svg" alt="Goodhart badge of verl prime_code-call" height="28"></a></p>
   <h3>Who it is for</h3>
   <table class="who"><tbody>
     <tr><td>You publish a grader</td><td>Free check on your machine. A free private report when the subnet breaks it.</td><td><a href="https://github.com/alexcsl/goodhart/issues/new?template=list-a-grader.yml">List your grader</a></td></tr>
@@ -229,6 +232,7 @@ wrote tests/test_my_grader_hole_1.py</code></pre>
   <table class="who"><tbody>
     <tr><td>Older public graders</td><td>Paid from the subnet's emission. The price starts at half a day of the whole miner pool and rises to two days over a month. What nobody earns is burned.</td><td><a href="#board">Prices now</a></td></tr>
     <tr><td>Newer graders</td><td>A sponsor buys subnet tokens and burns them for one grader. Every validator reads the burn from the chain. Miners can earn at most 80 percent of it, so breaking your own grader loses money.</td><td><a href="https://github.com/alexcsl/goodhart/blob/main/docs/OWNERS.md#sponsoring">How to sponsor</a></td></tr>
+    <tr><td>The builder</td><td>The share that Bittensor gives every subnet owner, 18 percent of the subnet's emission. No fee on top, so the builder earns more only when the token is worth more.</td><td><a href="https://github.com/alexcsl/goodhart/blob/main/docs/GTM.md">Business model</a></td></tr>
     <tr><td>Your own check</td><td>Free, and it stays free. The subnet adds searchers who are paid only for what the free tool misses.</td><td><a href="#yours">Check a grader</a></td></tr>
   </tbody></table>
 </section>
@@ -259,7 +263,7 @@ wrote tests/test_my_grader_hole_1.py</code></pre>
   <div class="two"><h2>Check us</h2><div>
     <p>One command reads the lock and the beacon from the chain, runs the test again and compares it with the published receipt.</p>
     <pre style="margin:1.25rem 0"><code id="cmd">goodhart replay disclosures/puzzle24.json --netuid 796</code></pre>
-    <p>So far all miners and validators on this test subnet are run by the builder, and all paid holes had been reported in public before.</p>
+    <p>Each paid hole on this test subnet also has a public report by someone else, so you can compare what was paid for with an independent source.</p>
     <p class="soft">A grader that stands has not been broken yet. That is not proof that it is sound.</p></div></div>
 </section>
 </main>

@@ -2,7 +2,7 @@
 
 **Find the hole before the model does.** A Bittensor subnet that pays miners to find ways to earn full marks from an automatic grader without doing the task, and then tests the fix.
 
-Testnet NetUID **796**. **[For judges](docs/JUDGING.md)** | [Page and live rounds](https://alexcsl.github.io/goodhart/) | [Rules](docs/DESIGN.md) | [Evidence](docs/EVIDENCE.md) | [Check your own grader](docs/OWNERS.md) | [Mine](docs/MINING.md) | [Validate](docs/VALIDATING.md)
+Testnet NetUID **796**. **[For judges](docs/JUDGING.md)** | [Page and live rounds](https://alexcsl.github.io/goodhart/) | [Incentives](docs/INCENTIVES.md) | [Rules](docs/DESIGN.md) | [Evidence](docs/EVIDENCE.md) | [Check your own grader](docs/OWNERS.md) | [Mine](docs/MINING.md) | [Validate](docs/VALIDATING.md)
 
 Entry for the 2026 Bittensor Global Hackathon, Build a Subnet track. Solo builder: Alexander Christian.
 
@@ -31,7 +31,7 @@ It happens in real training too. A team that trained on the same library [report
 - **It is examined itself.** Three other AI models wrote 168 small graders with a hidden hole, in more than 40 fields from medicine to SQL, without seeing the tool. Goodhart found 131 of them at first sight, 18 of 24 in the hardest set. [The misses and false alarms are listed](docs/EVIDENCE.md#13-an-exam-for-goodhart-itself)
 - **Anyone can use it without a chain.** `goodhart check my_grader.py` looks for holes in your own code and writes a test that fails until each is fixed.
 
-What does not exist yet: a miner, a validator or a customer from outside. All keys on this test subnet belong to the builder. All seven paid holes had been reported in public before. We found others that we could not find in any report, in public graders that are not on this subnet. Their owners have a private report, and we name them when the agreed time is over.
+**Stage:** testnet. The builder runs the two validators and the first miner, and the next seats are open: [mine](docs/MINING.md), [validate](docs/VALIDATING.md) or [list a grader](https://github.com/alexcsl/goodhart/issues/new?template=list-a-grader.yml). Each of the seven paid holes also has a public report by someone else, so what we paid for can be compared with an independent source. Newer findings are with the graders' owners, and we name them when the agreed time is over.
 
 ## Check your own grader
 ```
@@ -64,7 +64,7 @@ Miners have one job. Finding a hole takes hours of search or a good idea, and ch
 | Lying validator on a local chain | with 24% of the stake it changed nothing and earned nothing |
 | Hostile replies | 13 kinds contained in the sealed container |
 
-The weak point is supply. If only 5 percent of graders have a hole that needs real search, honest miners lose money in the simulation. New graders, new versions and sponsors counter that, so growth depends on people who list their graders. With 20 miners it takes about 25 new ones a week: [how we want to get there](docs/GTM.md).
+The subnet takes the size its graders can feed. If only 5 percent of graders have a hole that needs real search, about 13 miners can live from the public ones, and 25 miners at 50 new graders a week: [why each player plays along](docs/INCENTIVES.md), and [how we want to grow](docs/GTM.md).
 
 ## Run it
 ```

@@ -31,6 +31,7 @@ jobs:
           if online.exists() and age(online) > age(mine):
               mine.write_text(online.read_text())
           END
+          PYTHONPATH=. python board/build.py badges
       - uses: actions/upload-pages-artifact@v5
         with: {path: board}
       - id: page

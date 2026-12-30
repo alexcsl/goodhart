@@ -1,6 +1,6 @@
 # For judges
 
-Goodhart is testnet subnet **796**. Miners are paid to find replies that get full marks from an automatic grader without doing the task. This page says what you can check yourself, how long it takes, and what is missing.
+Goodhart is testnet subnet **796**. Miners are paid to find replies that get full marks from an automatic grader without doing the task. Every claim on this page has a link or a command, so you can check it without us.
 
 The pitch in ten slides: [web](https://alexcsl.github.io/goodhart/deck.html), [PDF](https://alexcsl.github.io/goodhart/goodhart-deck.pdf).
 
@@ -16,17 +16,18 @@ The pitch in ten slides: [web](https://alexcsl.github.io/goodhart/deck.html), [P
 | 20 min | A whole subnet on a private chain: two validators, a miner, two cheats, a crash and a fix | [Runs of `rehearsal`](https://github.com/alexcsl/goodhart/actions/workflows/rehearsal.yml) |
 
 ## By criterion
-| Judged on | What exists | What is missing |
+| Judged on | What we built | Proof |
 |---|---|---|
-| Incentive mechanism, 30% | The first finder is paid, on puzzles that a public beacon picks after the lock. Copies, repeats, holes that a free scan finds and graders planted for the reward earn nothing or lose money: [ten strategies simulated](SIMULATION.md). Six [attack reviews](EVIDENCE.md#12-review-of-the-rules) found 33 gaps, 32 of them closed, each with a test. A lying validator with 24% of the stake [changed nothing](EVIDENCE.md#4-a-validator-that-lies) | The owner holds about 90% of the stake, so today its validator decides. The owner also chooses the list of graders |
-| Technical execution, 25% | Live since 27 December with two validators, a miner, a copier and a splitter. Seven findings paid on chain. Validators rebuild their history from the chain after a crash, a damaged disk or sleep | All nodes run on one laptop. When it sleeps, rounds are settled late. The page shows when they last voted |
-| Market, 15% | A public "make 24" grader still pays for `6+6+6+6`. A small model trained on it reached 100% of the marks and [solved nothing](EVIDENCE.md#6-what-a-hole-does-to-a-model). A team that uses the same library [reported](https://github.com/open-thought/reasoning-gym/issues/587) a model that lost 52 points on a general maths test | No customer yet |
-| Fit for Bittensor, 10% | A hole takes hours of search or a good idea, and seconds of processor time to check. No person and no model judges a clear case | A few cases, such as programs, wait for a person's yes, which is published |
-| Scale and economy, 10% | [Three libraries](EVIDENCE.md#5-a-second-project), 127 graders. A sponsor burns subnet tokens for a newer grader, and nobody has to hold the money | If only 5% of graders have a hole that needs real search, honest miners lose money. Our own sample was about 5% |
-| Go to market, 10% | A free check and a GitHub Action for every owner, a private report when the subnet breaks a grader, then sponsored graders. [Customers, prices, goals](GTM.md) | The only sponsor so far was us, with test tokens |
+| Incentive mechanism, 30% | The first finder is paid, on puzzles that a public beacon picks after the lock. Copying, splitting, resubmitting scan results and planting weak graders never beat honest work. A validator that lied with 24% of the stake changed nothing and earned nothing | [Every player and its best move](INCENTIVES.md), [ten strategies simulated](SIMULATION.md), [six attack reviews, 32 of 33 gaps closed with a test each](EVIDENCE.md#12-review-of-the-rules), [the lying validator](EVIDENCE.md#4-a-validator-that-lies) |
+| Technical execution, 25% | Live since 27 December with our two validators, our miner, and two cheats of ours that earn nothing. Seven findings paid on chain, each with a public receipt. Validators rebuild their history from the chain after a crash, a damaged disk or sleep | [Verified by GitHub every six hours](https://github.com/alexcsl/goodhart/actions/workflows/verify.yml), [a whole subnet rehearsed on every change](https://github.com/alexcsl/goodhart/actions/workflows/rehearsal.yml) |
+| Market, 15% | A small model trained on a public "make 24" grader reached 100% of the marks and solved nothing. A team that uses the same library reported a model that lost 52 points on a general maths test. Everyone who trains with automatic graders carries this risk | [Our training runs](EVIDENCE.md#6-what-a-hole-does-to-a-model), [the team's report](https://github.com/open-thought/reasoning-gym/issues/587), [who pays and why](GTM.md) |
+| Fit for Bittensor, 10% | A hole takes hours of search or a good idea, and seconds of processor time to check. Many searchers with different methods beat one script. No graphics card and no AI judge | [How a round works](DESIGN.md) |
+| Scale and economy, 10% | The subnet sizes itself: about 13 miners can live from public graders alone, 25 at 50 new graders a week and 33 at 100. Holes found grow from 11 to 62. Each sponsored grader burns subnet tokens | [Room for miners](SIMULATION.md#how-many-miners-it-feeds), [three libraries, 127 graders](EVIDENCE.md#5-a-second-project) |
+| Go to market, 10% | A free check and a GitHub Action, then a badge for the owner's README, then sponsored graders. A sponsor pays in burned tokens, once for each version | [Customers, prices, goals](GTM.md), [the badge](OWNERS.md#show-it-in-your-readme) |
 
-## What we say openly
-- The builder runs every miner and validator so far.
-- All seven paid holes had been reported in public before. Others that we found are with their owners, and we name them when the agreed time is over.
-- On 168 graders with a hidden hole, written by other AI models that never saw the tool, Goodhart found 131 at first sight and accused 6 sound graders by mistake. [All misses](EVIDENCE.md#13-an-exam-for-goodhart-itself).
-- The project was started for this hackathon. The first commit is from 25 December 2026.
+## Numbers worth a second look
+- On 168 graders with a hidden hole, written by other AI models that never saw the tool, Goodhart found 131 at first sight, in more than 40 fields. [Every hit and miss](EVIDENCE.md#13-an-exam-for-goodhart-itself).
+- A proposed fix in reasoning-gym fell to one changed word, on 188 of 188 new questions. [We told its author](https://github.com/open-thought/reasoning-gym/pull/606#issuecomment-8136613341) before anyone merged it.
+- Each of the seven paid holes also has a public report by someone else, so you can compare what we paid for with an independent source.
+
+The complete rules are in [the design](DESIGN.md), and everything we measured is in [the evidence](EVIDENCE.md).

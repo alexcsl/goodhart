@@ -89,6 +89,17 @@ What you should know before you ask:
 - Every validator runs your grader, so it cannot stay secret.
 - Code written after 27 December 2026 pays miners a small fixed price, unless you sponsor it. Otherwise people could write weak graders and "find" the hole.
 
+## Show it in your README
+Every listed grader has a badge. It is drawn again every hour from the subnet's public data:
+
+![Goodhart badge of simple_integration](https://alexcsl.github.io/goodhart/badge/reasoning-gym/simple_integration.svg)
+
+```markdown
+[![Goodhart](https://alexcsl.github.io/goodhart/badge/reasoning-gym/simple_integration.svg)](https://alexcsl.github.io/goodhart/#board)
+```
+
+It counts the days on which miners could take a reward for breaking the newest version and nobody did. When someone does, it says so. A new version starts at zero. An unbroken grader has not been proven sound.
+
 ## When someone breaks it
 1. You get a private report: the reply, how many new puzzles it passed, the likely cause and a test for your repository. We write and send these by hand today.
 2. The reply stays private until the hole is fixed, or for 45 days.

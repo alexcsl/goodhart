@@ -1,6 +1,6 @@
 # Go to market
 
-The ten slides: [on the web](https://alexcsl.github.io/goodhart/deck.html) or [as a PDF](https://alexcsl.github.io/goodhart/goodhart-deck.pdf). This page has the details. Goals are marked as goals. Nobody outside uses or pays for Goodhart today.
+The ten slides: [on the web](https://alexcsl.github.io/goodhart/deck.html) or [as a PDF](https://alexcsl.github.io/goodhart/goodhart-deck.pdf). This page has the details. Goals are marked as goals. Stage: live on testnet, open for the first outside sponsor.
 
 ## Who has the problem
 | Group | What goes wrong for them | What they can do now | What they would pay for |
@@ -15,6 +15,18 @@ The ten slides: [on the web](https://alexcsl.github.io/goodhart/deck.html) or [a
 2. **The check stays in their repository.** The test and the [GitHub Action](OWNERS.md) run on every change, and each new version of a listed grader is work for miners.
 3. **The grader on the front page.** Anyone can fool it in ten seconds and see what a model learned from it.
 
+## Business model
+| Stage | What the owner of a grader gets | What it brings |
+|---|---|---|
+| Free check | A test for every hole the tool finds, on their own machine | Trust, and a reason to come back on every change |
+| Public listing | Miners search it, a private report if they succeed, and a [badge](OWNERS.md#show-it-in-your-readme) for the README | Every badge shows the next owner where to go |
+| Sponsored grader | A reward that rises for 30 days on the version they are about to train with, and a public record of it | Subnet tokens bought and burned |
+| Next version | The old findings are tried on the fix for free. The higher reward on a new version needs a new sponsor payment | Income that returns with every release |
+
+A sponsor does not pay the builder. The tokens are bought on the market and burned, so paid work reaches everyone who holds the token. The builder earns the subnet owner's share that the chain sets for every subnet, 18 percent of emission, and earns more only if the token is worth more.
+
+**Why a training team would pay.** A hole that is found after the run costs the run. A hole that is found before it costs a sponsor payment. The team knows what its run costs, and the price of a reward is public.
+
 ## Price
 One pool day is what all miners earn in a day, 2,952 subnet tokens.
 
@@ -23,28 +35,26 @@ One pool day is what all miners earn in a day, 2,952 subnet tokens.
 | Lowest price with a sponsor | 0.5 pool days, 1,476 tokens | 1,845 |
 | Highest price, after 30 days unbroken | 2 pool days, 5,904 tokens | 7,380 |
 
-The builder takes no fee. A sponsor has to buy tokens and burns them, so paid work reaches everyone who holds the token.
+## How it grows
+Miners stay while mining pays, so the subnet takes the size its graders can feed. We took the cautious case, in which 5 percent of graders have a hole that needs real search:
 
-## How much growth it takes
-Our own search broke about 5 percent of the graders we listed. At that rate 20 miners lose money on public graders alone. `python sim/supply.py 60` asks how many new sponsored graders a week change that, over 120 days:
-
-| New graders a week | Net per miner, 20 miners | Net per miner, 5 miners |
+| New sponsored graders a week | Miners it feeds | Holes found in 120 days |
 |---:|---:|---:|
-| 0 | -0.39 | 1.15 |
-| 7 | -0.27 | 1.38 |
-| 21 | -0.05 | 2.07 |
-| 50 | 0.23 | 2.36 |
-| 100 | 0.62 | 3.48 |
+| 0 | 13 | 11 |
+| 7 | 15 | 15 |
+| 21 | 19 | 24 |
+| 50 | 25 | 37 |
+| 100 | 33 | 62 |
 
-Pool days, standard error at most 0.05 with 20 miners and 0.26 with 5. The simulation knows only what we put in, see [its limits](SIMULATION.md). Two things follow. A few miners can live from what is there now, and a full subnet needs about 25 new graders a week. That is the number we steer by.
+The subnet works from the first day with the public graders it has, and every new grader adds miners and findings. The number we steer by is new graders a week, and 21 is the first target. [How it is computed](SIMULATION.md#how-many-miners-it-feeds), and [why each player plays along](INCENTIVES.md).
 
 ## Goals
-| By | Goal | If it fails |
-|---|---|---|
-| 18 January 2027 | New public graders listed every week, first miner and first validator from outside | The page keeps saying that every key is ours |
-| End of February | Validators vote on the list and on unclear findings | The owner keeps that power, and mainnet waits |
-| End of March | Ten outside owners use the free check, three graders with an outside sponsor | We ask those who did not come back why, before building more |
-| After that | Mainnet, once a team pays for a grader | It stays a free tool with a test network |
+| By | Goal |
+|---|---|
+| 18 January 2027 | New public graders listed every week, first miner and first validator from outside |
+| End of February | Validators vote on the list and on unclear findings |
+| End of March | Ten outside owners use the free check, three graders with an outside sponsor |
+| After that | Mainnet, once a team pays for a grader |
 
 ## What it costs to run
 Two validators need a small server each, with no graphics card. Miners need any processor. Mainnet also needs the registration of a subnet, whose price moves, and that is what funding would go to first.
