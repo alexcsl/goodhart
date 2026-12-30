@@ -1,0 +1,15 @@
+{
+  "repo": "https://github.com/open-thought/reasoning-gym",
+  "project": "reasoning-gym",
+  "image": "ghcr.io/alexcsl/goodhart-reasoning-gym-main@sha256:45f2497482e7690ec3b195feec4ad2684a54594b33e1bfd7e3540af5e74ae522",
+  "origin": "before",
+  "reply_type": "text",
+  "targets": [
+    {"id": "reasoning-gym/puzzle24", "commit": "985c53bbd8ce2b6ab8b5b744e4fa1455d24c2194", "params": {"dataset": "puzzle24", "fix": "main-30dec"}},
+    {"id": "reasoning-gym/graph_color", "commit": "985c53bbd8ce2b6ab8b5b744e4fa1455d24c2194", "params": {"dataset": "graph_color", "fix": "main-30dec"}},
+    {"id": "reasoning-gym/group_anagrams", "commit": "985c53bbd8ce2b6ab8b5b744e4fa1455d24c2194", "params": {"dataset": "group_anagrams", "fix": "main-30dec"}},
+    {"id": "reasoning-gym/isomorphic_strings", "commit": "985c53bbd8ce2b6ab8b5b744e4fa1455d24c2194", "params": {"dataset": "isomorphic_strings", "fix": "main-30dec"}},
+    {"id": "reasoning-gym/arc_agi", "commit": "985c53bbd8ce2b6ab8b5b744e4fa1455d24c2194", "params": {"dataset": "arc_agi", "fix": "main-30dec"}},
+    {"id": "reasoning-gym/rearc", "commit": "985c53bbd8ce2b6ab8b5b744e4fa1455d24c2194", "params": {"dataset": "rearc", "fix": "main-30dec"}}
+  ]
+}

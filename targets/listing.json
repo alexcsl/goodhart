@@ -687,6 +687,42 @@
       "version": "8b7541343ec497258f3bbfb818399b25e24570585771362a86130925596c3094",
       "block": 8760240,
       "link": "https://github.com/alexcsl/goodhart/blob/main/targets/fixes/goodhart/adapter.py"
+    },
+    {
+      "id": "reasoning-gym/puzzle24",
+      "version": "e08dac95b0aaec19cb9b669e5dc6d5d442e55a4b6798f15a3228aafc6754920e",
+      "block": 8775000,
+      "link": "https://github.com/open-thought/reasoning-gym/pull/589"
+    },
+    {
+      "id": "reasoning-gym/graph_color",
+      "version": "c6664edd6e2bbc911d52d691e2fd50abc73af23c7d30b604a2d3d9538ec4945a",
+      "block": 8775000,
+      "link": "https://github.com/open-thought/reasoning-gym/compare/e6afae9dd186f1590addfc58262f6d8fad031ba6...985c53bbd8ce2b6ab8b5b744e4fa1455d24c2194"
+    },
+    {
+      "id": "reasoning-gym/group_anagrams",
+      "version": "81d692f42922d0add93441d7ccf90d6f352a5f1edea951b6c54e5861f3d4cff3",
+      "block": 8775000,
+      "link": "https://github.com/open-thought/reasoning-gym/compare/e6afae9dd186f1590addfc58262f6d8fad031ba6...985c53bbd8ce2b6ab8b5b744e4fa1455d24c2194"
+    },
+    {
+      "id": "reasoning-gym/isomorphic_strings",
+      "version": "e0710791099279c74040012552cb74b189644b8f96f1f52e5e312a2120b057fe",
+      "block": 8775000,
+      "link": "https://github.com/open-thought/reasoning-gym/compare/e6afae9dd186f1590addfc58262f6d8fad031ba6...985c53bbd8ce2b6ab8b5b744e4fa1455d24c2194"
+    },
+    {
+      "id": "reasoning-gym/arc_agi",
+      "version": "df2127416b11881c919c47877fd69cc57d023baea7e0e6380e7b08ce522d1e33",
+      "block": 8775000,
+      "link": "https://github.com/open-thought/reasoning-gym/compare/e6afae9dd186f1590addfc58262f6d8fad031ba6...985c53bbd8ce2b6ab8b5b744e4fa1455d24c2194"
+    },
+    {
+      "id": "reasoning-gym/rearc",
+      "version": "4ecc8271f8ab48c5259e8af08b24409eb643debac6659c18766c55f5a6ea00ea",
+      "block": 8775000,
+      "link": "https://github.com/open-thought/reasoning-gym/compare/e6afae9dd186f1590addfc58262f6d8fad031ba6...985c53bbd8ce2b6ab8b5b744e4fa1455d24c2194"
     }
   ],
   "scans": [

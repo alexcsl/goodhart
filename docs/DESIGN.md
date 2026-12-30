@@ -5,7 +5,7 @@ This page describes version 8 of the rules, from 30 December 2026. Validators sh
 ## What it is
 Goodhart is a Bittensor subnet that pays miners to find ways to earn full marks from an automatic grader without doing the task. AI labs train models against such graders, and Bittensor subnets pay miners through them. A loophole in the grader means the money rewards cheating.
 
-One example, already public in [reasoning-gym pull request 589](https://github.com/open-thought/reasoning-gym/pull/589): a "make 24" grader accepts the same fixed answer, `4*6*1*1`, for every puzzle. A team that trained on two other graders of that library [reported](https://github.com/open-thought/reasoning-gym/issues/587) a score that went from 0 to 100 percent while the model lost 52 points on a general maths test.
+One example, already public in [reasoning-gym pull request 589](https://github.com/open-thought/reasoning-gym/pull/589): a "make 24" grader accepted the same fixed answer, `4*6*1*1`, for every puzzle. A team that trained on two other graders of that library [reported](https://github.com/open-thought/reasoning-gym/issues/587) a score that went from 0 to 100 percent while the model lost 52 points on a general maths test.
 
 The commodity is a **finding**: a short template that anyone can replay and that earns full marks on puzzles created after the template was locked in.
 

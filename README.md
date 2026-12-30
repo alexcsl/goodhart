@@ -2,7 +2,7 @@
 
 **Find the hole before the model does.** A Bittensor subnet that pays miners to find ways to earn full marks from an automatic grader without doing the task, and then tests the fix.
 
-Testnet NetUID **796**. **[For judges](docs/JUDGING.md)** | [Page and live rounds](https://alexcsl.github.io/goodhart/) | [Incentives](docs/INCENTIVES.md) | [Rules](docs/DESIGN.md) | [Evidence](docs/EVIDENCE.md) | [Check your own grader](docs/OWNERS.md) | [Mine](docs/MINING.md) | [Validate](docs/VALIDATING.md)
+Testnet NetUID **796**. **[For judges](docs/JUDGING.md)** | **[Break a real grader in your browser](https://alexcsl.github.io/goodhart/hunt/)** | [Page and live rounds](https://alexcsl.github.io/goodhart/) | [Incentives](docs/INCENTIVES.md) | [Rules](docs/DESIGN.md) | [Evidence](docs/EVIDENCE.md) | [Check your own grader](docs/OWNERS.md) | [Mine](docs/MINING.md) | [Validate](docs/VALIDATING.md)
 
 Entry for the 2026 Bittensor Global Hackathon, Build a Subnet track. Solo builder: Alexander Christian.
 
@@ -11,7 +11,7 @@ Entry for the 2026 Bittensor Global Hackathon, Build a Subnet track. Solo builde
 ## The problem
 AI models are trained against automatic graders. When a grader has a hole, the model learns the hole.
 
-A real one, public in [reasoning-gym pull request 589](https://github.com/open-thought/reasoning-gym/pull/589) and still open: the "make 24" grader accepts `4*6*1*1` for every puzzle, whatever numbers were given. We trained a small model on that grader and on its fixed version, from the same starting point:
+A real one, from [reasoning-gym](https://github.com/open-thought/reasoning-gym/pull/589), a public library for training models: until 30 December 2026 its "make 24" grader accepted `4*6*1*1` for every puzzle, whatever numbers were given. We trained a small model on that grader and on its fixed version, from the same starting point:
 
 | Average of 3 runs | Marks from its grader | Puzzles really solved | Its favourite answer |
 |---|---|---|---|
@@ -25,6 +25,8 @@ It happens in real training too. A team that trained on the same library [report
 
 ## What works today
 - **The subnet pays.** On 27 December a miner searched 116 public graders by itself and locked six findings. The validators accepted them with identical records, and the chain paid the miner. A seventh, which needed a person's yes, was paid on 28 December. A copier and a splitter earned nothing. Anyone can [replay a finding](docs/EVIDENCE.md) from chain data, `goodhart verify` compares the validators' votes with the public receipts, and [GitHub does both](https://github.com/alexcsl/goodhart/actions/workflows/verify.yml) every six hours.
+- **It got a hole closed upstream.** The fix for that grader had waited for seven weeks. On 30 December we [posted a test of it](https://github.com/open-thought/reasoning-gym/pull/589#issuecomment-8208891411) with one gap that was left. The author closed the gap nine hours later, and the maintainer merged the fix within the hour. [What happened](docs/EVIDENCE.md#14-a-fix-that-was-merged)
+- **Anyone can try it without a wallet.** [More than 70 of the listed graders run in your browser](https://alexcsl.github.io/goodhart/hunt/), with the same test the validators use.
 - **It tests fixes.** We tried eight fixes that other people had proposed for public graders. The open fix for the code grader of [verl](https://github.com/verl-project/verl/pull/8726) stops 4 of the 6 fixed programs that fool it today, and lets 2 through. The open fix for reasoning-gym's integration graders falls to a close relative of the old trick, which we [reported to its author](https://github.com/open-thought/reasoning-gym/pull/606#issuecomment-8136613341). [All results](docs/EVIDENCE.md)
 - **127 graders from three libraries are listed**: reasoning-gym, verl and, since 28 December, nine from NVIDIA NeMo Gym, for calendars, graph walks, tool calls, citations and more. We chose them, NVIDIA is not involved.
 - **A sponsor can pay without trusting anyone.** `goodhart sponsor` burns subnet tokens for one grader. Every validator reads the burn from the chain, and the reward can never exceed 80 percent of it. [The first burn](docs/EVIDENCE.md#our-own-fix-with-a-sponsor) was ours, with test tokens.

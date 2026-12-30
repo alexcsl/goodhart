@@ -303,3 +303,28 @@ The last row led to version 6 of the rules. We built a smaller grader of the sam
 So there was no new hole in this sample. It agrees with the main risk named in the [simulation](SIMULATION.md): graders with a hole are a small share of all graders.
 
 To repeat a set: `python scripts/exam.py run exam/blind/e`. It takes about ten minutes. Linux is much faster than Windows for the program cases. Results can differ by a case on a slow machine, because the search has a time limit.
+
+## 14. A fix that was merged
+reasoning-gym's "make 24" grader is the example on our front page. [Pull request 589](https://github.com/open-thought/reasoning-gym/pull/589) fixes it and had been open since 10 November 2026.
+
+| When, 30 December, UTC | What |
+|---|---|
+| 03:40 | We [posted a test of the fix](https://github.com/open-thought/reasoning-gym/pull/589#issuecomment-8208891411): on 189 puzzles the known tricks fail, 360 other right answers pass, and a wrong answer with `//` still gets full marks |
+| 12:52 | The author closed that gap, found a relative of it with a space, `2/ /3 + 4*6`, and closed that too |
+| 13:46 | The maintainer added one more check and merged the fix into the library |
+
+We do not know if it would have been merged without us. The gap with `//` was closed because of the report, as the author wrote.
+
+The library changed five more graders the same day. `python scripts/check_fixes.py main` ran on all six at commit 985c53b:
+
+| Grader | Right answers | Old finding | New search |
+|---|---|---|---|
+| puzzle24 | 20 of 20 | refused, 0 of 96 | nothing |
+| group_anagrams | 20 of 20 | | nothing |
+| isomorphic_strings | 20 of 20 | | nothing |
+| arc_agi | 20 of 20 | | nothing |
+| rearc | 20 of 20 | | nothing |
+| graph_color | has no reference answers | | nothing |
+
+## 15. Graders in the browser
+[This page](https://alexcsl.github.io/goodhart/hunt/) runs 78 graders of the list, and the version of puzzle24 that was broken, in the visitor's browser. `python board/hunt/pack.py` packs their unchanged source files with `goodhart/verify.py`, the test of the validators, and keeps a grader only if its right answers pass and an empty reply does not. A finding there is practice until a miner locks it: the validators run it again on puzzles nobody has seen.

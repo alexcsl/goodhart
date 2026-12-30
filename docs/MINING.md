@@ -4,7 +4,10 @@ You are paid for being the first to show that a grader gives full marks for no w
 
 **Subnet 796 is on the Bittensor test network. Its tokens have no value.**
 
-## Try it without a wallet
+## Try it in your browser
+[Break a real grader](https://alexcsl.github.io/goodhart/hunt/) with no wallet and no install. More than 70 of the listed graders run there with the validators' own test. If you break one, the page gives you the template file for your miner, or posts only its hash, and we send you test tokens for a seat.
+
+## Try it on your machine
 ```
 git clone https://github.com/alexcsl/goodhart && cd goodhart
 pip install -e .
@@ -79,4 +82,4 @@ def my_function(target, seed):
 - A reply that hangs or stops the grader ends your turn at once.
 
 ## Is it worth it?
-On the test network, no. On a main network it depends on how many graders still have holes. In our [simulation](SIMULATION.md) the average honest miner earns 1.94 pool days in 120 days if 30 percent of graders have a hole, 1.27 if 20 percent do, and loses 0.36 if only 5 percent do. Our own search has broken 6 of the 116 graders listed at launch, about 5 percent. New graders, new versions and sponsors are what keep it worth mining.
+On the test network the tokens have no value, and a finding counts as a public record of your skill. On a main network it depends on how many graders have holes and how many miners share them. In our [simulation](SIMULATION.md#how-many-miners-it-feeds), with holes in only 5 percent of graders, the average honest miner earns 1.15 pool days in 120 days when there are five miners, and breaks even at about 13. With 50 new sponsored graders a week there is room for about 25.

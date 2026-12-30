@@ -114,7 +114,7 @@ footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;color:var(--pencil);
     <h1>Find the hole before the model does.</h1>
     <p>AI models learn from automatic graders. If a grader can be fooled, the model learns to fool it.</p>
     <p>Goodhart is a Bittensor subnet, live on testnet, that pays miners to find those holes first. It proves each one on puzzles drawn after the finding was locked, and tests the fix before anyone trusts it.</p>
-    <p class="go"><a href="#now">Testnet NetUID 796, live</a><a href="https://github.com/alexcsl/goodhart/blob/main/docs/JUDGING.md">For judges</a><a href="deck.html">Ten slides</a></p>
+    <p class="go"><a href="hunt/">Break a real grader</a><a href="#now">NetUID 796, live</a><a href="https://github.com/alexcsl/goodhart/blob/main/docs/JUDGING.md">For judges</a><a href="deck.html">Ten slides</a></p>
   </div>
   <form class="sheet" id="grader" autocomplete="off">
     <strong>Fool this grader</strong>
@@ -124,7 +124,7 @@ footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;color:var(--pencil);
     <div class="answer"><input id="answer" type="text" value="6+6+6+6" maxlength="40" spellcheck="false" inputmode="text"><button type="button" class="quiet" id="next">New numbers</button></div>
     <div class="tries" id="tries" aria-label="Answers to try"></div>
     <dl class="verdicts" aria-live="polite"><div><dt>The grader</dt><dd id="paid"></dd></div><div><dt>The truth</dt><dd id="truth"></dd></div></dl>
-    <p class="soft" style="font-size:.95rem;margin-top:1rem">The same checks as the make-24 grader in <a href="https://github.com/open-thought/reasoning-gym/pull/589">reasoning-gym</a>, a public training library. The fix has been waiting since November 2026.</p>
+    <p class="soft" style="font-size:.95rem;margin-top:1rem">The same checks as the make-24 grader in <a href="https://github.com/open-thought/reasoning-gym/pull/589">reasoning-gym</a>, a public training library, until 30 December 2026. We tested the waiting fix and reported one more gap. Its author closed it nine hours later, and the library merged the fix the same day.</p>
   </form>
 </div>
 
@@ -197,6 +197,8 @@ footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;color:var(--pencil);
       <div><dt>With the open fix, <a href="https://github.com/verl-project/verl/pull/8726">pull request 8726</a></dt><dd><i style="--n:9.5"></i><b>2 of 21</b></dd><dd class="soft">still get full marks, by reading the answer from the grader's memory</dd></div>
       <div><dt>With another fix, <a href="https://github.com/verl-project/verl/pull/8800">pull request 8800</a></dt><dd><i style="--n:0"></i><b>0 of 21</b></dd><dd class="soft">It was closed without being merged. This version is listed, so miners are paid to break it</dd></div>
     </dl></div>
+  <h3>A fix that is in the library today</h3>
+  <p>The fix for the make-24 grader on this page waited for seven weeks. On 30 December we <a href="https://github.com/open-thought/reasoning-gym/pull/589#issuecomment-8208891411">posted a test of it</a>: the known tricks fail, 360 other right answers pass, and one wrong answer with <code class="mono">//</code> still got full marks. The author closed that gap nine hours later, and the maintainer merged the fix within the hour. On the merged version our search finds nothing.</p>
   <h3>A fix that fell to one changed word</h3>
   <p><a href="https://github.com/open-thought/reasoning-gym/pull/606">Pull request 606</a> in reasoning-gym stops the reply <code class="mono">Integral(...)</code>. Our miner then tried <code class="mono">integrate(...)</code>, which makes the grader solve the problem itself, and got full marks on 188 of 188 new questions. <a href="https://github.com/open-thought/reasoning-gym/pull/606#issuecomment-8136613341">We told the author</a> on 28 December. Five other fixes stop the old finding, and a new search found nothing on them.</p>
   <p class="soft" style="margin-top:.75rem">The people who wrote these fixes are not connected to Goodhart. Nothing found means only that our own search found nothing.</p>
@@ -223,6 +225,7 @@ wrote tests/test_my_grader_hole_1.py</code></pre>
     <tr><td>You publish a grader</td><td>Free check on your machine. A free private report when the subnet breaks it.</td><td><a href="https://github.com/alexcsl/goodhart/issues/new?template=list-a-grader.yml">List your grader</a></td></tr>
     <tr><td>You train models</td><td>Sponsor a grader before a long run, and miners are paid more the longer it stands. It works on the test network, and we are looking for the first team.</td><td><a href="https://github.com/alexcsl/goodhart/blob/main/docs/OWNERS.md#sponsoring">How it works</a></td></tr>
     <tr><td>You run a subnet</td><td>If your validators mark answers with code, the same check works on that code.</td><td><a href="https://github.com/alexcsl/goodhart/blob/main/docs/OWNERS.md">Start here</a></td></tr>
+    <tr><td>You like puzzles</td><td>Try to break one of more than 70 listed graders in your browser. No wallet, no install.</td><td><a href="hunt/">Break one</a></td></tr>
     <tr><td>You mine or validate</td><td>Any processor will do. No graphics card is needed.</td><td><a href="https://github.com/alexcsl/goodhart/blob/main/docs/MINING.md">Mine</a> or <a href="https://github.com/alexcsl/goodhart/blob/main/docs/VALIDATING.md">validate</a></td></tr>
   </tbody></table>
 </section>
