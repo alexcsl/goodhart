@@ -38,6 +38,7 @@ class Miner:
         self.state = state
         self.sent: dict[str, Reveal] = {}                   # what was locked last, by version. Validators need most of an hour to judge it
         self.judged: set[str] = set()                       # findings of ours that validators have a receipt for
+        self.gone: set[tuple[str, str]] = set()             # what validators said last. A moment without an answer opens nothing again
         self.tester: Tester | None = None
         try:            # a lock from before a restart still has to be opened
             self.locked = [Reveal(**r) for r in json.loads(state.read_text(encoding="utf-8"))] if state else []
@@ -102,7 +103,8 @@ class Miner:
             return {what for what in set().union(*(t[which] for t in told)) if sum(t[0] for t in told if what in t[which]) * 2 > sum(t[0] for t in told)}
 
         self.judged |= most(2)
-        return most(1)
+        self.gone = most(1) if told else self.gone
+        return self.gone
 
     def done(self, target: targets.Target) -> bool:
         """This template was locked before, and validators judged it or still have the time to. A second lock would only cost them work."""

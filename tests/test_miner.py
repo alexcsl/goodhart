@@ -185,3 +185,18 @@ def test_a_finding_is_locked_once_and_again_only_if_nobody_judged_it(locking, mo
     m.judged, said["records"] = set(), []
     m.round()
     assert len(clock.locks) == 2, "no validator got it, so it is tried again"
+
+
+def test_a_moment_without_an_answer_opens_nothing_again(working, monkeypatch):
+    make, folder, _ = working
+    (folder / "p__a.json").write_text(template("good"))
+    m = make()
+    m.chain.validators = lambda: {"v": chain.Peer(b"", 0)}
+    monkeypatch.setattr(miner.transport, "status", lambda _: {"won": [[t.id, t.digest] for t in TARGETS.values()], "waiting": []})
+    assert set(m.open_findings()) == set()
+
+    def down(_):
+        raise miner.transport.TransportError("no answer")
+
+    monkeypatch.setattr(miner.transport, "status", down)
+    assert set(m.open_findings()) == set()
