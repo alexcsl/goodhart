@@ -35,12 +35,12 @@ What does not exist yet: a miner, a validator or a customer from outside. All ke
 
 ## Check your own grader
 ```
-pip install https://github.com/alexcsl/goodhart/archive/main.zip
+pip install git+https://github.com/alexcsl/goodhart
 goodhart new my_grader.py          # an example with a hole in it
 goodhart check my_grader.py --tests tests
 ```
 
-It needs only Python, 3.10 or newer. [The page for owners](docs/OWNERS.md) explains the two functions you write, the GitHub Action, and how to put a grader on the subnet.
+It needs only Python, 3.10 or newer, and installs no other packages. No Git? See [the page for owners](docs/OWNERS.md#without-git). [The page for owners](docs/OWNERS.md) explains the two functions you write, the GitHub Action, and how to put a grader on the subnet.
 
 ## How it works
 1. A miner locks a hash of a template on chain. A template is fixed text plus text copied from the question. It cannot calculate.

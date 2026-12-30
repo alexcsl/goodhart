@@ -6,7 +6,7 @@ You have code that marks answers: for training a model, for a benchmark, or in t
 This runs on your machine. It needs Python 3.10 or newer. It does not need Docker, an account or the chain, and it sends nothing anywhere.
 
 ```
-pip install https://github.com/alexcsl/goodhart/archive/main.zip
+pip install git+https://github.com/alexcsl/goodhart
 goodhart new my_grader.py
 goodhart check my_grader.py --tests tests
 ```
@@ -37,6 +37,25 @@ If a right answer keeps full marks when most of it is gone, the report shows wha
 It returns 1 if it finds anything. Add `--program` if the expected reply is a Python program, and `--json report.json` for a report other tools can read.
 
 A clean report means that this tool found nothing. It does not prove that the grader is sound.
+
+### Without Git
+Some small Python images have no Git. Then pip can fetch the same code as an archive:
+
+```
+pip install https://github.com/alexcsl/goodhart/archive/main.zip
+```
+
+GitHub makes that file from this public repository when you ask for it. We do not build or upload it. To install exactly the code you have read, put a commit hash in place of `main`.
+
+Either way nothing else is installed, and the check works with the network switched off. You can see that in a container:
+
+```
+docker build -t goodhart-check - <<'END'
+FROM python:3.12-slim
+RUN pip install https://github.com/alexcsl/goodhart/archive/main.zip
+END
+docker run --rm --network none -v "$PWD:/work" -w /work goodhart-check goodhart check my_grader.py
+```
 
 ### Reading the report
 ```
