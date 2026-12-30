@@ -180,7 +180,7 @@ def test_the_story_that_most_validators_tell_is_read_and_silent_ones_are_skipped
         return seen[url]
 
     monkeypatch.setattr(transport, "status", ask)
-    reader = type("Reader", (), {"validators": lambda self: {"1": (b"", "y"), "2": (b"", "x"), "3": (b"", "gone"), "4": (b"", "z")}})()
+    reader = type("Reader", (), {"validators": lambda self: {"1": chain.Peer(b"", "y"), "2": chain.Peer(b"", "x"), "3": chain.Peer(b"", "gone"), "4": chain.Peer(b"", "z")}})()
     assert {k: v for k, v in standing.read(reader).items() if k not in ("history", "records")} == {"settled": 3, "answered": 3, "agree": True}
 
 
@@ -194,5 +194,15 @@ def test_one_validator_that_lies_is_outvoted(monkeypatch):
     for lie in ({"records": stolen}, {"records": newer}, {"settled": 10 ** 6, "history": other, "records": newer}, {"settled": 9, "history": other, "records": newer}):
         seen = {"liar": true | lie, "x": true, "y": true}
         monkeypatch.setattr(transport, "status", seen.__getitem__)
-        said = standing.read(type("Reader", (), {"validators": lambda self: {k: (b"", k) for k in seen}})())
+        said = standing.read(type("Reader", (), {"validators": lambda self: {k: chain.Peer(b"", k) for k in seen}})())
         assert said["settled"] == LAUNCH and [(d["window"], d["hotkey"]) for d in said["records"]] == [(LAUNCH, "a")], lie
+
+
+def test_many_liars_without_stake_do_not_outvote_one_validator(monkeypatch):
+    r = reveal("a")
+    true = status([settle([commit(FIRST, r)], [r])], FIRST + 400)
+    true["history"] = {str(LAUNCH): "x"}
+    lie = true | {"records": [d | {"hotkey": "liar"} for d in true["records"]], "stake": 10 ** 9}
+    monkeypatch.setattr(transport, "status", lambda url: true if url == "honest" else lie)
+    said = standing.read(type("Reader", (), {"validators": lambda self: {"h": chain.Peer(b"", "honest", 100)} | {str(i): chain.Peer(b"", str(i), 2) for i in range(30)}})())
+    assert [d["hotkey"] for d in said["records"]] == ["a"] and not said["agree"] and "stake" not in said

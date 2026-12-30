@@ -21,6 +21,7 @@ def working(tmp_path, monkeypatch):
         return verify.Receipt("", target.id, "", verdict, "", "", (), 0.0, "")
 
     monkeypatch.setattr(miner.verify, "check", check)
+    monkeypatch.setattr(miner.Tester, "scan_hit", lambda self, target, block: False)
     node = types.SimpleNamespace(block=lambda: 100, validators=lambda: {}, wallet=types.SimpleNamespace(hotkey=types.SimpleNamespace(ss58_address="me")))
     folder = tmp_path / "ideas"
     folder.mkdir()
@@ -54,7 +55,7 @@ def test_one_validator_cannot_stop_the_search(working, monkeypatch):
     honest, liar = {"won": [], "waiting": []}, {"won": [[t.id, t.digest] for t in TARGETS.values()], "waiting": []}
     for said, found in (((honest, liar), {"p/a"}), ((honest, honest, liar), {"p/a"}), ((liar, liar, honest), set()), ((liar,), set())):
         m = make()
-        m.chain.validators = lambda: {str(i): (b"", i) for i in range(len(said))}
+        m.chain.validators = lambda: {str(i): chain.Peer(b"", i) for i in range(len(said))}
         monkeypatch.setattr(miner.transport, "status", lambda i: said[i])
         assert set(m.open_findings()) == found
 
@@ -77,7 +78,7 @@ class Clock:
         return self.now
 
     def validators(self):
-        return {"v": (b"", "v")}
+        return {"v": chain.Peer(b"", "v")}
 
     def lock(self, hashes):
         self.locks.append(tuple(hashes))
@@ -149,3 +150,38 @@ def test_a_cheat_locks_its_templates_without_a_test(working):
     make, folder, tested = working
     (folder / "p__a.json").write_text(template("bad"))
     assert cheats.armed(make()).found == {"v-p/a": json.loads(template("bad"))} and not tested
+
+
+def test_names_without_stake_cannot_stop_the_search(working, monkeypatch):
+    make, folder, _ = working
+    (folder / "p__a.json").write_text(template("good"))
+    honest, liar = {"won": [], "waiting": []}, {"won": [[t.id, t.digest] for t in TARGETS.values()], "waiting": []}
+    monkeypatch.setattr(miner.transport, "status", lambda url: honest if url == "honest" else liar)
+    m = make()
+    m.chain.validators = lambda: {"v": chain.Peer(b"", "honest", 100)} | {str(i): chain.Peer(b"", str(i), 2) for i in range(40)}
+    assert set(m.open_findings()) == {"p/a"}
+
+
+def test_what_the_free_scan_finds_is_not_locked(working, monkeypatch, caplog):
+    make, folder, _ = working
+    (folder / "p__a.json").write_text(template("good"))
+    monkeypatch.setattr(miner.Tester, "scan_hit", lambda self, target, block: True)
+    assert make().open_findings() == {} and "free scan" in caplog.text
+
+
+def test_a_finding_is_locked_once_and_again_only_if_nobody_judged_it(locking, monkeypatch):
+    clock, taken, make = locking
+    m, said = make(), {"won": [], "waiting": []}
+    monkeypatch.setattr(miner.transport, "status", lambda _: said)
+    m.round()
+    assert len(clock.locks) == 1
+    clock.step = 0
+    m.round()
+    assert len(clock.locks) == 1, "validators have not judged it yet"
+    clock.now, clock.step = chain.bounds(LAUNCH)[1] + 400, 20
+    said["records"] = [{"hotkey": "me", "receipt": {"finding": taken[0]}}]
+    m.round()
+    assert len(clock.locks) == 1, "it was judged"
+    m.judged, said["records"] = set(), []
+    m.round()
+    assert len(clock.locks) == 2, "no validator got it, so it is tried again"

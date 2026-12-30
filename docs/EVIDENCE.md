@@ -230,6 +230,19 @@ Eight other attacks held. The reviewer's second script, now `python sim/random_r
 
 Both live validators moved to version 7 on 30 December and judged every past round again. All seven paid findings kept their verdict and their price, the two cheats still have nothing, and both validators reached the same history. In two rounds one detail changed as intended: the splitter was last in line, and its lock is now recorded at its own block.
 
+A sixth reviewer read version 7 on the same day and asked how the subnet would hold up with many strangers on it. Version 8 closes six of the seven gaps it found, each with a test. Again nobody had used them.
+
+| Gap | What an attacker could do | Now |
+|---|---|---|
+| Words in front | Put "Answer: " before an honest answer in another order, and be paid as if it were a hole | Fixed words and needless copied ones are taken off before the comparison, and a person decides |
+| Names without stake | Register more validators than there are honest ones, tell miners that everything is broken, and receive every finding | A validator counts by its stake, and below one percent it gets nothing |
+| Questions to a person | None. An honest miner with three programs in one round lost the fourth finding, because each question counted as a failed guess | A question is no failure, and the same miner can ask only once per version |
+| Slow programs | Hold up every validator for minutes with three slow programs per hotkey | One failed program ends the turn |
+| The same finding twice | None. The reference miner locked a finding again while validators were still judging it | It waits for the verdict |
+| A late reveal | None. When a second look changed a round, the vote followed one round late | The vote is sent again at once |
+
+The seventh stays open and is listed in the [design](DESIGN.md#known-limits): a reply that needs almost exactly the time limit can pass on a fast machine and fail on a slow one. All seven paid findings give the same receipt under version 8.
+
 ## 13. An exam for Goodhart itself
 How often does the tool find a hole, and how often does it accuse a sound grader? On 28 December other AI models wrote small graders for us, each with a hole and with a sound twin. They had never seen the tool and were not allowed to open it. Every case holds a cheat that proves the hole is real, checked by `python scripts/exam.py valid`. The [cases](../exam/blind) cover more than 30 fields, among them medicine, law, finance, chemistry, SQL, tool calls, scheduling and security, with 19 text graders and 5 program graders in each set of 24.
 

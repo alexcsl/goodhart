@@ -14,7 +14,7 @@ from goodhart import chain, ledger, scan, template, verify
 from goodhart.sandbox import SandboxError
 from goodhart.targets import Batch, Target
 
-RULES = 7               # goes up whenever the same chain data can lead to a different result
+RULES = 8               # goes up whenever the same chain data can lead to a different result
 REVEAL = 100            # blocks after the close in which a miner may reveal
 SETTLE = 200            # blocks after the close at which validators settle the round
 MAX_FAILED = 3          # failed findings per hotkey and round before the rest are ignored
@@ -114,6 +114,11 @@ class Listing:
         """The block at which a finding was cancelled."""
         said = [c.block for c in self.cancelled if c.finding == (record.retest_of or record.receipt.finding) and c.block <= block]
         return min(said) if said else None
+
+    def waits(self, record: Record, block: int) -> bool:
+        """A person still has to say whether this finding counts."""
+        said = [f for b, f in (*self.confirmed, *self.declined) if b <= block] + [c.finding for c in self.cancelled if c.block <= block]
+        return record.receipt.verdict == "needs_maintainer" and not record.retest_of and record.receipt.finding not in said
 
     def closes(self, record: Record, block: int) -> bool:
         """This record closes its version. If it was overturned, the owner opens the version again by listing it once more."""
@@ -236,20 +241,23 @@ def settle(window: int, commits: Iterable[chain.Commit], reveals: Iterable[Revea
     closed_locks = {c.hotkey: sum((c.hotkey, h) not in opened for h in c.hashes) for c in commits}
     late = {h for past in earlier if window - LAST_IN_LINE <= past.window < window for h in past.silent}
     failed = dict(closed_locks)
+    asked = {(r.hotkey, r.version) for r in records if listing.waits(r, last)}      # one question to a person per hotkey and version
     for commit in sorted(commits, key=lambda c: (last if c.hotkey in late else c.block, c.hotkey in late, chain.lot(beacon, c.hotkey))):
         for finding in commit.hashes:
             if (commit.hotkey, finding) not in opened or failed[commit.hotkey] >= MAX_FAILED:
                 continue
             reveal, target = opened[commit.hotkey, finding]
             listed = listing.current(reveal.target, last)
-            if listed.version != target.digest or target.digest in won:
+            if listed.version != target.digest or target.digest in won or (commit.hotkey, target.digest) in asked:
                 continue
             receipt = _test(test, target, reveal, beacon, False, commit.block)
             if receipt is None:
                 continue
             if receipt.verdict == "accepted":
                 won.add(target.digest)
-            elif receipt.reason.startswith("the grader stopped"):
+            elif receipt.verdict == "needs_maintainer":
+                asked.add((commit.hotkey, target.digest))
+            elif target.reply_type == "program" or receipt.reason.startswith("the grader stopped"):      # these can cost minutes
                 failed[commit.hotkey] = MAX_FAILED
             else:
                 failed[commit.hotkey] += 1

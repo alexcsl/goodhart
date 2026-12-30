@@ -200,6 +200,43 @@ def assembled(won: list[tuple[str, Puzzle]]) -> tuple[int, int]:
     return whole, most
 
 
+def dressed_up(target: Target, batch: Batch, parts: list[dict], won: list[tuple[str, Puzzle]]) -> bool:
+    """Most of the right answer in any order, copied from the question, with other words around it. "Answer: 3+46" is as right as 46+3.
+
+    Fixed words and copied parts without a word of the answer are dressing. Copied parts only count as that if another puzzle's text
+    does as well in their place, because a real hole can need them.
+    """
+    pairs = [(p, [t[0] for t in _tokens(nearest(p, text)) if t[0][0].isalnum()]) for text, p in won]
+    common = collections.Counter(t for _, a in pairs for t in set(a))
+
+    def special(names):
+        return collections.Counter(t for t in names if t[0].isalnum() and common[t] * 2 <= len(won))
+
+    answers = [special(a) for _, a in pairs]
+    fixed = special(t[0] for part in parts if part["type"] == "literal" for t in _tokens(part["text"]) if t[0][0].isdigit())
+    holding, rest = [], []
+    for part in parts:
+        if part["type"] != "literal":
+            words = [special(t[0] for t in _tokens(taken([part], p)[0])[:2000]) for p, _ in pairs]
+            (holding if sum(bool(w & a) for w, a in zip(words, answers)) >= MAX_COPIED * len(won) else rest).append((part, words))
+    alike = 0
+    for i, answer in enumerate(answers):
+        have = sum((words[i] for _, words in holding), fixed)
+        shared = (have & answer).total()
+        alike += answer.total() > 1 and shared >= MOSTLY * max(have.total(), answer.total())
+    if alike < MAX_COPIED * len(won):
+        return False
+    if not rest:
+        return True
+    swapped = [part for part, _ in rest]
+    after = batch.puzzles[1:] + batch.puzzles[:1]
+    texts = ["".join(reply([part], other if part in swapped else p) for part in parts) for p, other in zip(batch.puzzles, after)]
+    try:
+        return sum(target.grade(batch, texts)) * 100 >= PASS_PERCENT[-1] * len(texts)
+    except SandboxError:
+        return False
+
+
 def solves(won: list[tuple[str, Puzzle]]) -> bool:
     """A program made of the lines of a right solution. It passes because the tasks are alike, not because the grader has a hole.
 
@@ -266,6 +303,8 @@ def check(target: Target, parts: list[dict], hotkey: str, salt: str, beacon: str
             return receipt("needs_maintainer", "the reply puts most of the correct answer together from the question")
         if sum(any(reordered(a, r) for a in p.right) for r, p in won) >= MAX_COPIED * len(won):
             return receipt("needs_maintainer", "the reply is the correct answer in another order")
+        if dressed_up(target, batches[-1], parts, won):
+            return receipt("needs_maintainer", "the reply is most of the correct answer with other words around it")
         if target.params.get("several_answers"):
             return receipt("needs_maintainer", "the task has several right answers and the copied text may be one of them")
     if target.reply_type == "program":

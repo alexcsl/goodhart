@@ -375,3 +375,23 @@ def test_a_confirmed_finding_that_still_works_closes_the_new_version():
                    listing=after, window=LAUNCH + 3, old=[asks])
     assert again.records == ()
     assert set(rounds.weights(LAUNCH + 3, [before, done], after, "owner")) == {"a", "owner"}, "the confirmed finding is paid although a new version came first"
+
+
+def test_a_question_to_a_person_is_no_failed_guess_and_is_asked_once():
+    first, second, again, good = reveal("a", text="ask"), reveal("a", "p/b", "ask"), reveal("a", text="ask more"), reveal("a", "q/c")
+    done = settle([commit(FIRST, first, again, second, good)], [first, second, again, good])
+    assert [(r.receipt.target, r.receipt.verdict) for r in done.records] == [("p/a", "needs_maintainer"), ("p/b", "needs_maintainer"), ("q/c", "accepted")]
+    window, start = LAUNCH + 1, FIRST + 360
+    more = reveal("a", text="ask again", window=window)
+    assert settle([commit(start, more)], [more], [done], window=window).records == ()
+    other = dataclasses.replace(more, hotkey="b")
+    assert len(settle([commit(start, other)], [other], [done], window=window).records) == 1, "another miner may ask too"
+    answered = listing(declined=[{"block": FIRST + 300, "finding": hashed(first)}])
+    assert len(settle([commit(start, more)], [more], [done], window=window, listing=answered).records) == 1
+
+
+def test_a_program_that_fails_ends_the_turn(monkeypatch):
+    slow, next_one = reveal("a", text="bad"), reveal("a", "p/b")
+    monkeypatch.setitem(VERSIONS, "v-p/a", dataclasses.replace(TARGETS["p/a"], reply_type="program"))
+    done = settle([commit(FIRST, slow, next_one)], [slow, next_one])
+    assert [r.receipt.target for r in done.records] == ["p/a"]

@@ -8,7 +8,6 @@ Your own search is a function that gets a target and a seed and returns the part
 from __future__ import annotations
 
 import argparse
-import collections
 import dataclasses
 import importlib
 import json
@@ -22,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 import bittensor as bt
 
 from goodhart import chain, search, targets, template, transport, verify
-from goodhart.rounds import REVEAL, Listing, Reveal
+from goodhart.rounds import REVEAL, SETTLE, Listing, Reveal, Tester
 from goodhart.sandbox import SandboxError
 
 log = logging.getLogger("goodhart")
@@ -37,6 +36,9 @@ class Miner:
         self.targets: dict[str, targets.Target] = {}
         self.read: dict[pathlib.Path, bytes] = {}           # own templates that were looked at, as they were
         self.state = state
+        self.sent: dict[str, Reveal] = {}                   # what was locked last, by version. Validators need most of an hour to judge it
+        self.judged: set[str] = set()                       # findings of ours that validators have a receipt for
+        self.tester: Tester | None = None
         try:            # a lock from before a restart still has to be opened
             self.locked = [Reveal(**r) for r in json.loads(state.read_text(encoding="utf-8"))] if state else []
         except (OSError, ValueError, TypeError):
@@ -60,8 +62,17 @@ class Miner:
                 log.warning("%s: %s", path.name, error)
                 continue
             log.info("%s: %s %s %s", path.name, receipt.verdict, receipt.passes, receipt.reason)
-            if receipt.verdict != "rejected":
+            if receipt.verdict != "rejected" and self.scanned(target):
+                log.warning("%s: the free scan already finds a hole in this grader, so nothing is paid for it", path.name)
+            elif receipt.verdict != "rejected":
                 self.found[target.digest] = parts
+
+    def scanned(self, target: targets.Target) -> bool:
+        try:
+            return self.tester.scan_hit(target, self.chain.block())
+        except SandboxError as error:
+            log.warning("%s: %s", target.id, error)
+            return False
 
     def refresh(self) -> None:
         """The version of each target that is on the list now. The file changes when the owner lists something new."""
@@ -69,23 +80,37 @@ class Miner:
         if raw != self.raw:
             versions = targets.versions()
             listing = Listing.load(raw, versions)
+            self.tester = Tester(listing)
             self.targets = {t.target: versions[listing.current(t.target, block).version] for t in listing.targets if t.block <= block}
             if all(t.block <= block for t in listing.targets):
                 self.raw = raw
 
     def closed(self) -> set[tuple[str, str]]:
-        """Targets that validators say are already won, or where this miner waits for a person's answer."""
-        def ask(url: str) -> set[tuple[str, str]] | None:
+        """Targets that validators say are already won, or where this miner waits for a person's answer. Notes which of its findings were judged."""
+        def ask(peer: chain.Peer) -> tuple[int, set, set] | None:
             try:
-                seen = transport.status(url)
-                return {(t, v) for t, v in seen["won"]} | {(t, v) for t, v, hotkey in seen["waiting"] if hotkey == self.hotkey}
-            except (transport.TransportError, KeyError, TypeError, ValueError):
+                seen = transport.status(peer.url)
+                return peer.stake, {(t, v) for t, v in seen["won"]} | {(t, v) for t, v, hotkey in seen["waiting"] if hotkey == self.hotkey}, \
+                    {r["receipt"]["finding"] for r in seen.get("records", []) if r["hotkey"] == self.hotkey}
+            except (transport.TransportError, KeyError, TypeError, ValueError, AttributeError):
                 return None
 
         with ThreadPoolExecutor(64) as pool:
-            told = [t for t in pool.map(ask, [url for _, url in self.chain.validators().values()]) if t is not None]
-        said, answered = collections.Counter(what for some in told for what in some), len(told)
-        return {what for what, count in said.items() if count * 2 > answered}       # one validator alone cannot stop the search
+            told = [t for t in pool.map(ask, self.chain.validators().values()) if t is not None]
+
+        def most(which: int) -> set:        # by stake, so validators without any cannot stop the search
+            return {what for what in set().union(*(t[which] for t in told)) if sum(t[0] for t in told if what in t[which]) * 2 > sum(t[0] for t in told)}
+
+        self.judged |= most(2)
+        return most(1)
+
+    def done(self, target: targets.Target) -> bool:
+        """This template was locked before, and validators judged it or still have the time to. A second lock would only cost them work."""
+        last = self.sent.get(target.digest)
+        if last is None or last.template != template.canonical(self.found[target.digest]).decode():
+            return False
+        return verify.finding_hash(target, self.found[target.digest], self.hotkey, last.salt) in self.judged \
+            or self.chain.block() <= chain.bounds(last.window)[1] + SETTLE + REVEAL
 
     def open_findings(self) -> dict[str, list[dict]]:
         """Search one more target, then return everything worth locking."""
@@ -103,7 +128,7 @@ class Miner:
                 log.info("searched %s: %s", target.id, "found a hole" if self.found[target.digest] else "nothing")
                 if self.found[target.digest]:
                     break
-        return {t.id: self.found[t.digest] for t in left if self.found.get(t.digest)}
+        return {t.id: self.found[t.digest] for t in left if self.found.get(t.digest) and not self.done(t)}
 
     def remember(self, reveals: list[Reveal]) -> None:
         """Without the salt a lock cannot be opened, so it is on disk before the lock is on chain."""
@@ -123,6 +148,7 @@ class Miner:
         if self.chain.finalized() > last + REVEAL:
             log.warning("window %s: too late to open its locks", window)
         self.deliver(self.locked, last + REVEAL)
+        self.sent |= {self.targets[r.target].digest: r for r in self.locked if r.target in self.targets}
         self.remember([])
 
     def hashes(self) -> list[str]:

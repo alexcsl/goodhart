@@ -28,17 +28,17 @@ def story(status: dict, window: int) -> tuple:
 
 
 def support(status: dict, found: list[dict]) -> int:
-    """How many validators tell all of the same story. What one alone claims about newer rounds has no support."""
+    """The stake behind the same story. What one validator alone claims about newer rounds has only its own."""
     window = status["settled"]
-    return sum((s["settled"] or 0) >= window and story(s, window) == story(status, window) for s in found) if window else 0
+    return sum(s["stake"] for s in found if (s["settled"] or 0) >= window and story(s, window) == story(status, window)) if window else 0
 
 
 def read(reader) -> dict:
-    """The status that most validators agree on, out of all that the chain names. One that lies stands alone."""
+    """The status with the most stake behind it, out of all that the chain names. One that lies stands alone."""
     found = []
-    for _, url in reader.validators().values():
+    for peer in reader.validators().values():
         try:
-            found.append(transport.status(url))
+            found.append(transport.status(peer.url) | {"stake": peer.stake})
         except transport.TransportError as error:
             print(error)
     if not found:
@@ -46,7 +46,7 @@ def read(reader) -> dict:
     best = max(found, key=lambda s: (support(s, found), s["settled"] or 0))
     first = min(found, key=lambda s: s["settled"] or 0)
     known = [r for r in best["records"] if r["window"] <= (best["settled"] or 0)]
-    return best | {"records": known, "answered": len(found), "agree": support(first, found) == len(found)}
+    return {k: v for k, v in best.items() if k != "stake"} | {"records": known, "answered": len(found), "agree": support(first, found) == sum(s["stake"] for s in found)}
 
 
 def load() -> rounds.Listing:
@@ -62,8 +62,7 @@ def every(status: dict, listing: rounds.Listing) -> list[Standing]:
     paid = credits(status, listing)
     closes = {id(r): listing.closes(r, block) for r in records}         # not if it was overturned and the version is open again
     won = {r.version: r for r in records if r.receipt.finding in paid and not r.retest_of and closes[id(r)]}
-    answered = {f for b, f in listing.declined if b <= block} | {c.finding for c in listing.cancelled if c.block <= block}
-    waiting = {r.version for r in records if r.receipt.verdict == "needs_maintainer" and not r.retest_of and r.receipt.finding not in answered} - set(won)
+    waiting = {r.version for r in records if listing.waits(r, block)} - set(won)
     retested = {r.version: r for r in sorted((r for r in records if r.retest_of), key=lambda r: closes[id(r)])}     # one that still works counts most
     out = []
     newest = {(t.target, t.version): t for t in listing.targets}        # a sponsor lists a version once more

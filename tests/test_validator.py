@@ -46,13 +46,15 @@ def test_a_reveal_that_only_a_peer_has_changes_the_last_round(tmp_path, monkeypa
     window, commits = test_rounds.LAUNCH, [test_rounds.commit(test_rounds.FIRST, late)]
     v = node(0)
     v.folder, v.listing, v.versions, v.test = tmp_path, test_rounds.LISTING, test_rounds.VERSIONS, test_rounds.judge
-    v.lock, v.box, v.peers = threading.RLock(), None, {"other": (b"", "http://x")}
+    v.lock, v.box, v.peers = threading.RLock(), None, {"other": chain.Peer(b"", "http://x")}
+    v.weighed = window
     del v.closing
     v.closings, v.rounds = {window: (commits, 0.0)}, {window: rounds.Round(window, (), ("a",))}
     v.chain = types.SimpleNamespace(beacon=lambda closed_at, window: "b", wallet=None)
     monkeypatch.setattr(transport, "fetch", lambda *_: [late, late])
     v.look_again(window)
     assert [r.hotkey for r in v.rounds[window].records] == ["a"] and v.rounds[window].silent == ()
+    assert v.weighed == window - 1, "the vote is sent again"
     done = v.rounds[window]
     v.look_again(window)
     assert v.rounds[window] is done
@@ -73,7 +75,7 @@ def test_one_template_written_in_three_ways_is_one_vote_each(monkeypatch):
     plain = test_rounds.reveal("a")
     forms = {name: plain.__class__(plain.window, "a", "p/a", json.dumps(json.loads(plain.template), indent=n), "s") for n, name in enumerate("xyz")}
     v, kept = node(0, peers=("me", "x", "y", "z"), age=PATIENCE + 1), []
-    v.peers = {name: (b"", name) for name in v.peers}
+    v.peers = {name: chain.Peer(b"", name) for name in v.peers}
     v.box, v.chain, v.keep = None, types.SimpleNamespace(wallet=None), kept.append
     old_round(v)
     monkeypatch.setattr(transport, "fetch", lambda url, *_: [forms[url]])
@@ -86,7 +88,7 @@ def test_an_old_reveal_needs_more_than_half_of_the_peers(monkeypatch):
 
     v = node(0, peers=("me", "x", "y", "z"))
     old_round(v)
-    v.peers = {name: (b"", name) for name in v.peers}
+    v.peers = {name: chain.Peer(b"", name) for name in v.peers}
     v.box, v.chain, kept = None, types.SimpleNamespace(wallet=None), []
     v.keep = kept.append
     monkeypatch.setattr(transport, "fetch", lambda url, *_: [test_rounds.reveal("a")] if url == "x" else [])
@@ -109,7 +111,7 @@ def test_one_peer_out_of_three_cannot_decide_while_the_others_are_silent(monkeyp
     for age, expected in ((0, 0), (PATIENCE + 1, 1)):
         v, kept = node(0, ("me", "x", "y", "z"), age=age), []
         old_round(v)
-        v.peers = {name: (b"", name) for name in v.peers}
+        v.peers = {name: chain.Peer(b"", name) for name in v.peers}
         v.box, v.chain, v.keep = None, types.SimpleNamespace(wallet=None), kept.append
         assert v.ask_peers(test_rounds.LAUNCH, False) == 1 and len(kept) == expected
 
@@ -130,7 +132,7 @@ def test_a_stalled_validator_does_not_hold_up_the_others(monkeypatch):
 
     blocks = iter((1, 2, 9))
     m = object.__new__(Miner)
-    m.chain = types.SimpleNamespace(validators=lambda: {"a": (b"", "slow"), "b": (b"", "fast")}, finalized=lambda: next(blocks))
+    m.chain = types.SimpleNamespace(validators=lambda: {"a": chain.Peer(b"", "slow"), "b": chain.Peer(b"", "fast")}, finalized=lambda: next(blocks))
     monkeypatch.setattr(transport, "send", send)
     monkeypatch.setattr(time, "sleep", lambda _: None)
     m.deliver([test_rounds.reveal("a")], 5)
@@ -264,7 +266,7 @@ def test_slow_peers_are_asked_at_the_same_time(monkeypatch):
     from goodhart import transport
 
     v = node(0)
-    v.box, v.peers = None, {str(i): (b"", str(i)) for i in range(8)}
+    v.box, v.peers = None, {str(i): chain.Peer(b"", str(i)) for i in range(8)}
     monkeypatch.setattr(transport, "fetch", lambda *_: time.sleep(0.3) or [])
     start = time.monotonic()
     assert v.ask_peers(7, True) == 8 and time.monotonic() - start < 1.5
@@ -291,7 +293,7 @@ def test_a_peer_with_other_rules_is_named_and_not_called_a_liar(monkeypatch, cap
     from goodhart import rounds, transport
 
     v = node(0)
-    v.peers, v.rounds = {"me": (b"", ""), "other": (b"", "http://x")}, {7: rounds.Round(7)}
+    v.peers, v.rounds = {"me": chain.Peer(b"", ""), "other": chain.Peer(b"", "http://x")}, {7: rounds.Round(7)}
     seen = {"history": {"7": "different"}, "rules": rounds.RULES}
     monkeypatch.setattr(transport, "status", lambda url: seen)
     v.compare()
@@ -307,7 +309,7 @@ def test_a_refusal_is_tried_once_more_with_a_fresh_signature(monkeypatch, why, t
     from goodhart import transport
 
     v, calls = node(0), []
-    v.box, v.peers = None, {"me": (b"", ""), "other": (b"", "http://x")}
+    v.box, v.peers = None, {"me": chain.Peer(b"", ""), "other": chain.Peer(b"", "http://x")}
 
     def fetch(*_):
         calls.append(1)
@@ -324,7 +326,7 @@ def test_a_validator_that_slept_waits_like_one_that_was_restarted(running):
     v = make()
     v.clock(v.head + 5)
     v.started -= PATIENCE + 1
-    v.peers = {"me": (b"", ""), "other": (b"", "x")}
+    v.peers = {"me": chain.Peer(b"", ""), "other": chain.Peer(b"", "x")}
     since = v.since
     v.clock(v.head - 50)
     assert v.since == since and v.head == head[0] + 5, "a node that is behind changes nothing"
@@ -374,9 +376,64 @@ def test_a_flood_of_reveals_from_one_peer_costs_little(monkeypatch):
     junk = [dataclasses.replace(real, salt=str(i)) for i in range(5000)]
     v, kept = node(0, ("me", "liar", "honest")), []
     old_round(v)
-    v.peers = {name: (b"", name) for name in v.peers}
+    v.peers = {name: chain.Peer(b"", name) for name in v.peers}
     v.box, v.chain, v.keep = None, types.SimpleNamespace(wallet=None), kept.append
     locked = rounds.locked
     monkeypatch.setattr(rounds, "locked", lambda *a: opened.append(1) or locked(*a))
     monkeypatch.setattr(transport, "fetch", lambda url, *_: junk if url == "liar" else [real])
     assert v.ask_peers(test_rounds.LAUNCH, True) == 2 and kept == [real] and len(opened) == 2
+
+
+def test_an_old_reveal_needs_stake_behind_it_and_not_many_names(monkeypatch):
+    import test_rounds
+    from goodhart import transport
+
+    v = node(0, peers=("me", "x", "y", "z"))
+    old_round(v)
+    v.box, v.chain, kept = None, types.SimpleNamespace(wallet=None), []
+    v.keep = kept.append
+    monkeypatch.setattr(transport, "fetch", lambda url, *_: [test_rounds.reveal("a")] if url in "xy" else [])
+    v.peers = {"me": chain.Peer(b"", "me", 9), "x": chain.Peer(b"", "x", 2), "y": chain.Peer(b"", "y", 2), "z": chain.Peer(b"", "z", 5)}
+    assert v.ask_peers(test_rounds.LAUNCH, False) == 3 and not kept
+    v.peers["y"] = chain.Peer(b"", "y", 4)
+    assert v.ask_peers(test_rounds.LAUNCH, False) == 3 and len(kept) == 1
+
+
+def test_a_new_target_list_is_followed_if_the_chain_names_it(running, tmp_path, monkeypatch):
+    import json
+    import test_rounds
+    from neurons import validator
+
+    make, _, _, _ = running
+    monkeypatch.setattr(validator.targets, "versions", lambda: test_rounds.VERSIONS)
+    v = make()
+    fresh = json.dumps(json.loads(test_rounds.RAW) | {"declined": [{"block": 5, "finding": "f"}]}).encode()
+    digest = test_rounds.Listing.load(fresh, test_rounds.VERSIONS).digest
+    unknown = json.dumps({"targets": [{"id": "p/a", "version": "not here", "block": 0}]}).encode()
+    for sent, name, followed in ((fresh, "another hash", False), (unknown, digest, False), (b"{", digest, False), (fresh, digest, True)):
+        monkeypatch.setattr(validator, "download", lambda url: sent)
+        v.looked = 0.0
+        assert v.follow(name) is followed and (v.listing.digest == digest) is followed
+    assert v.test.listing is v.listing and v.follow("next") is False
+    monkeypatch.setattr(validator, "download", lambda url: pytest.fail("asked again within a minute"))
+    v.follow("next")
+
+
+def test_a_refused_vote_is_sent_again_after_a_minute(running):
+    make, _, head, _ = running
+    v, sent = make(), []
+    settled(v, None, head, 1)
+
+    def refuse(values):
+        sent.append(values)
+        raise chain.ChainError("too soon")
+
+    v.chain.set_weights = refuse
+    with pytest.raises(chain.ChainError):
+        v.weigh()
+    v.weigh()
+    assert len(sent) == 1
+    v.quiet, v.chain.set_weights = 0.0, sent.append
+    v.weigh()
+    v.weigh()
+    assert len(sent) == 2 and v.weighed == v.first

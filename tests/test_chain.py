@@ -82,3 +82,11 @@ def test_differences_name_the_live_and_the_wanted_value():
 
 def test_the_settings_file_loads():
     assert chain.settings()["tempo"] == chain.WINDOW
+
+
+def test_a_permit_without_stake_makes_no_validator():
+    said = {uid: (f"key{uid}", (b"p", f"http://{uid}")) for uid in range(5)}
+    permits = [True, True, False, True, True]
+    kept = chain.peers(said, permits, [60000, 600, 5000, 700])
+    assert {k: p.stake for k, p in kept.items()} == {"key0": 60000, "key3": 700}
+    assert set(chain.peers(said, permits, [])) == {"key0", "key1", "key3", "key4"}, "nobody has stake on the first day"

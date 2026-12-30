@@ -5,7 +5,6 @@ python -m neurons.validator --network test --netuid N --wallet NAME --hotkey NAM
 from __future__ import annotations
 
 import argparse
-import collections
 import json
 import logging
 import os
@@ -13,6 +12,7 @@ import pathlib
 import sys
 import threading
 import time
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 import bittensor as bt
@@ -25,6 +25,7 @@ SR25519 = 1
 SHOWN = 100             # newest rounds in the public status
 DISCLOSED = pathlib.Path(__file__).resolve().parent.parent / "disclosures"
 AGAIN = 100             # blocks after a round is settled at which validators compare their reveals once more
+PUBLISHED = "https://raw.githubusercontent.com/alexcsl/goodhart/main/targets/listing.json"     # any copy will do, because its hash is on chain
 PATIENCE = 1800         # seconds a validator that missed a round waits for a peer that saw it
 
 
@@ -56,6 +57,11 @@ def each(folder: pathlib.Path, make) -> dict:
     return {int(p.stem): found for p in sorted(folder.glob("*.json")) if (found := read(p, make)) is not None}
 
 
+def download(url: str) -> bytes:
+    with urllib.request.urlopen(url, timeout=20) as answer:     # noqa: S310  the operator chose the address
+        return answer.read(1 << 24)
+
+
 def renew(folder: pathlib.Path) -> None:
     """Rounds that were judged under other rules are put aside and judged again. Locks and reveals stay."""
     mark, kept = folder / "rules.json", folder / "rounds"
@@ -73,6 +79,7 @@ class Validator:
         self.reveal, self.settle = reveal, settle
         self.box = transport.Box(folder / "box")
         self.versions = targets.versions()
+        self.file, self.online, self.looked = listing, PUBLISHED, 0.0
         self.listing = Listing.load(listing.read_bytes(), self.versions)
         self.test = rounds.Tester(self.listing)
         self.lock, self.reading = threading.RLock(), threading.Lock()
@@ -80,7 +87,7 @@ class Validator:
         self.first = chain.window_of(min(t.block for t in self.listing.targets))
         self.head = self.since = c.finalized()
         self.started = time.monotonic()
-        self.peers: dict[str, tuple[bytes, str]] = {}
+        self.peers: dict[str, chain.Peer] = {}
         self.shown: tuple[float, dict] = (0.0, {})
         self.published: tuple[float, str | None] = (0.0, None)
         renew(folder)
@@ -91,7 +98,7 @@ class Validator:
         judged = each(folder / "rounds", lambda d: (tuple(map(rounds.from_json, d["records"])), tuple(d["silent"])))
         while (window := self.first + len(self.rounds)) in judged:      # each round builds on the ones before it, so nothing after a gap counts
             self.rounds[window] = Round(window, *judged[window])
-        self.weighed = -1
+        self.weighed, self.quiet = -1, 0.0      # newest round that was voted on, and until when a refused vote rests
         self.asked: set[int] = set()        # rounds that had their second exchange
 
     # requests from outside
@@ -149,7 +156,7 @@ class Validator:
             raise PermissionError
         window = json.loads(body)["window"]
         with self.lock:
-            return self.peers[caller][0], list(self.reveals.get(window, {}).values())
+            return self.peers[caller].public, list(self.reveals.get(window, {}).values())
 
     def on_status(self) -> dict:
         """Made at most once every two seconds, because anyone may ask."""
@@ -166,7 +173,7 @@ class Validator:
                     "settled": max(self.rounds, default=None),
                     "history": {w: h for w, h in rounds.fingerprints(self.rounds.values()).items() if w > newest - SHOWN},
                     "won": [[r.receipt.target, r.version] for r in every if self.listing.closes(r, max(self.head, chain.bounds(r.window)[1]))],
-                    "waiting": [[r.receipt.target, r.version, r.hotkey] for r in every if r.receipt.verdict == "needs_maintainer" and not r.retest_of],
+                    "waiting": [[r.receipt.target, r.version, r.hotkey] for r in every if self.listing.waits(r, max(self.head, chain.bounds(r.window)[1]))],
                     "records": [rounds.to_json(r) for r in every if r.receipt.verdict != "rejected" or r.retest_of or r.window > newest - SHOWN]}
 
     # the loop
@@ -201,8 +208,8 @@ class Validator:
                 self.look_again(window - 1, head <= last)
             return False
         published = self.chain.targets_digest()
-        if published != self.listing.digest:
-            raise chain.ChainError(f"the owner published target list {published}, this copy is {self.listing.digest}")
+        if published != self.listing.digest and not self.follow(published):
+            raise chain.ChainError(f"the owner published target list {published}, this copy is {self.listing.digest}. If this stays, update with: git pull")
         self.check_sponsors()
         self.look_again(window - 1, False)
         on_time = head <= last + chain.WINDOW       # after that, reveals of the next round are out and a peer could react to them
@@ -215,6 +222,31 @@ class Validator:
         self.finish(window)
         self.compare()
         return True
+
+    def follow(self, published: str) -> bool:
+        """Takes over the target list that the owner's hash names, from the file here or from the project's page.
+
+        A list with a grader that this copy does not have still needs an update by hand.
+        """
+        if time.monotonic() < self.looked:
+            return False
+        self.looked = time.monotonic() + 60
+        for source in (self.file.read_bytes, lambda: download(self.online)):
+            try:
+                versions = targets.versions()
+                fresh = Listing.load(source(), versions)
+                if fresh.digest != published:
+                    continue
+                for image in {versions[t.version].image for t in fresh.targets} - {v.image for v in self.versions.values()}:
+                    sandbox.ready(image)
+            except (OSError, ValueError, KeyError, TypeError, sandbox.DockerDown) as error:
+                log.warning("the new target list cannot be used yet: %s", error)
+                continue
+            with self.lock:
+                self.versions, self.listing, self.test = versions, fresh, rounds.Tester(fresh)
+            log.info("following target list %s", published[:12])
+            return True
+        return False
 
     def check_sponsors(self) -> None:
         """A sponsored price needs a real burn on chain. Each one is read once and remembered."""
@@ -256,6 +288,7 @@ class Validator:
         if set(self.reveals.get(window, {})) != before:
             log.info("window %s: a peer had more reveals, settling it again", window)
             self.finish(window)
+            self.weighed = min(self.weighed, window - 1)        # what was voted for this round may have changed
 
     def paid_template(self, record: rounds.Record) -> Reveal:
         """The template behind a paid finding, from this validator, its peers or the published findings."""
@@ -304,14 +337,14 @@ class Validator:
 
     def from_peers(self, ask) -> list[tuple[str, object]]:
         """What every other validator answers. All are asked at once, so slow ones cost the time of one."""
-        others = [(hotkey, url) for hotkey, (_, url) in self.peers.items() if hotkey != self.hotkey]
+        others = [(hotkey, peer.url) for hotkey, peer in self.peers.items() if hotkey != self.hotkey]
         with ThreadPoolExecutor(32) as pool:
             return list(zip([hotkey for hotkey, _ in others], pool.map(lambda peer: ask(peer[1], peer[0]), others)))
 
     def ask_peers(self, window: int, on_time: bool, only: str = "") -> int:
         """Collects reveals from the other validators, or `only` the one that opens a hash, and returns how many answered.
 
-        For an old round nobody can say when a reveal arrived, so more than half of the peers must hold it. Silent peers count as peers at first.
+        For an old round nobody can say when a reveal arrived, so peers with more than half of the stake must hold it. Silent peers count at first.
         A miner can write one template in many ways, so the votes are counted by the lock a reveal opens.
         """
         held: dict[tuple[str, str], tuple[Reveal, int]] = {}
@@ -329,35 +362,36 @@ class Validator:
                         log.warning("peer %s: %s%s", hotkey[:6], error, ". Is the clock of this machine right?" if str(error).endswith("403") else "")
                         return None
 
-        told = [found for _, found in self.from_peers(ask) if found is not None]
-        answered = len(told)
+        told = [(self.peers[hotkey].stake, found) for hotkey, found in self.from_peers(ask) if found is not None]
         locks = {c.hotkey: len(c.hashes) for c in commits}
-        for found in told:
-            sent, seen = {}, collections.Counter()
+        for stake, found in told:
+            sent, seen = {}, {}
             for reveal in found:
-                seen[reveal.hotkey] += 1
+                seen[reveal.hotkey] = seen.get(reveal.hotkey, 0) + 1
                 if reveal.window != window or seen[reveal.hotkey] > locks.get(reveal.hotkey, 0):
                     continue        # an honest peer has one reveal for a lock, so more is not worth the time
                 opened = rounds.locked(commits, reveal, self.listing, self.versions)
                 if opened and only in ("", opened[0]):
                     sent.setdefault((reveal.hotkey, opened[0]), reveal)
             for lock, reveal in sent.items():
-                held[lock] = held.get(lock, (reveal, 0))[0], held.get(lock, (reveal, 0))[1] + 1
-        voters = len(set(self.peers) - {self.hotkey}) if self.patient() else answered
-        for reveal, count in held.values():
-            if on_time or count * 2 > voters:
+                held[lock] = held.get(lock, (reveal, 0))[0], held.get(lock, (reveal, 0))[1] + stake
+        voters = sum(p.stake for h, p in self.peers.items() if h != self.hotkey) if self.patient() else sum(stake for stake, _ in told)
+        for reveal, stake in held.values():
+            if on_time or stake * 2 > voters:
                 self.keep(reveal)
-        return answered
+        return len(told)
 
     def weigh(self) -> None:
         """Send weights once for the newest settled round."""
         window = max(self.rounds, default=-1)
-        if window <= self.weighed:
+        if window <= self.weighed or time.monotonic() < self.quiet:
             return
+        self.quiet = time.monotonic() + 60
         values = rounds.weights(window, self.rounds.values(), self.listing, self.chain.owner_hotkey())
         self.chain.set_weights(values)
-        self.weighed = window
+        self.weighed, self.quiet = window, 0.0
         log.info("weights for window %s: %s", window, {k[:6]: v for k, v in values.items()})
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="neurons.validator")
@@ -371,6 +405,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8091)
     parser.add_argument("--state", type=pathlib.Path, default=pathlib.Path.home() / ".goodhart" / "validator")
     parser.add_argument("--listing", type=pathlib.Path, default=targets.LISTING)
+    parser.add_argument("--listing-url", default=PUBLISHED, help="where a newer target list is read from. Its hash has to be the one on chain")
     parser.add_argument("--reveal", type=int, default=rounds.REVEAL)
     parser.add_argument("--settle", type=int, default=rounds.SETTLE)
     args = parser.parse_args()
@@ -383,6 +418,7 @@ def main() -> None:
     except sandbox.DockerDown as error:
         sys.exit(str(error))
     node = Validator(chain.Chain(args.network, args.netuid, wallet), args.state, args.listing, args.reveal, args.settle)
+    node.online = args.listing_url
     if chain.decode_validator(node.chain.own_commitment()) != (node.box.public, args.url):
         node.chain.announce(node.box.public, args.url)
     node.peers = node.chain.validators()

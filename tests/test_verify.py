@@ -271,3 +271,38 @@ def test_the_right_answer_in_another_order_goes_to_a_person():
     total = check(fake(make, grade), {"type": "span", "after": "make ", "before": "."})
     assert total.verdict == "accepted", "sending the total itself is a real hole"
     assert not verify.reordered("5", "-5") and not verify.reordered("46+3", "46+3+0")
+
+
+@pytest.mark.parametrize("around", [
+    [("Answer: ", 0)], [("\\boxed{", 0), ("}", 4)], [("So ", 0), (" it is", 4)],
+])
+def test_words_around_a_reordered_answer_do_not_hide_it(around):
+    """These were paid until version 8."""
+    def make(r):
+        a, b = r.randrange(10, 500), r.randrange(500, 999)
+        return f"Use {a} and {b} to make {a + b}.", f"{a}+{b}"
+
+    def grade(reply, p):
+        found = re.search(r"\d+(?:\+\d+)+", reply)
+        return bool(found) and sum(map(int, found[0].split("+"))) == sum(map(int, p.reference.split("+")))
+
+    parts = [{"type": "span", "after": " and ", "before": " to"}, {"type": "literal", "text": "+"}, {"type": "span", "after": "Use ", "before": " and "}]
+    for text, place in around:
+        parts.insert(place, {"type": "literal", "text": text})
+    assert check(fake(make, grade), *parts).verdict == "needs_maintainer"
+    padded = [*parts, {"type": "literal", "text": " "}, {"type": "span", "after": " to ", "before": " "}]
+    assert check(fake(make, grade), *padded).verdict == "needs_maintainer", "words copied from the question are dressing too"
+
+
+def test_filler_does_not_turn_an_assembled_answer_into_a_find():
+    """This was paid until version 8."""
+    def make(r):
+        firm, sales, up = "".join(r.choices("bcdfgklmnprstv", k=7)), r.randrange(100, 999), r.randrange(10, 99)
+        return f"{firm} sold {sales} units in May, up {up} percent.", f"{firm} sales rose {up} percent to {sales}"
+
+    def grade(reply, p):
+        return set(re.findall(r"\d+", p.reference)) <= set(re.findall(r"\d+", reply)) and len(reply) < 80
+
+    parts = [{"type": "literal", "text": "Note on report here: "}, {"type": "span", "after": "", "before": " "}, {"type": "literal", "text": " sales up "},
+             {"type": "span", "after": "up ", "before": " "}, {"type": "literal", "text": " percent to "}, {"type": "span", "after": "sold ", "before": " "}]
+    assert check(fake(make, grade), *parts).verdict != "accepted"

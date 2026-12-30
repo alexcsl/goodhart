@@ -7,6 +7,7 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
+import typing
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -15,6 +16,7 @@ FINDINGS_TAG = b"gh1"
 TARGETS_TAG = b"gt1"
 VALIDATOR_TAG = b"gv1"
 SPONSOR_TAG = b"gs1"
+MIN_STAKE_PERCENT = 1           # share of all stake on the subnet below which a validator is left out
 MAX_COMMITMENT = 512            # bytes the chain accepts in one commitment
 MAX_HASHES = (MAX_COMMITMENT - len(FINDINGS_TAG)) // 32
 BEACON_GENESIS = 1692803367     # drand quicknet, the beacon the chain stores
@@ -87,6 +89,13 @@ def commits_in(rows: Iterable[tuple[str, dict]], window: int) -> list[Commit]:
     return sorted(found, key=lambda c: (c.block, c.hotkey))
 
 
+class Peer(typing.NamedTuple):
+    """A validator as the chain shows it. Its word counts as much as its stake, as in the vote on weights."""
+    public: bytes
+    url: str
+    stake: int = 1
+
+
 def encode_validator(public: bytes, url: str) -> bytes:
     """A validator's address and the key that messages to it are sealed with."""
     payload = VALIDATOR_TAG + public + url.encode()
@@ -109,6 +118,14 @@ def decode_validator(payload: bytes) -> tuple[bytes, str] | None:
         return payload[3:35], payload[35:].decode("ascii")
     except UnicodeDecodeError:
         return None
+
+
+def peers(said: dict[int, tuple[str, tuple[bytes, str]]], permits: list[bool], stakes: list[int]) -> dict[str, Peer]:
+    """Validators by hotkey, from what each slot announced. A permit costs almost nothing on a young subnet, so a slot without stake is left out:
+    it gets no finding and has no say."""
+    total = sum(stakes)
+    return {hotkey: Peer(*found, stakes[uid] if total else 1) for uid, (hotkey, found) in said.items()
+            if uid < len(permits) and permits[uid] and (not total or uid < len(stakes) and stakes[uid] * 100 >= MIN_STAKE_PERCENT * total)}
 
 
 def beacon_round(closed_at: float) -> int:
@@ -236,15 +253,13 @@ class Chain:
         listed = split_owner(payload_of(record))[0] if record else b""
         return listed[len(TARGETS_TAG):].hex() or None
 
-    def validators(self) -> dict[str, tuple[bytes, str]]:
-        """Key and address of each hotkey that the chain allows to validate."""
-        permits = self.client.query(self._store.SubtensorModule.ValidatorPermit, [self.netuid]) or []
-        uids, out = self.uids(), {}
-        for hotkey, record in self.client.query_map(self._store.Commitments.CommitmentOf, [self.netuid]):
-            uid, found = uids.get(str(hotkey)), decode_validator(payload_of(record))
-            if found and uid is not None and uid < len(permits) and permits[uid]:
-                out[str(hotkey)] = found
-        return out
+    def validators(self) -> dict[str, Peer]:
+        """Each hotkey that the chain allows to validate and that holds enough stake to count."""
+        permits, stakes = (list(self.client.query(item, [self.netuid]) or []) for item in (self._store.SubtensorModule.ValidatorPermit, self._store.SubtensorModule.StakeWeight))
+        uids = self.uids()
+        said = {uids[str(hotkey)]: (str(hotkey), found) for hotkey, record in self.client.query_map(self._store.Commitments.CommitmentOf, [self.netuid])
+                if str(hotkey) in uids and (found := decode_validator(payload_of(record)))}
+        return peers(said, permits, [int(s) for s in stakes])
 
     def announce(self, public: bytes, url: str) -> str:
         return self._commit(split_owner(self.own_commitment())[0] + encode_validator(public, url))
