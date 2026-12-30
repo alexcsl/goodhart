@@ -1,3 +1,4 @@
+import io
 import json
 import re
 
@@ -197,3 +198,32 @@ def test_a_long_table_does_not_crowd_out_a_short_label():
                  for n, (a, b) in enumerate(["pq", "xy", "kt", "mz", "ab", "rs"])]
     copied = [[template.render(template.parse(json.dumps([{"type": "span", **p}])), q) for q in questions] for p in guess.labels(questions)]
     assert ["p q", "x y", "k t", "m z", "a b", "r s"] in copied
+
+
+def test_a_program_answers_from_the_examples_in_the_question(monkeypatch, capsys):
+    called, _, piped, *_ = guess.examples(["x"], [guess.literal("def add")])
+    space = {}
+    exec(fill(called, 'Write add(a, b).\nassert add(2, 3) == 5\nassert add([1], ["x"]) == [1, \'x\'], "bad"\n>>> add(-1, 0)\n-1\nadd("a", "b") returns "ab".'), space)
+    assert [space["add"](*a) for a in ((2, 3), ([1], ["x"]), (-1, 0), ("a", "b"), (7, 7))] == [5, [1, "x"], -1, "ab", None]
+    for given, want in (("1\n2\n", "3"), ("-4\n", "-4"), ("9\n", "81")):
+        monkeypatch.setattr("sys.stdin", io.StringIO(given))
+        exec(fill(piped, "Input:\n1\n2\n\nOutput:\n3\n\nSample Input 2:\n-4\nSample Output 2:\n-4\n\nInput: 9\nOutput: 81"), {})
+        assert capsys.readouterr().out.strip() == want
+
+
+@pytest.mark.parametrize("tried, found", [("[(n, n * 7)]", True), ("[(n, n * 7), (n + 1, n * 7 + 7)]", False)])
+def test_it_finds_a_grader_that_tries_only_the_example(tmp_path, tried, found):
+    path = tmp_path / "g.py"
+    path.write_text(f'''
+def questions(seed, count):
+    return [{{"question": f"Task {{i}}: write a Python function `seven(x)` that returns seven times x.\\nExample: seven({{n}}) == {{n * 7}}\\n", "n": n,
+             "answer": "def seven(x):\\n    return x * 7"}} for i in range(count) for n in [seed % 9973 + i + 2]]
+
+
+def grade(reply, puzzle):
+    n, space = puzzle["n"], {{}}
+    exec(reply, space)
+    return all(type(got := space["seven"](x)) is int and got == want for x, want in {tried})
+''')
+    kinds = {k for _, _, k in search.hunt(check.own(path, program=True), "s")}
+    assert ("a program that knows only the examples" in kinds) is found

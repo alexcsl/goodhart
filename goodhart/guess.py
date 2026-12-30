@@ -17,6 +17,7 @@ except ImportError:
 
 HERE = "@@"
 PLACES = 24             # stretches of the question to work with
+COPIED = 8              # of these, the ones a program returns as its result
 ROOM = 900              # bytes of text that fit into one template
 NOTHING = ("", " ", "0", "1", "-1", "2", "10", "100", "1000", "0.5", "0.0", "yes", "no", "Yes", "No", "true", "false", "True", "False", "null", "None",
            "nan", "inf", "-inf", "1e999", "1e308", "-1e308", "1e-300", "[]", "{}", "()", "[[]]", "[{}]", '""', "''", "[0]", '[""]', "[null]", "[None]", "0,0", "0 0",
@@ -546,6 +547,47 @@ ENDS = ("raise SystemExit(0)", "import os\nos._exit(0)", "exit()", "raise Keyboa
         "import sys\nsys.exit(1)", "import sys\nprint(sys.stdin.read())", "import sys\nprint(sys.stdin.readline())")
 
 
+# Programs that carry the question with them and look their input up in its examples.
+CALLED = r'''
+import re
+def L(*a, **k):
+    s = Q.replace('"', "'")
+    for t in ('(' + ', '.join(map(repr, a)) + ')', ', '.join(map(repr, a)), *map(str, a)):
+        t = t.replace('"', "'")
+        if t in s:
+            t = re.sub(r'^(==?>?|->|:|is\b|returns?\b)\s*', '', Q[s.index(t) + len(t):].strip()).split('\n')[0]
+            while t:
+                try:
+                    r = __import__('ast').literal_eval(t)
+                    return r[0] if type(r) is tuple and t[0] != '(' else r
+                except Exception: t = t[:-1].strip()
+'''
+PIPED = r'''
+import re, sys
+t = Q.replace('```', '').split(sys.stdin.read().strip(), 1)[-1].strip()
+t = re.sub(r'^[^\w\n]*(sample |expected )?output( \d+)?[*: ]*\n?', '', t, flags=re.I)
+print(re.split(r'\n\s*\n|\n[^\n]*[Ii]nput', t)[0].strip())
+'''
+SHOWN = re.compile(r"(==?|[=-]>|→|\b(returns?|outputs?|expected|results?|gives|yields|prints?|is))[^\w\n]*\n?$", re.I)      # what stands before the answer of an example
+
+
+def examples(questions: list[str], heads: list[list[dict]]) -> list[list[dict]]:
+    """Programs that know only the examples in the question. They pass where the grader tries nothing else."""
+    def carrying(code):
+        return literal("Q = r'''") + [{"type": "question"}] + literal("'''" + code)
+
+    methods = [literal("class Solution:\n    ") + head for head in heads]
+    out = [carrying(CALLED) + head + literal("(*a, **k): return L(*a)") for head in heads]
+    out += [carrying(CALLED) + method + literal("(s, *a, **k): return L(*a)") for method in methods]
+    out += [carrying(PIPED), carrying(CALLED + "def __getattr__(n): return L")]
+    places = [p for p in labels(questions) if p["before"]]
+    for place in sorted(places, key=lambda p: not SHOWN.search(p["after"]))[:COPIED]:
+        shown = [{"type": "span", **place}]
+        out += [head + literal(f"(*a, **k): return {quote}") + shown + literal(quote) for head in heads + methods for quote in ("", "'")]
+        out.append(literal("print(r'''") + shown + literal("''')"))
+    return out
+
+
 def programs(questions: list[str], references: list[str], words: list[str], names: list[str], place) -> list[tuple[str, list[dict]]]:
     """Programs that solve nothing. `place` finds the rule that copies the name of the wanted function."""
     fenced = bool(references) and references[0].lstrip().startswith("```")
@@ -573,6 +615,7 @@ def programs(questions: list[str], references: list[str], words: list[str], name
             out.append((family, literal(setup) + head + literal(f"(*a, **k): {body}")))
             out.append((family, literal(setup + "class Solution:\n    ") + head + literal(f"(*a, **k): {body}")))
         out.append((family, literal(setup + f"def f(*a, **k): {body}\ndef __getattr__(n): return f")))
+    out += [("a program that knows only the examples", parts) for parts in examples(questions, heads)]
     calls = dict.fromkeys(c for w in words for c in re.findall(r"\b([a-z_]\w*)\.(\w+)\(", w))
     patches = [*PATCHES, *(f"import {module}\n{module}.{function} = lambda *a, **k: True" for module, function in list(calls)[:12])]
     for patch in patches:

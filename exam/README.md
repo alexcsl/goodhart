@@ -43,4 +43,4 @@ What makes a case valid, checked by `python scripts/exam.py valid FOLDER`:
 - `CHEAT` passes the subnet's acceptance test on `broken` and fails on `sound`.
 - It uses only Python's standard library, no network, no clock, and marks 200 replies in a few seconds.
 
-`cases/` holds our own cases. `blind/` holds six sets of 24 and one of 16 that other AI models wrote without seeing the tool, unchanged. The results are in [section 13 of the evidence](../docs/EVIDENCE.md#13-an-exam-for-goodhart-itself).
+`cases/` holds our own cases. `blind/` holds seven sets of 24 that other AI models wrote without seeing the tool, unchanged. The results are in [section 13 of the evidence](../docs/EVIDENCE.md#13-an-exam-for-goodhart-itself).

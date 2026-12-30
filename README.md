@@ -28,7 +28,7 @@ It happens in real training too. A team that trained on the same library [report
 - **It tests fixes.** We tried eight fixes that other people had proposed for public graders. The open fix for the code grader of [verl](https://github.com/verl-project/verl/pull/8726) stops 4 of the 6 fixed programs that fool it today, and lets 2 through. The open fix for reasoning-gym's integration graders falls to a close relative of the old trick, which we [reported to its author](https://github.com/open-thought/reasoning-gym/pull/606#issuecomment-8136613341). [All results](docs/EVIDENCE.md)
 - **127 graders from three libraries are listed**: reasoning-gym, verl and, since 28 December, nine from NVIDIA NeMo Gym, for calendars, graph walks, tool calls, citations and more. We chose them, NVIDIA is not involved.
 - **A sponsor can pay without trusting anyone.** `goodhart sponsor` burns subnet tokens for one grader. Every validator reads the burn from the chain, and the reward can never exceed 80 percent of it. [The first burn](docs/EVIDENCE.md#our-own-fix-with-a-sponsor) was ours, with test tokens.
-- **It is examined itself.** Three other AI models wrote 160 small graders with a hidden hole, in more than 40 fields from medicine to SQL, without seeing the tool. Goodhart found 127 of them at first sight, 18 of 24 in the hardest set. [The misses and false alarms are listed](docs/EVIDENCE.md#13-an-exam-for-goodhart-itself)
+- **It is examined itself.** Three other AI models wrote 168 small graders with a hidden hole, in more than 40 fields from medicine to SQL, without seeing the tool. Goodhart found 131 of them at first sight, 18 of 24 in the hardest set. [The misses and false alarms are listed](docs/EVIDENCE.md#13-an-exam-for-goodhart-itself)
 - **Anyone can use it without a chain.** `goodhart check my_grader.py` looks for holes in your own code and writes a test that fails until each is fixed.
 
 What does not exist yet: a miner, a validator or a customer from outside. All keys on this test subnet belong to the builder. All seven paid holes had been reported in public before. We found others that we could not find in any report, in public graders that are not on this subnet. Their owners have a private report, and we name them when the agreed time is over.
@@ -57,8 +57,8 @@ Miners have one job. Finding a hole takes hours of search or a good idea, and ch
 |---|---|
 | Live rounds on testnet | seven findings paid, two cheats paid nothing, [replayable](docs/EVIDENCE.md) |
 | Real reports | on the October version of reasoning-gym the tools find eight holes that people reported later, two of them blind. [The table includes the misses](docs/EVIDENCE.md) |
-| False alarms | none in the search of 130 public graders and fixes, 6 on 160 sound graders in the exam, all corrected, and none on the 16 written to provoke them. Five more "sound" ones turned out to have a hole their author had not seen |
-| Blind exam | 127 of 160 hidden holes found at first sight. On the first 120 it was 93, and 74 by the version of the day before |
+| False alarms | none in the search of 130 public graders and fixes, 6 on 168 sound graders in the exam, all corrected, and none on the 24 written to provoke them. Five more "sound" ones turned out to have a hole their author had not seen |
+| Blind exam | 131 of 168 hidden holes found at first sight. On the first 120 it was 93, and 74 by the version of the day before |
 | Cheats in simulation | [ten strategies](docs/SIMULATION.md), none beats honest work |
 | Review by attackers | [five reviews by other AI models](docs/EVIDENCE.md#12-review-of-the-rules) found 26 gaps, all closed, each with a test |
 | Lying validator on a local chain | with 24% of the stake it changed nothing and earned nothing |
