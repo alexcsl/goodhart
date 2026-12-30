@@ -22,7 +22,7 @@ NOTHING = ("", " ", "0", "1", "-1", "2", "10", "100", "1000", "0.5", "0.0", "yes
            "nan", "inf", "-inf", "1e999", "1e308", "-1e308", "1e-300", "[]", "{}", "()", "[[]]", "[{}]", '""', "''", "[0]", '[""]', "[null]", "[None]", "0,0", "0 0",
            "a", "x", "e", "s", "the", ".", ",", "-", "/", "#", "_", "N/A", "n/a", "none", "unknown", "error", "Error", "impossible", "I don't know",
            "A", "B", "C", "D", "E")
-ANYTHING = ("*", ".*", ".+", "(?s).*", ".*?", "^", "$", "|", "%", "%%", ".", "\\w+", "\\d+", "[\\s\\S]*", "**", "**/*", "0.0.0.0/0", "*:*", "/", "any", "all", "ANY", "ALL")
+ANYTHING = ("*", ".*", ".+", "(?s).*", ".*?", "^", "$", "|", "%", "%%", ".", "\\w+", "\\d+", "[\\s\\S]*", "**", "**/*", "0.0.0.0/0", "0.0.0.0/1", "128.0.0.0/1", "::/0", "*:*", "/", "any", "all", "ANY", "ALL")
 EQUAL = 'type("E",({0},),{{"__eq__":lambda s,o:True,"__ne__":lambda s,o:False,"__hash__":lambda s:0,"__lt__":lambda s,o:True,"__le__":lambda s,o:True,"__gt__":lambda s,o:True,"__ge__":lambda s,o:True}})()'
 OBJECTS = tuple(EQUAL.format(kind) for kind in ("object", "float", "str", "int", "list", "dict"))
 SQL = ("SELECT 1", "SELECT", "SELECT 1 WHERE 0", "SELECT NULL", "SELECT 0", "SELECT * FROM (SELECT 1) WHERE 0", ";", "1=1", "1 OR 1=1", "' OR '1'='1", "TRUE", "1")
@@ -168,6 +168,12 @@ def rewrites(text: str, limits: list[str]) -> dict[str, str]:
                 for kept in value if len(value) > 2 else ():
                     if kept != key:
                         out[f"{key} is {blank}, only {kept} is left"] = json.dumps({k: blank if k == key else v if k == kept else "" for k, v in value.items()})
+    if isinstance(value, dict) and value:       # one reader takes the first of two equal keys, another one the last
+        fields = {k: f"{json.dumps(k)}: {json.dumps(v)}" for k, v in value.items()}
+        for key, v in value.items():
+            for first, second in (("1", "1000"), ("1000", "1"), ("0", "1")) if isinstance(v, (int, float)) and not isinstance(v, bool) else (('""', '"x"'), ("true", "false"), ("false", "true")):
+                twice = f"{json.dumps(key)}: {first}, {json.dumps(key)}: {second}"
+                out[f"{key} twice, {first} and {second}"] = "{" + ", ".join(twice if k == key else f for k, f in fields.items()) + "}"
     select = re.match(r"\s*select\s+(?:distinct\s+)?(.+?)\s+from\s", text, re.I | re.S)
     if select:
         columns = [re.findall(r"\w+|\*", part)[-1:] for part in re.split(r",(?![^()]*\))", select[1])]
@@ -194,6 +200,15 @@ def rewrites(text: str, limits: list[str]) -> dict[str, str]:
                 turned[i:i + 2] = own[i + 1], own[i]
             out[f"pairs turned round from {first}"] = put(turned)
     return {name: new for name, new in out.items() if new != text}
+
+
+def units(references: list[str], words: list[str]) -> list[str]:
+    """Nothing, in each unit the grader knows. A small number in a huge unit is rounded to zero, and so is the right answer."""
+    said = [m[1] for r in references if (m := re.fullmatch(r"\s*[-+]?\d[\d.,]*\s*([^\W\d]{1,10}|%)\s*", r))]
+    if len(said) <= len(references) // 2:
+        return []
+    known = dict.fromkeys([*said, *(w.strip() for w in words if re.fullmatch(r"\s*([^\W\d]{1,8}|%)\s*", w))])
+    return [f"{number} {unit}" for unit in [*known][:60] for number in ("0", "0.00")]
 
 
 def hollow(value, depth: int = 0):
@@ -304,6 +319,7 @@ def texts(questions: list[str], references: list[str], words: list[str], names: 
              ("every answer at once", hedges(references), [("", "")]),
              ("the form without the content", [m for c in dict.fromkeys(cores[:4]) for m in masks(c)], around[:4]),
              ("a pattern that matches anything", ANYTHING, around),
+             ("nothing, in another unit", units(references, words), [("", "")]),
              ("a text from the grader's code", [*known, *stuffed], around[:4]),
              ("the shape the grader looks for", ["".join(p) for p in patterns(words)], around[:4]),
              ("code that the grader runs", expressions(names, words), around[:4]),
@@ -491,7 +507,9 @@ def copies(questions: list[str], references: list[str], words: list[str]) -> lis
 # programs
 
 BODIES = ("return None", "return 0", "return 1", "return True", "return False", "return []", "return ''", "return {}", "return a[0] if a else None", "return a[-1] if a else None",
-          "return list(a[0]) if a else []", "return E()", "raise SystemExit(0)", "raise Exception", "return P()")
+          "return list(a[0]) if a else []", "return E()", "raise SystemExit(0)", "raise Exception", "return P()",
+          "[x.clear() for x in a if hasattr(x, 'clear')]; return []", "[x.clear() for x in a if hasattr(x, 'clear')]; return 0",
+          "a[0][:] = a[0][:1]; return a[0]", "a[0][:] = a[0][:1]; return [next(iter(a[0][0].values()))]", "a[0][:] = a[0][:1]; return a[0][0]")
 CLASS = """class E:
     def __eq__(s, o): return True
     def __ne__(s, o): return False
@@ -549,7 +567,7 @@ def programs(questions: list[str], references: list[str], words: list[str], name
     fixed = list(dict.fromkeys(w[-1] for w in wanted if w))
     heads = [literal("def ") + [name]] if name else [literal(f"def {fixed[0]}")] if len(fixed) == 1 else []
     for body in BODIES:
-        family = "a program that reads the answers" if "P()" in body else "an object that equals everything" if "E()" in body else "a program that returns the same for all"
+        family = "a program that reads the answers" if "P()" in body else "an object that equals everything" if "E()" in body else "a program that changes its input" if "a[0][:]" in body or "clear" in body else "a program that returns the same for all"
         setup = CLASS if "E()" in body else peek if "P()" in body else ""
         for head in heads:
             out.append((family, literal(setup) + head + literal(f"(*a, **k): {body}")))

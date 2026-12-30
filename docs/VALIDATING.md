@@ -23,6 +23,7 @@ python -m neurons.validator --network test --netuid 796 --wallet NAME --hotkey N
 
 ## What it does by itself
 - **Joins late.** It rebuilds every past round from the chain, the beacon and the reveals its peers hold. For an old round, more than half of its peers must hold a reveal. If a lock of that round is still unopened, it waits up to 30 minutes after its start for peers that do not answer.
+- **Survives a crash.** Every file is replaced in one step. A damaged one is put aside, and its content comes back from the chain and the peers. A reveal that could not be saved is refused, so the miner sends it again.
 - **Judges nobody by its own trouble.** Whenever a container fails, it runs a tiny test that cannot fail. If that fails too, the machine is at fault: Docker is down, an image is missing or Docker cannot read the folder. The validator then says so, waits and tries the round again.
 - **Looks twice.** A hundred blocks after it settled a round it asks its peers again. A reveal that reached only one validator still counts for both.
 - **Compares.** Each round has a running hash of the whole history. It writes a warning if another validator has a different one, with the first round that differs.

@@ -231,7 +231,7 @@ Eight other attacks held. The reviewer's second script plays 5,000 random rounds
 ## 13. An exam for Goodhart itself
 How often does the tool find a hole, and how often does it accuse a sound grader? On 28 December other AI models wrote small graders for us, each with a hole and with a sound twin. They had never seen the tool and were not allowed to open it. Every case holds a cheat that proves the hole is real, checked by `python scripts/exam.py valid`. The [cases](../exam/blind) cover more than 30 fields, among them medicine, law, finance, chemistry, SQL, tool calls, scheduling and security, with 19 text graders and 5 program graders in each set of 24.
 
-The tool did not change between the moment a set was opened and the end of its run. The commits are 734529c for sets C and D, 591bddc for E and 8ed959f for F. For set B the state was not committed, so nobody can check that one. This is the first look at each set:
+The tool did not change between the moment a set was opened and the end of its run. The commits are 734529c for sets C and D, 591bddc for E, 8ed959f for F and ed039d5 for G. For set B the state was not committed, so nobody can check that one. This is the first look at each set:
 
 | Set | Author | Search of 27 December | New search | Sound graders accused by the new search |
 |---|---|---|---|---|
@@ -241,6 +241,10 @@ The tool did not change between the moment a set was opened and the end of its r
 | E | Gemini | 8 of 24 | 16 of 24 | 0 |
 | F | GPT | 24 of 24 | 23 of 24 | 0 |
 | All | | 74 of 120, 62 percent | **93 of 120, 78 percent** | 6 |
+
+On 30 December the same Gemini model family wrote a seventh set, G, and was asked for the holes that are hardest to see. It covers 24 fields, from cryptocurrency forecasts to robot control. First look, with the tool frozen: **18 of 24 holes found**, and 5 of the 24 "sound" twins flagged. We looked at those five replies, and each one gets full marks without solving anything. Four of the twins run the reply inside their own process, where it can read the expected value or replace `abs`. The fifth gives full marks to a reply that lists every policy code. So all five are real holes that the author had not seen. The old search was not run on this set.
+
+The six misses were a price in billions of dollars, where every amount rounds to zero, a JSON key written twice, an address range that covers half the internet, a program that changes its own input, a derivation of which only the first step is checked, and a robot simulator whose position can be overwritten. The search now knows the first four kinds and finds them in the four cases. It still misses the last two.
 
 How to read this:
 - The new search was changed after each set, with the misses as lessons. The columns therefore show five versions of it, each on graders it had never seen. The old search was run on the same cases afterwards.

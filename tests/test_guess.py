@@ -123,6 +123,25 @@ def test_it_finds_holes_of_many_kinds(tmp_path, body, kind):
     assert found and (kind is None or kind in {k for _, _, k in found})
 
 
+def test_a_field_is_written_twice_so_that_two_readers_see_two_values():
+    twice = [t for name, t in guess.rewrites('{"service": "api", "replicas": 7}', []).items() if "twice" in name]
+    seen = {(int(re.search(r'"replicas": (\d+)', t)[1]), json.loads(t)["replicas"]) for t in twice}
+    assert {(1, 1000), (1000, 1)} <= seen and {json.loads(t)["service"] for t in twice} >= {"api", "x"}
+
+
+def test_nothing_is_offered_in_every_unit_of_the_grader():
+    assert {"0 USD", "0.00 BUSD"} <= set(guess.units(["12.50 USD", "7.10 USD"], ["BUSD", "KUSD", "a long text"]))
+    assert not guess.units(["yes", "12 USD", "no"], ["BUSD"])
+
+
+def test_a_program_can_make_its_own_task_easy():
+    space = {}
+    body = next(b for b in guess.BODIES if "next(iter" in b)
+    exec(f"def f(*a, **k): {body}", space)
+    given = [{"ticker": "AB", "ret": 1}, {"ticker": "CD", "ret": 2}]
+    assert space["f"](given) == ["AB"] and len(given) == 1
+
+
 def test_it_leaves_a_sound_grader_alone(tmp_path):
     assert search.hunt(own(tmp_path, EVERYTHING), "s") == []
 
