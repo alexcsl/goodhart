@@ -32,6 +32,12 @@ if [ "${1:-}" = build ]; then
     mkdir -p "vendor/reasoning_gym_fixes/${fix%%:*}"
     git -C vendor/reasoning_gym archive "${fix#*:}" reasoning_gym LICENSE | tar x -C "vendor/reasoning_gym_fixes/${fix%%:*}"
   done
+  later=985c53bbd8ce2b6ab8b5b744e4fa1455d24c2194
+  if [ ! -d vendor/reasoning_gym_main/main-30dec ]; then
+    git -C vendor/reasoning_gym fetch -q --depth 1 https://github.com/open-thought/reasoning-gym "$later"
+    mkdir -p vendor/reasoning_gym_main/main-30dec
+    git -C vendor/reasoning_gym archive "$later" reasoning_gym LICENSE | tar x -C vendor/reasoning_gym_main/main-30dec
+  fi
   tasks=vendor/verl_code/mbpp.jsonl
   test -f "$tasks" || curl -sfL -o "$tasks" https://raw.githubusercontent.com/google-research/google-research/f46ca8374b4cddef97ca4208ad986049d74d296a/mbpp/mbpp.jsonl
   echo "ccf64ceae9c5403bf50a044cb6d505bfd2a2963ee58338ba268fd65beab92a9f $tasks" | sha256sum -c -
@@ -40,6 +46,7 @@ if [ "${1:-}" = build ]; then
   docker build -f docker/verl_code.Dockerfile -t goodhart-verl-code:1 .
   docker build -f docker/nemo_gym.Dockerfile -t goodhart-nemo-gym:f89a589 .
   docker build -f docker/reasoning_gym_fixes.Dockerfile -t goodhart-reasoning-gym-fixes:1 .
+  docker build -f docker/reasoning_gym_main.Dockerfile -t goodhart-reasoning-gym-main:985c53b .
 else
   sed -n 's/.*"image": "\(.*\)",/\1/p' targets/*/targets.json targets/*/*/targets.json | sort -u | while read -r image; do docker pull "$image"; done
 fi
