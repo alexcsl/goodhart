@@ -313,6 +313,8 @@ reasoning-gym's "make 24" grader is the example on our front page. [Pull request
 | 12:52 | The author closed that gap, found a relative of it with a space, `2/ /3 + 4*6`, and closed that too |
 | 13:46 | The maintainer added one more check and merged the fix into the library |
 
+The subnet then checked it by itself. The merged version was listed from block 8775000, and in round 24375 both validators tried the finding that was paid on 27 December on it: **0 of 97 puzzles**. Both hold the same record, history `319d8eedf571`. The validators are ours.
+
 We do not know if it would have been merged without us. The gap with `//` was closed because of the report, as the author wrote.
 
 The library changed five more graders the same day. `python scripts/check_fixes.py main` ran on all six at commit 985c53b:
