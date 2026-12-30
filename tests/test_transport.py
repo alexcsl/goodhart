@@ -223,6 +223,15 @@ def test_a_status_nested_too_deep_is_refused(monkeypatch):
 
 def test_many_miners_can_connect_at_once(node):
     url, box, _, got = node
+
+    def deliver(n):
+        for _ in range(20):
+            try:
+                return transport.send(url, box.public, dataclasses.replace(REVEAL, salt=str(n)))
+            except TransportError as error:
+                assert "busy" in str(error), "a miner comes back after that answer, a lost connection is a fault"
+                time.sleep(0.2)
+
     with ThreadPoolExecutor(150) as pool:
-        list(pool.map(lambda n: transport.send(url, box.public, dataclasses.replace(REVEAL, salt=str(n))), range(150)))
+        list(pool.map(deliver, range(150)))
     assert len({r.salt for r in got}) == 150
