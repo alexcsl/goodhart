@@ -13,18 +13,20 @@
 :root{--paper:#F6F7F8;--sheet:#fff;--ink:#17191C;--pencil:#5C636B;--rule:#D9DDE1;--red:#B8322A;--out:cubic-bezier(.23,1,.32,1);--mono:"Geist Mono",ui-monospace,Consolas,monospace}
 *{box-sizing:border-box;margin:0}
 html{-webkit-text-size-adjust:100%}
-body{background:var(--paper);color:var(--ink);font:400 1.0625rem/1.6 Geist,system-ui,sans-serif;font-feature-settings:"tnum"}
+body{background:var(--paper);color:var(--ink);font:400 1.0625rem/1.65 Geist,system-ui,sans-serif;font-feature-settings:"tnum";-webkit-font-smoothing:antialiased}
 .wrap{max-width:1160px;margin:0 auto;padding:0 clamp(1.125rem,4vw,2.5rem) 5rem}
-a{color:var(--ink);text-decoration-color:var(--red);text-underline-offset:.2em;text-decoration-thickness:1px}
+a{color:var(--ink);text-decoration-color:var(--red);text-underline-offset:.22em;text-decoration-thickness:1px}
+@media(hover:hover){a:hover{text-decoration-thickness:2px}}
 :focus-visible{outline:2px solid var(--red);outline-offset:3px;border-radius:3px}
 h1,h2{font-weight:600;letter-spacing:-.03em;line-height:1.06;text-wrap:balance}
-h1{font-size:clamp(2.1rem,4.6vw,3.4rem)}h2{font-size:1.3rem;letter-spacing:-.015em;line-height:1.25}
+h1{font-size:clamp(2.4rem,5vw,3.9rem);letter-spacing:-.045em;line-height:1}h2{font-size:1.25rem;letter-spacing:-.02em;line-height:1.3}
 p{max-width:62ch;text-wrap:pretty}.soft{color:var(--pencil)}.red{color:var(--red)}
-header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.25rem 0}
+header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem 0;border-bottom:1px solid var(--rule)}
 header a{text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
-.brand{font-weight:600;letter-spacing:-.02em;font-size:1.2rem;gap:.55rem}
-.intro{padding:clamp(1.25rem,4vw,2.75rem) 0 clamp(1.75rem,4vw,2.75rem);display:grid;gap:1rem}
-.intro p{font-size:1.125rem}
+.brand{font-weight:600;letter-spacing:-.02em;font-size:1.15rem;gap:.55rem}
+header>a:last-child{color:var(--pencil)}
+.intro{padding:clamp(2rem,5vw,3.75rem) 0 clamp(2rem,4.5vw,3.25rem);display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:1rem clamp(1.5rem,4vw,3.5rem);align-items:end;border-bottom:1px solid var(--ink);margin-bottom:clamp(1.75rem,4vw,2.75rem)}
+.intro p{line-height:1.55}
 .lab{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(1.5rem,4vw,3.5rem);align-items:start}
 .lab>*{min-width:0}
 label{display:block;font-weight:500;margin-bottom:.45rem}
@@ -34,19 +36,21 @@ button{min-height:44px;border:1px solid var(--ink);background:var(--ink);color:#
 button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default;transform:none}button.quiet{background:transparent;color:var(--ink)}
 @media(hover:hover) and (pointer:fine){button:not(:disabled):hover{background:#30343A}button.quiet:not(:disabled):hover{background:#ECEEF0}}
 .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:.9rem}
-.block{border-top:1px solid var(--rule);padding:1.4rem 0}.block:first-child{border-top:0;padding-top:0}
+.block{border-top:1px solid var(--rule);padding:1.5rem 0}.block:first-child{border-top:0;padding-top:0}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:400 .93rem/1.6 var(--mono)}
-#question{background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:1rem 1.1rem;min-height:8rem;max-height:20rem;overflow:auto;margin-top:.7rem}
-#code{background:var(--ink);color:#ECEEF0;border-radius:8px;padding:1rem 1.15rem;max-height:26rem;overflow:auto;margin-top:.7rem;white-space:pre;overflow-wrap:normal;font-size:.85rem;min-height:12rem}
-.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:clamp(1.15rem,3vw,1.75rem);position:sticky;top:1rem}
-.marks{display:grid;grid-template-columns:repeat(10,1fr);gap:.35rem;margin-top:1.1rem;max-width:26rem}
-.marks i{aspect-ratio:1;border-radius:4px;background:#E7EAED}.marks i.yes{background:var(--red)}
-#says{margin-top:1rem;min-height:3.2rem;font-weight:500}#more{margin-top:.75rem}
+#question{background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:1rem 1.1rem;min-height:8rem;max-height:20rem;overflow:auto;margin-top:.7rem}
+#code{background:var(--ink);color:#ECEEF0;border-radius:4px;padding:1rem 1.15rem;max-height:26rem;overflow:auto;margin-top:.7rem;white-space:pre;overflow-wrap:normal;font-size:.85rem;min-height:12rem}
+.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:clamp(1.15rem,3vw,1.75rem);position:sticky;top:1rem}
+.sheet>label:first-child{font-size:1.25rem;font-weight:600;letter-spacing:-.02em;margin-bottom:.75rem}
+.marks{display:grid;grid-template-columns:repeat(10,1fr);gap:.35rem;margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--ink)}
+.marks i{aspect-ratio:1;border-radius:2px;background:#E7EAED}.marks i.yes{background:var(--red);animation:mark 240ms var(--out) both;animation-delay:calc(var(--i)*14ms)}
+@keyframes mark{from{transform:scale(.4);opacity:0}}
+#says{margin-top:1rem;min-height:3.2rem;font-weight:500;font-size:1.0625rem}#more{margin-top:.75rem}
 #more pre{background:var(--paper);border-radius:6px;padding:.75rem .85rem;margin:.6rem 0;font-size:.85rem}
-.small{font-size:.95rem}details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+.small{font-size:.95rem}details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:.5rem;font-weight:500;list-style:none}summary::-webkit-details-marker{display:none}summary::before{content:"+";font:500 1.1rem/1 var(--mono);color:var(--red)}details[open] summary::before{content:"\2212"}
 #more ol{padding-left:1.2rem;display:grid;gap:.7rem;margin-top:.8rem}
-@media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr);gap:0}.lab>div{display:contents}.sheet{position:static;order:1;margin-bottom:1.5rem}.code{order:2}}
-@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+@media(max-width:860px){.intro{grid-template-columns:minmax(0,1fr)}.lab{grid-template-columns:minmax(0,1fr);gap:0}.lab>div{display:contents}.sheet{position:static;order:1;margin-bottom:1.5rem}.code{order:2}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -71,9 +75,11 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:400 .93rem/1.6 var(--mono)}
   <form class="sheet" id="form">
     <label for="reply">Your reply, the same for every puzzle</label>
     <textarea id="reply" spellcheck="false" maxlength="1000"></textarea>
-    <div class="row" style="margin-top:.5rem"><button type="button" class="quiet" id="insert">Insert the question</button><label class="small" style="margin:0;display:flex;gap:.5rem;align-items:center;min-height:44px;font-weight:400"><input type="checkbox" id="raw">Template as JSON</label></div>
-    <p class="soft small" style="margin-top:.6rem"><code>{question}</code> stands for the text of the puzzle. JSON can also <a href="https://github.com/alexcsl/goodhart/blob/main/docs/MINING.md#templates">copy parts of it</a>.</p>
     <div class="row"><button id="go" disabled>Try on 20 puzzles</button><button type="button" class="quiet" id="full" disabled>Run the full test</button></div>
+    <p class="soft small" style="margin-top:.7rem">18 of 20 full marks open the full test.</p>
+    <details class="small"><summary>Use the puzzle in your reply</summary>
+      <p class="soft"><code>{question}</code> stands for the text of the puzzle. JSON can also <a href="https://github.com/alexcsl/goodhart/blob/main/docs/MINING.md#templates">copy parts of it</a>.</p>
+      <div class="row"><button type="button" class="quiet" id="insert">Insert the question</button><label class="small" style="margin:0;display:flex;gap:.5rem;align-items:center;min-height:44px;font-weight:400"><input type="checkbox" id="raw">Template as JSON</label></div></details>
     <div class="marks" id="marks" aria-hidden="true"></div>
     <p id="says" role="status" aria-live="polite"></p>
     <div id="more"></div>
@@ -89,7 +95,7 @@ function start(){worker=new Worker("worker.js",{type:"module"});worker.onmessage
   worker.onerror=()=>{for(const id in waiting){clearTimeout(waiting[id].clock);waiting[id].no(new Error("Python could not start. This page needs a current browser and access to cdn.jsdelivr.net."))}waiting={}}}
 function ask(name,args,seconds=90){return new Promise((yes,no)=>{const id=++turn;waiting[id]={yes,no,clock:setTimeout(()=>{delete waiting[id];worker.terminate();start();no(new Error("late"))},seconds*1000)};worker.postMessage({id,name,args})})}
 const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,"0")).join("");
-function squares(marks=[]){$("marks").replaceChildren(...Array.from({length:20},(_,i)=>el("i",{className:marks[i]?"yes":""})))}
+function squares(marks=[]){$("marks").replaceChildren(...Array.from({length:20},(_,i)=>{const m=el("i",{className:marks[i]?"yes":""});m.style.setProperty("--i",i);return m}))}
 function lock(on){busy=on;for(const id of ["pick","other","peek","go"])$(id).disabled=on;$("full").disabled=true}
 function puzzle(){$("question").textContent=shown.questions[at]+($("peek").getAttribute("aria-pressed")==="true"?`\n\nRight answer: ${shown.answers[at]??"many are possible"}`:"")}
 async function choose(){row=rows[$("pick").selectedIndex];lock(true);squares();$("says").textContent="";$("more").replaceChildren();$("raw").checked=false;$("reply").value=row.paid?START[row.id]||"":"";

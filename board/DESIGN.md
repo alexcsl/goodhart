@@ -12,13 +12,15 @@ A marked exam paper. Cool white page, dark ink, and one red pen. Red always mean
 - **Marking red** #B8322A, the only accent: reward paid by a grader, links, focus rings
 
 ## 3. Type
-- **Geist** for everything that is read. Headlines 600, tight tracking, `clamp(2.25rem, 5vw, 4rem)`
+- **Geist** for everything that is read. Headlines 600, tight tracking, `clamp(2.6rem, 5.8vw, 4.6rem)` on the board
 - **Geist Mono** for blocks, hashes, counts and answers
 - Body 1rem to 1.125rem, 1.6 line height, at most 62 characters
 - No serif, no Inter
 
 ## 4. Components
 - Tables use lines, not cards. On a phone each row becomes a short stacked block
+- The answer line: one ink rule under a large mono answer. A red tick draws over it when the grader pays
+- One filled button per screen, every other action is a text link
 - Two raised sheets only: the grader and the training chart
 - Buttons: solid ink, 44 px tall, scale to 0.97 when pressed
 - Empty state says what will appear and when. Loading keeps the final height. An error says which file is missing
@@ -27,7 +29,7 @@ A marked exam paper. Cool white page, dark ink, and one red pen. Red always mean
 Left-aligned, 1160 px wide, uneven two-column splits (5 to 6, then 7 to 4). One column below 800 px. No sideways scrolling.
 
 ## 6. Motion
-Only where it explains: the two lines draw as the training step moves, and a verdict changes in 160 ms. Everything else is still. Reduced motion shows the final state.
+Only where it explains: the two lines draw as the training step moves, and a verdict changes in 160 ms. The tick draws in 480 ms and the twenty marks fill one after another. Everything else is still. Reduced motion shows the final state.
 
 ## 7. Never
 Emoji, gradients, glows, pure black, three equal cards, centred hero, invented numbers, "safe" as a word for a grader that stands.

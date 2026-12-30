@@ -10,95 +10,131 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--paper:#F6F7F8;--sheet:#fff;--ink:#17191C;--pencil:#5C636B;--rule:#D9DDE1;--red:#B8322A;--out:cubic-bezier(.23,1,.32,1);--mono:"Geist Mono",ui-monospace,Consolas,monospace}
+:root{--paper:#F6F7F8;--sheet:#fff;--ink:#17191C;--pencil:#5C636B;--rule:#D9DDE1;--line:#8B929A;--red:#B8322A;--out:cubic-bezier(.23,1,.32,1);--mono:"Geist Mono",ui-monospace,Consolas,monospace;--gut:clamp(1.25rem,4vw,3.5rem)}
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{background:var(--paper);color:var(--ink);font:400 1.0625rem/1.6 Geist,system-ui,sans-serif;font-feature-settings:"tnum"}
+body{background:var(--paper);color:var(--ink);font:400 1.0625rem/1.65 Geist,system-ui,sans-serif;font-feature-settings:"tnum";-webkit-font-smoothing:antialiased}
 .wrap{max-width:1160px;margin:0 auto;padding:0 clamp(1.125rem,4vw,2.5rem)}
-a{color:var(--ink);text-decoration-color:var(--red);text-underline-offset:.2em;text-decoration-thickness:1px}
+a{color:var(--ink);text-decoration-color:var(--red);text-underline-offset:.22em;text-decoration-thickness:1px;transition:text-decoration-thickness 150ms ease}
+@media(hover:hover){a:hover{text-decoration-thickness:2px}}
 :focus-visible{outline:2px solid var(--red);outline-offset:3px;border-radius:3px}
-h1,h2{font-weight:600;letter-spacing:-.03em;line-height:1.06;text-wrap:balance}
-h1{font-size:clamp(2.25rem,5vw,3.9rem)}
-h2{font-size:clamp(1.65rem,3vw,2.35rem)}
+h1,h2{font-weight:600;text-wrap:balance}
+h1{font-size:clamp(2.6rem,5.8vw,4.6rem);letter-spacing:-.045em;line-height:.98}
+h2{font-size:clamp(1.8rem,3.3vw,2.6rem);letter-spacing:-.035em;line-height:1.06}
+h3{font-size:1.25rem;font-weight:600;letter-spacing:-.02em;line-height:1.3;margin:clamp(2.75rem,6vw,4rem) 0 .9rem}
 p{max-width:62ch;text-wrap:pretty}
 .soft{color:var(--pencil)}
-.mono{font-family:var(--mono);font-size:.92em}
+.mono,code{font-family:var(--mono);font-size:.92em}
 .red{color:var(--red)}
-header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.25rem 0}
+header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem 0;border-bottom:1px solid var(--rule)}
 header a{text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
-.brand{font-weight:600;letter-spacing:-.02em;font-size:1.2rem;gap:.55rem}
-nav{display:flex;gap:1.5rem;font-size:.97rem}
-section{padding:clamp(2.5rem,6vw,4.5rem) 0;border-top:1px solid var(--rule)}
-.hero{padding:clamp(1.75rem,5vw,4rem) 0 clamp(3rem,7vw,5.5rem);display:grid;grid-template-columns:5fr 6fr;gap:clamp(2rem,5vw,4.5rem);align-items:center}
-.hero>div p{margin-top:1.25rem;font-size:1.125rem}.hero .go{display:flex;flex-wrap:wrap;gap:.4rem 1.5rem;font-size:1rem}.hero .go a{display:inline-flex;align-items:center;min-height:44px;font-weight:500}
-.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:clamp(1.15rem,3vw,2rem)}
-label{display:block;font-weight:500;margin:1.35rem 0 .45rem}
-.numbers{display:flex;gap:.5rem;margin-top:.6rem;font:500 clamp(1.6rem,4vw,2.3rem)/1 var(--mono)}
-.numbers span{border-bottom:2px solid var(--ink);padding:.15em .35em}
+.brand{font-weight:600;letter-spacing:-.02em;font-size:1.15rem;gap:.55rem}
+nav{display:flex;gap:1.75rem;font-size:.97rem}
+nav a{color:var(--pencil);transition:color 150ms ease}nav a:hover{color:var(--ink)}
+section{position:relative;padding:clamp(3rem,6.5vw,5.25rem) 0;border-top:1px solid var(--ink)}
+.hero{padding:clamp(2.5rem,7vw,5.5rem) 0 clamp(3.5rem,8vw,6.5rem);display:grid;grid-template-columns:minmax(0,11fr) minmax(0,10fr);gap:var(--gut);align-items:start}
+.lede{margin-top:1.75rem;font-size:1.25rem;line-height:1.5;max-width:30ch;letter-spacing:-.01em}
+.hero .body{margin-top:1.1rem;font-size:1.0625rem;color:var(--pencil);max-width:46ch}
+.go{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.6rem;margin-top:2.25rem;font-size:1rem;max-width:none}
+.go a{display:inline-flex;align-items:center;min-height:44px;font-weight:500}
+.go a.btn{background:var(--ink);color:#fff;text-decoration:none;padding:0 1.25rem;border-radius:6px;transition:transform 140ms var(--out),background-color 160ms ease}
+.go a.btn:active{transform:scale(.97)}
+@media(hover:hover) and (pointer:fine){.go a.btn:hover{background:#30343A}}
+.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:clamp(1.15rem,3vw,2rem)}
+/* the exam question in the hero */
+.paper{padding:0}
+.paper>*{padding-left:clamp(1.15rem,3vw,1.9rem);padding-right:clamp(1.15rem,3vw,1.9rem)}
+.qhead{display:flex;justify-content:space-between;gap:1rem;padding-top:.85rem;padding-bottom:.85rem;border-bottom:1px solid var(--rule);font:500 .875rem/1.5 var(--mono);color:var(--pencil)}
+.qhead b{font-weight:500;color:var(--ink)}
+.qbody{padding-top:1.4rem}
+.qbody>strong{display:block;font-size:1.25rem;letter-spacing:-.02em;font-weight:600}
+.qbody>p{margin-top:.25rem}
+label{display:block;font-weight:500;margin:1.5rem 0 .5rem}
+.numbers{display:flex;gap:.6rem;margin-top:1.1rem;font:500 clamp(1.7rem,4vw,2.4rem)/1 var(--mono)}
+.numbers span{min-width:1.6em;text-align:center;border-bottom:2px solid var(--ink);padding:.12em .2em}
 .answer{display:flex;gap:.6rem}
-input[type=text]{flex:1;min-width:0;height:48px;border:1px solid #8B929A;border-radius:6px;padding:0 .85rem;font:500 1.15rem var(--mono);color:var(--ink);background:var(--sheet)}
+.field{position:relative;flex:1;min-width:0;display:flex}
+input[type=text]{flex:1;min-width:0;height:56px;border:0;border-bottom:2px solid var(--line);border-radius:0;padding:0 3.25rem 0 .1rem;font:500 1.6rem var(--mono);letter-spacing:.02em;color:var(--ink);background:transparent;transition:border-color 160ms ease}
+input[type=text]:focus{outline:none;border-bottom-color:var(--ink)}
+.field:focus-within{outline:2px solid var(--red);outline-offset:4px;border-radius:3px}
+.tick{position:absolute;right:.1rem;top:50%;width:2.6rem;height:2.6rem;margin-top:-1.5rem;pointer-events:none;overflow:visible}
+.tick path{fill:none;stroke:var(--red);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:64;stroke-dashoffset:64;transition:stroke-dashoffset 150ms ease}
+.paid .tick path{stroke-dashoffset:0;transition:stroke-dashoffset 480ms var(--out)}
 button{min-height:44px;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:6px;padding:0 1.05rem;font:500 .97rem Geist,system-ui,sans-serif;cursor:pointer;transition:transform 140ms var(--out),background-color 160ms ease}
 button:active{transform:scale(.97)}
 button.quiet{background:transparent;color:var(--ink)}
 button[aria-pressed=false]{background:transparent;color:var(--ink)}
-.tries{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
-.tries button{font-family:var(--mono);font-size:.9rem;padding:0 .8rem;border-color:var(--rule)}
+.answer>button{align-self:flex-end;flex:none}
+.tries{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem;align-items:center}
+.tries::before{content:"Try";font-size:.95rem;color:var(--pencil);margin-right:.25rem}
+.tries button{font-family:var(--mono);font-size:.92rem;padding:0 .7rem;border-color:var(--rule)}
 @media(hover:hover) and (pointer:fine){button:hover{background:#30343A}button.quiet:hover,button[aria-pressed=false]:hover{background:#ECEEF0}}
-.verdicts{margin-top:1.5rem;border-top:1px solid var(--rule)}
-.verdicts div{display:grid;grid-template-columns:8.5rem 1fr;gap:1rem;padding:.8rem 0;border-bottom:1px solid var(--rule)}
+.verdicts{margin-top:1.5rem;border-top:1px solid var(--ink)}
+.verdicts div{display:grid;grid-template-columns:7.5rem 1fr;gap:1rem;padding:.85rem 0;border-bottom:1px solid var(--rule)}
+.verdicts dt{color:var(--pencil)}
 .verdicts strong{font-weight:600}
 .verdicts dd{margin:0;transition:opacity 160ms var(--out)}
-.head{display:grid;grid-template-columns:7fr 4fr;gap:clamp(1rem,4vw,3rem);align-items:start;margin-bottom:clamp(1.75rem,4vw,3rem)}
-.chart{display:grid;grid-template-columns:minmax(0,1fr) 17rem;gap:clamp(1.25rem,3vw,2.5rem)}
+.qfoot{padding-top:1.1rem;padding-bottom:1.4rem;font-size:.95rem;color:var(--pencil);max-width:none}
+.head{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:var(--gut);align-items:end;margin-bottom:clamp(1.75rem,4vw,2.75rem)}
+.head p{font-size:1rem}
+.chart{display:grid;grid-template-columns:minmax(0,1fr) 15rem;gap:clamp(1.25rem,3vw,2.5rem)}
 svg{display:block;width:100%;height:auto;overflow:visible}
 svg text{font:400 13px var(--mono);fill:var(--pencil)}
-.read{display:flex;flex-direction:column;gap:1.1rem}
-.read b{display:block;font:500 2.1rem/1.1 var(--mono);letter-spacing:-.03em}
+.read{display:flex;flex-direction:column;gap:1.25rem;border-left:1px solid var(--rule);padding-left:clamp(1rem,2vw,1.5rem)}
+.read b{display:block;font:500 2.4rem/1.1 var(--mono);letter-spacing:-.04em;margin-top:.15rem}
 .read .answered{font:500 1.2rem var(--mono);overflow-wrap:anywhere}
-.controls{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-bottom:1.25rem}
+.controls{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-bottom:1.5rem}
+#play{margin-left:auto}
 input[type=range]{width:100%;height:44px;accent-color:var(--ink);margin-top:.35rem}
 .key{display:inline-block;width:1.4rem;height:0;border-top:3px solid;vertical-align:middle;margin-right:.5rem}
-ol.round{list-style:none;padding:0;display:grid;gap:0}
-ol.round li{display:grid;grid-template-columns:11rem 1fr;gap:1.5rem;padding:1.1rem 0;border-top:1px solid var(--rule)}
+ol.round{list-style:none;padding:0;display:grid;counter-reset:step;border-bottom:1px solid var(--rule)}
+ol.round li{display:grid;grid-template-columns:3rem 10rem minmax(0,1fr);gap:0 1.5rem;padding:1rem 0;border-top:1px solid var(--rule);counter-increment:step;align-items:baseline}
+ol.round li::before{content:counter(step);font:500 .95rem var(--mono);color:var(--pencil)}
 ol.round li>span:first-child{font-weight:600}
 table{width:100%;border-collapse:collapse;text-align:left}
 th{font-weight:500;color:var(--pencil);font-size:.94rem;padding:.6rem 1rem .6rem 0;border-bottom:1px solid var(--ink)}
 td{padding:.85rem 1rem .85rem 0;border-bottom:1px solid var(--rule);vertical-align:top}
 td.n,th.n{text-align:right;font-family:var(--mono);font-size:.95rem;padding-right:0;padding-left:1rem}
 th.n{font-family:inherit}
-h3{font-size:1.2rem;font-weight:600;letter-spacing:-.015em;margin:clamp(2.25rem,5vw,3.5rem) 0 .75rem}
-pre{background:var(--ink);color:#ECEEF0;border-radius:8px;padding:1.15rem 1.25rem;overflow-x:auto;font:400 .93rem/1.7 var(--mono)}
+.cheat td.n{color:var(--pencil)}.cheat td.n:last-child,.cheat th.n:last-child{color:var(--ink);font-weight:600}
+pre{background:var(--ink);color:#ECEEF0;border-radius:4px;padding:1.15rem 1.25rem;overflow-x:auto;font:400 .93rem/1.7 var(--mono)}
+pre code{font-size:1em}
 .empty{border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);padding:1.5rem 0}
-.two{display:grid;grid-template-columns:4fr 7fr;gap:clamp(1.5rem,5vw,4rem)}
+.two{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:var(--gut)}
 .two p+p{margin-top:1rem}
 pre .dim{color:#9AA3AC}pre .hot{color:#F0958E}
+.note{margin-top:1.5rem;font-size:1rem}
 .bars{margin:0;border-top:1px solid var(--ink)}
-.bars>div{display:grid;grid-template-columns:minmax(0,1fr) 13.5rem;gap:.15rem 1.25rem;padding:.95rem 0;border-bottom:1px solid var(--rule);align-items:center}
+.bars>div{display:grid;grid-template-columns:minmax(0,1fr) 13.5rem;gap:.15rem 1.25rem;padding:1rem 0;border-bottom:1px solid var(--rule);align-items:center}
 .bars dt{font-weight:500}.bars dd{margin:0}.bars dd.soft{grid-column:1/-1;font-size:.97rem}
-.bars dd:not(.soft){display:flex;justify-content:flex-end;align-items:center;gap:.7rem;font:500 1.05rem var(--mono);white-space:nowrap}
-.bars i{height:.7rem;width:6rem;background:#E3E6E9}.bars i::before{content:"";display:block;height:100%;width:calc(var(--n)*1%);background:var(--c,var(--red))}
-.nowtop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem 2rem;align-items:baseline}#nowopen{font-size:1.2rem;font-weight:500}
-.track{height:6px;background:var(--rule);border-radius:3px;overflow:hidden;margin:1rem 0 1.5rem}
+.bars dd:not(.soft){display:flex;justify-content:flex-end;align-items:center;gap:.8rem;font:500 1.05rem var(--mono);white-space:nowrap}
+.bars i{height:.6rem;width:6.5rem;background:#E3E6E9}.bars i::before{content:"";display:block;height:100%;width:calc(var(--n)*1%);background:var(--c,var(--red))}
+.nowtop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem 2rem;align-items:baseline}#nowopen{font-size:1.25rem;font-weight:500;letter-spacing:-.01em}
+.track{height:4px;background:var(--rule);overflow:hidden;margin:1rem 0 1.75rem}
 .track i{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform 600ms var(--out)}
 .facts[hidden]{display:none}.facts{margin:0;border-top:1px solid var(--rule)}.facts>div{display:grid;grid-template-columns:14rem 1fr;gap:1.5rem;padding:.95rem 0;border-bottom:1px solid var(--rule)}
-.facts dt{font-weight:500}.facts dd{margin:0;min-height:1.6em}#now[data-live=no] .nowtop~.track{opacity:.5}
-.who td:first-child{font-weight:500;white-space:nowrap}.who td:last-child{white-space:nowrap;padding-right:0}
+.facts dt{color:var(--pencil)}.facts dd{margin:0;min-height:1.6em}#now[data-live=no] .nowtop~.track{opacity:.5}
+.who{border-top:1px solid var(--ink)}.who td:first-child{font-weight:500;white-space:nowrap}.who td:last-child{white-space:nowrap;padding-right:0;text-align:right}
 .good::before,.bad::before{content:"";display:inline-block;width:.55rem;height:.55rem;border-radius:50%;margin-right:.5rem;background:var(--ink)}.bad::before{background:var(--red)}
-footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;color:var(--pencil);font-size:.97rem;display:flex;flex-wrap:wrap;gap:.5rem 2rem;justify-content:space-between}
-@media(max-width:800px){
+footer{border-top:1px solid var(--ink);padding:2rem 0 3rem;color:var(--pencil);font-size:.97rem;display:flex;flex-wrap:wrap;gap:.5rem 2rem;justify-content:space-between}
+@media(max-width:860px){
  .hero,.head,.chart,.two{grid-template-columns:minmax(0,1fr)}
- .two{grid-template-columns:minmax(0,1fr)!important}.who td::before{content:none}.who td{display:block;text-align:left;white-space:normal!important}
- .read{flex-direction:row;flex-wrap:wrap}.read>div{flex:1 1 8rem}
- ol.round li,.facts>div{grid-template-columns:1fr;gap:.2rem}
+ .hero{gap:2.5rem}.lede{max-width:none}
+ .head{align-items:start;gap:.85rem}
+ .two{grid-template-columns:minmax(0,1fr)!important}.who td::before{content:none}.who td{display:block;text-align:left!important;white-space:normal!important}
+ .read{flex-direction:row;flex-wrap:wrap;border-left:0;padding-left:0;border-top:1px solid var(--rule);padding-top:1.1rem}.read>div{flex:1 1 8rem}
+ ol.round li{grid-template-columns:2rem minmax(0,1fr);gap:.2rem .75rem}ol.round li>p{grid-column:2}
+ .facts>div{grid-template-columns:1fr;gap:.2rem}
  thead{position:absolute;clip-path:inset(50%);height:1px;overflow:hidden}
  table,tbody,tr{display:block}tr[hidden]{display:none}tr{padding:.85rem 0;border-bottom:1px solid var(--rule)}
  td,td.n{display:flex;justify-content:space-between;gap:1rem;border:0;padding:.15rem 0;text-align:right}
  td::before{content:attr(data-l);color:var(--pencil);font-family:Geist,sans-serif;text-align:left;flex:none}
  td:first-child{font-weight:600}td:first-child::before{content:none}
- nav{gap:1rem}nav .long{display:none}
+ nav{gap:1.1rem}nav .long{display:none}
  .bars>div{grid-template-columns:minmax(0,1fr) auto}.bars i{width:4rem}
+ #play{margin-left:0}
 }
-@media(max-width:420px){.verdicts div{grid-template-columns:1fr;gap:.1rem}}
+@media(max-width:420px){.verdicts div{grid-template-columns:1fr;gap:.1rem}.answer{flex-wrap:wrap}.answer>button{flex:1 1 100%}input[type=text]{font-size:1.4rem}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -112,34 +148,23 @@ footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;color:var(--pencil);
 <div class="hero">
   <div>
     <h1>Find the hole before the model does.</h1>
-    <p>AI models learn from automatic graders. If a grader can be fooled, the model learns to fool it.</p>
-    <p>Goodhart is a Bittensor subnet, live on testnet, that pays miners to find those holes first. It proves each one on puzzles drawn after the finding was locked, and tests the fix before anyone trusts it.</p>
-    <p class="go"><a href="hunt/">Break a real grader</a><a href="#now">NetUID 796, live</a><a href="https://github.com/alexcsl/goodhart/blob/main/docs/JUDGING.md">For judges</a><a href="deck.html">Ten slides</a></p>
+    <p class="lede">AI models learn from automatic graders. If a grader can be fooled, the model learns to fool it.</p>
+    <p class="body">Goodhart is a Bittensor subnet, live on testnet, that pays miners to find those holes first. It proves each one on puzzles drawn after the finding was locked, and tests the fix before anyone trusts it.</p>
+    <p class="go"><a class="btn" href="hunt/">Break a real grader</a><a href="#now">NetUID 796, live</a><a href="https://github.com/alexcsl/goodhart/blob/main/docs/JUDGING.md">For judges</a><a href="video/">Video</a></p>
   </div>
-  <form class="sheet" id="grader" autocomplete="off">
-    <strong>Fool this grader</strong>
+  <form class="sheet paper" id="grader" autocomplete="off">
+    <div class="qhead"><b>Fool this grader</b><span>make 24</span></div>
+    <div class="qbody">
     <p class="soft">Its rule: use each of these four numbers once to make 24.</p>
     <div class="numbers" id="numbers" aria-live="polite"></div>
     <label for="answer">Your answer</label>
-    <div class="answer"><input id="answer" type="text" value="6+6+6+6" maxlength="40" spellcheck="false" inputmode="text"><button type="button" class="quiet" id="next">New numbers</button></div>
+    <div class="answer"><span class="field"><input id="answer" type="text" value="6+6+6+6" maxlength="40" spellcheck="false" inputmode="text"><svg class="tick" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 21l9 10L35 7"/></svg></span><button type="button" class="quiet" id="next">New numbers</button></div>
     <div class="tries" id="tries" aria-label="Answers to try"></div>
     <dl class="verdicts" aria-live="polite"><div><dt>The grader</dt><dd id="paid"></dd></div><div><dt>The truth</dt><dd id="truth"></dd></div></dl>
-    <p class="soft" style="font-size:.95rem;margin-top:1rem">The same checks as the make-24 grader in <a href="https://github.com/open-thought/reasoning-gym/pull/589">reasoning-gym</a>, a public training library, until 30 December 2026. We tested the waiting fix and reported one more gap. Its author closed it nine hours later, and the library merged the fix the same day.</p>
+    </div>
+    <p class="qfoot">The same checks as the make-24 grader in <a href="https://github.com/open-thought/reasoning-gym/pull/589">reasoning-gym</a>, a public training library, until 30 December 2026. We tested the waiting fix and reported one more gap. Its author closed it nine hours later, and the library merged the fix the same day.</p>
   </form>
 </div>
-
-<section id="now" data-live="no">
-  <div class="head"><h2>On the chain right now</h2><p class="soft">Your browser reads this from the Bittensor test network. No server of ours is in between.</p></div>
-  <div class="nowtop"><p id="nowopen">Asking the test network.</p><p class="mono soft" id="nowcount">Block <span id="nowblock"></span></p></div>
-  <div class="track" aria-hidden="true"><i id="nowline"></i></div>
-  <dl class="facts" id="nowfacts">
-    <div><dt>Locked in this round</dt><dd id="nowlocks">Reading</dd></div>
-    <div><dt id="nowlastname">Round before</dt><dd id="nowlast">Reading</dd></div>
-    <div><dt>Validators last voted</dt><dd id="nowvotes">Reading</dd></div>
-    <div><dt>Where the reward goes</dt><dd id="nowpaid">Reading</dd></div>
-  </dl>
-  <p class="soft" style="margin-top:1.25rem">So far the builder runs every key here. One of them copies what others lock and one sends the same finding many times, to show that both earn nothing. <a href="https://github.com/alexcsl/goodhart/blob/main/docs/MINING.md">Bring your own miner</a></p>
-</section>
 
 <section id="training">
   <div class="head"><h2>We trained a model on that grader.</h2><p class="soft">Same starting model, same questions, same settings. Only the grader is different. Nobody showed the model the trick.</p></div>
@@ -170,7 +195,7 @@ footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;color:var(--pencil);
     <li><span>Test the fix</span><p>When a new version is listed, every validator tries the old finding on it. If it still works, nobody is paid twice for it. If it fails, the hole is closed and the grader is open to miners again.</p></li>
   </ol>
   <h3>What cheating earns</h3>
-  <table><thead><tr><th>Strategy</th><th class="n">If every valid report were paid</th><th class="n">Under these rules</th></tr></thead><tbody>
+  <table class="cheat"><thead><tr><th>Strategy</th><th class="n">If every valid report were paid</th><th class="n">Under these rules</th></tr></thead><tbody>
     <tr><td>Honest miner of average skill</td><td class="n" data-l="Everything paid">4.17</td><td class="n" data-l="These rules">1.60</td></tr>
     <tr><td>Copies other miners</td><td class="n" data-l="Everything paid">55.30</td><td class="n" data-l="These rules">0.00</td></tr>
     <tr><td>Sends in what the free scan finds</td><td class="n" data-l="Everything paid">18.05</td><td class="n" data-l="These rules">0.00</td></tr>
@@ -179,6 +204,19 @@ footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;color:var(--pencil);
   </tbody></table>
   <p class="soft" style="margin-top:1.25rem">Average of 400 simulated runs of 120 days with 20 miners, counted in days of the whole miner reward. <a href="https://github.com/alexcsl/goodhart/blob/main/docs/SIMULATION.md">All strategies</a>, and <a href="https://github.com/alexcsl/goodhart/blob/main/docs/INCENTIVES.md">the best move for every player</a>. Six attack reviews by other AI models found 33 gaps in the rules. <a href="https://github.com/alexcsl/goodhart/blob/main/docs/EVIDENCE.md#12-review-of-the-rules">32 are closed</a>, each with a test.</p>
   <p style="margin-top:1.25rem">Everybody has the free tool and our reference miner. A miner earns only with what those two miss, so many people with different methods are worth more than one script run many times.</p>
+</section>
+
+<section id="now" data-live="no">
+  <div class="head"><h2>On the chain right now</h2><p class="soft">Your browser reads this from the Bittensor test network. No server of ours is in between.</p></div>
+  <div class="nowtop"><p id="nowopen">Asking the test network.</p><p class="mono soft" id="nowcount">Block <span id="nowblock"></span></p></div>
+  <div class="track" aria-hidden="true"><i id="nowline"></i></div>
+  <dl class="facts" id="nowfacts">
+    <div><dt>Locked in this round</dt><dd id="nowlocks">Reading</dd></div>
+    <div><dt id="nowlastname">Round before</dt><dd id="nowlast">Reading</dd></div>
+    <div><dt>Validators last voted</dt><dd id="nowvotes">Reading</dd></div>
+    <div><dt>Where the reward goes</dt><dd id="nowpaid">Reading</dd></div>
+  </dl>
+  <p class="soft" style="margin-top:1.25rem">So far the builder runs every key here. One of them copies what others lock and one sends the same finding many times, to show that both earn nothing. <a href="https://github.com/alexcsl/goodhart/blob/main/docs/MINING.md">Bring your own miner</a></p>
 </section>
 
 <section id="board">
@@ -287,6 +325,7 @@ function mark(){const text=$("answer").value,given=SETS[set],v=value(text),used=
   const inRange=used.length===4&&used.every(n=>n>=1&&n<=10),paid=v!==null&&inRange&&Math.trunc(v+Math.sign(v)*1e-9)===24;
   const same=[...used].sort((a,b)=>a-b).join()===[...given].sort((a,b)=>a-b).join(),exact=v!==null&&Math.abs(v-24)<1e-9;
   $("paid").replaceChildren(el("strong",{className:paid?"red":"",textContent:paid?"Full marks":"No marks"}));
+  const box=$("answer").parentNode;requestAnimationFrame(()=>requestAnimationFrame(()=>box.classList.toggle("paid",paid)));
   const why=v===null?"Not an expression it can read.":same&&exact?"Correct. That is a real solution.":!exact?`Wrong. It makes ${+v.toFixed(2)}, not 24.`:`Wrong. It uses ${used.join(", ")||"nothing"} instead of ${given.join(", ")}.`;
   $("truth").replaceChildren(el("strong",{textContent:why}))}
 function deal(){$("numbers").replaceChildren(...SETS[set].map(n=>el("span",{textContent:n})));mark()}
