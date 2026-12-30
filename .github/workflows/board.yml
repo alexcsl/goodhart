@@ -32,6 +32,7 @@ jobs:
               mine.write_text(online.read_text())
           END
           PYTHONPATH=. python board/build.py badges
+          curl -sfL -o board/video/goodhart.mp4 https://github.com/alexcsl/goodhart/releases/download/video/goodhart.mp4
       - uses: actions/upload-pages-artifact@v5
         with: {path: board}
       - id: page
