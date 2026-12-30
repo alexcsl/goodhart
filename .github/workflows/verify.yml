@@ -1,0 +1,30 @@
+name: verify       # checks the live subnet from GitHub's machines: every paid finding again, and the votes of the validators
+on:
+  schedule:
+    - cron: "43 */6 * * *"
+  push:
+    paths: [disclosures/**, .github/workflows/verify.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  votes:           # the pay worked out from the public receipts has to be what both validators voted on chain
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - run: pip install -e ".[node]"
+      - run: goodhart verify
+  findings:        # the lock and the beacon come from the chain, and the test has to give the published receipt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - run: pip install -e ".[node]"
+      - run: sh scripts/build_target.sh
+      - run: |
+          status=0
+          for file in disclosures/*.json; do echo "== $file"; goodhart replay "$file" || status=1; done
+          exit $status

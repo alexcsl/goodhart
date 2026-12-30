@@ -12,6 +12,7 @@ On your machine, in Docker:
 Reads public chain data, needs no wallet and changes nothing:
   list --prices   what each grader pays now
   earned          what a hotkey has found and been paid
+  verify          check that the validators' votes follow from the public receipts
   replay          check a published finding, needs Docker too
 
 Spends tokens from your wallet, and asks before it does:
@@ -135,7 +136,8 @@ def main(argv: list[str] | None = None) -> int:
         one.add_argument("--tests", type=pathlib.Path, help="write a regression test per hole into this folder")
     again = commands.add_parser("replay", description="Check a published finding against public chain data. Needs Docker.")
     again.add_argument("file", type=pathlib.Path)
-    for one in (again, known, paid, fee):
+    vote = commands.add_parser("verify", description="Work out the pay from the public receipts and compare it with the validators' votes on chain. Needs no Docker and no wallet.")
+    for one in (again, known, paid, fee, vote):
         one.add_argument("--network", default="test")
         one.add_argument("--netuid", type=int, default=796)
     args = parser.parse_args(argv)
@@ -153,6 +155,14 @@ def main(argv: list[str] | None = None) -> int:
         except (DockerDown, SandboxError) as error:
             print(f"the test needs Docker and the grader images from scripts/build_target.sh: {error}", file=sys.stderr)
             return 2
+    if args.command == "verify":
+        from goodhart import standing       # needs the node extras
+
+        reader = chain.Chain(args.network, args.netuid)
+        status, uids = standing.read(reader), reader.uids()
+        text, good = standing.votes(status, standing.load(), uids, reader.owner_hotkey(), {k: reader.voted(uids[k]) for k in reader.validators()})
+        print(text)
+        return int(not good)
     everything = targets.load_all()
     if args.command == "sponsor":
         return sponsor(args, everything)

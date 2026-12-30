@@ -222,6 +222,10 @@ class Chain:
     def uids(self) -> dict[str, int]:
         return {str(k): int(v) for k, v in self.client.query_map(self._store.SubtensorModule.Uids, [self.netuid])}
 
+    def voted(self, uid: int) -> dict[int, int]:
+        """The weights of one validator as the chain holds them, scaled so that the largest is 65535."""
+        return {int(to): int(value) for to, value in self.client.query(self._store.SubtensorModule.Weights, [self.netuid, uid]) or []}
+
     def owner_hotkey(self) -> str:
         return str(self.client.query(self._store.SubtensorModule.SubnetOwnerHotkey, [self.netuid]))
 

@@ -126,6 +126,23 @@ def test_anyone_can_read_prices_and_what_a_hotkey_earned(monkeypatch):
     assert "7.0 days left" in standing.earned(status(past, block), "a") and "no finding" in standing.earned(status(past, block), "b")
 
 
+def test_anyone_can_check_the_votes_against_the_receipts():
+    r = reveal("a")
+    said = status([settle([commit(FIRST, r)], [r])], FIRST + 400) | {"answered": 2, "agree": True}
+    uids = {"owner": 0, "a": 3, "b": 4}
+    shares = chain.by_uid(rounds.weights(LAUNCH, [settle([commit(FIRST, r)], [r])], listing(), "owner"), uids, "owner")
+    honest = {uid: round(v * 65535 / max(shares.values())) for uid, v in shares.items()}
+    assert honest[0] and honest[3], "the finder is paid and the rest is burned"
+
+    def check(votes, **changes):
+        return standing.votes(said | changes, listing(), uids, "owner", votes)[1]
+
+    assert check({"owner": honest, "b": honest})
+    assert not check({"owner": honest, "b": {0: 65535, 4: honest[3]}}), "one that pays somebody else"
+    assert not check({"owner": honest | {3: honest[3] + 50}}), "one that pays too much"
+    assert not check({"owner": honest}, agree=False) and not check({})
+
+
 @pytest.mark.parametrize("text, state", [("good", "broken"), ("ask", "waiting")])
 def test_a_target_reads_as_open_again_when_its_finding_was_overturned_and_it_is_listed_once_more(text, state):
     r = reveal("a", text=text)

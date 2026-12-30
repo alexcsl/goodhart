@@ -75,6 +75,24 @@ def every(status: dict, listing: rounds.Listing) -> list[Standing]:
     return out
 
 
+LATE = 5        # rounds a vote may lag behind the newest settled one
+
+
+def votes(status: dict, listing: rounds.Listing, uids: dict[str, int], owner: str, voted: dict[str, dict[int, int]]) -> tuple[str, bool]:
+    """Works out who has to be paid from the public receipts, and compares it with what each validator voted on chain."""
+    history, last = [rounds.Round(0, tuple(map(rounds.from_json, status["records"])))], status["settled"]
+    due = {}
+    for window in range(max(0, last - LATE), last + 1):
+        shares = chain.by_uid(rounds.weights(window, history, listing, owner), uids, owner)
+        due[window] = {uid: round(value * 65535 / max(shares.values())) for uid, value in shares.items()}
+    lines, good = [f"{len(status['records'])} receipts up to round {last}, {status['answered']} validators" + (" agree" if status["agree"] else " do NOT agree")], status["agree"] and bool(voted)
+    for hotkey, found in voted.items():
+        same = [w for w, want in due.items() if set(want) == set(found) and all(abs(want[uid] - found[uid]) <= 1 for uid in want)]
+        good = good and bool(same)
+        lines.append(f"validator {hotkey[:6]} voted {found}: " + (f"PASS, the receipts up to round {same[-1]} give the same" if same else f"FAIL, the receipts give {due[last]}"))
+    return "\n".join(lines), good
+
+
 def prices(status: dict) -> str:
     """Every grader a miner can work on, best price first."""
     rows = sorted((s for s in every(status, load()) if s.current), key=lambda s: (s.state != "open", -s.price, s.listed.target))
