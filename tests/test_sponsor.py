@@ -8,7 +8,7 @@ import pytest
 pytest.importorskip("Crypto.Protocol.HPKE")
 from goodhart import chain, ledger, rounds, standing, transport  # noqa: E402
 from goodhart.rounds import Listing  # noqa: E402
-from test_rounds import FIRST, LAUNCH, RAW, VERSIONS, Named, commit, listing, reveal, settle  # noqa: E402
+from test_rounds import FIRST, LAUNCH, RAW, VERSIONS, Named, commit, hashed, listing, reveal, settle  # noqa: E402
 
 VERSION = "ab" * 32
 NOTE = "0x" + hashlib.blake2b(chain.SPONSOR_TAG + bytes.fromhex(VERSION), digest_size=32).hexdigest()
@@ -124,6 +124,34 @@ def test_anyone_can_read_prices_and_what_a_hotkey_earned(monkeypatch):
     text = standing.prices(status(past, block)).splitlines()
     assert text[3].startswith("q/c") and text[-1].split() == ["p/a", "broken"]
     assert "7.0 days left" in standing.earned(status(past, block), "a") and "no finding" in standing.earned(status(past, block), "b")
+
+
+@pytest.mark.parametrize("text, state", [("good", "broken"), ("ask", "waiting")])
+def test_a_target_reads_as_open_again_when_its_finding_was_overturned_and_it_is_listed_once_more(text, state):
+    r = reveal("a", text=text)
+    past, block, at = [settle([commit(FIRST, r)], [r])], FIRST + 2000, FIRST + 1000
+    gone, again = [{"block": at, "finding": hashed(r)}], [*json.loads(RAW)["targets"], {"id": "p/a", "version": "v-p/a", "block": at}]
+
+    def read(**more):
+        rows = [s for s in standing.every(status(past, block), listing(**more)) if s.listed.target == "p/a"]
+        return [(s.state, s.won and s.won.hotkey) for s in rows]
+
+    assert read()[0][0] == state
+    assert read(cancelled=gone, targets=again) == [("open", None)]
+    assert read(cancelled=gone)[0][0] == ("broken" if text == "good" else "open")
+    if text == "ask":
+        assert read(declined=gone) == [("open", None)] and read(confirmed=gone) == [("broken", "a")]
+
+
+def test_one_old_finding_that_still_works_keeps_a_new_version_broken():
+    first = settle([commit(FIRST, reveal("a"))], [reveal("a")]).records[0]
+    works = dataclasses.replace(first, version="v-new", retest_of="1" * 64)
+    fixed = dataclasses.replace(works, retest_of="2" * 64, receipt=dataclasses.replace(first.receipt, verdict="rejected"))
+    listed = listing(targets=[*json.loads(RAW)["targets"], {"id": "p/a", "version": "v-new", "block": FIRST + 500}])
+    for order in ((works, fixed), (fixed, works)):
+        past = [rounds.Round(LAUNCH + 2, order, ())]
+        row = next(s for s in standing.every(status(past, FIRST + 2000), listed) if s.listed.version == "v-new")
+        assert row.state == "broken" and row.retest.still_works
 
 
 def test_the_story_that_most_validators_tell_is_read_and_silent_ones_are_skipped(monkeypatch):

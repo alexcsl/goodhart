@@ -60,14 +60,16 @@ def credits(status: dict, listing: rounds.Listing) -> dict[str, ledger.Credit]:
 def every(status: dict, listing: rounds.Listing) -> list[Standing]:
     records, block = [rounds.from_json(r) for r in status["records"]], status["block"]
     paid = credits(status, listing)
-    won = {r.version: r for r in records if r.receipt.finding in paid}
-    waiting = {r.version for r in records if r.receipt.verdict == "needs_maintainer" and not r.retest_of} - set(won)
-    retested = {r.version: r for r in records if r.retest_of}
+    closes = {id(r): listing.closes(r, block) for r in records}         # not if it was overturned and the version is open again
+    won = {r.version: r for r in records if r.receipt.finding in paid and not r.retest_of and closes[id(r)]}
+    answered = {f for b, f in listing.declined if b <= block} | {c.finding for c in listing.cancelled if c.block <= block}
+    waiting = {r.version for r in records if r.receipt.verdict == "needs_maintainer" and not r.retest_of and r.receipt.finding not in answered} - set(won)
+    retested = {r.version: r for r in sorted((r for r in records if r.retest_of), key=lambda r: closes[id(r)])}     # one that still works counts most
     out = []
     newest = {(t.target, t.version): t for t in listing.targets}        # a sponsor lists a version once more
     for item in newest.values():
         again = retested.get(item.version)
-        state = "broken" if item.version in won or again and again.still_works else "waiting" if item.version in waiting else "open"
+        state = "broken" if item.version in won or again and closes[id(again)] else "waiting" if item.version in waiting else "open"
         price = ledger.price(item, block) * ledger.DECAY ** ledger.recent(paid.values(), item, block)
         out.append(Standing(item, listing.current(item.target, block) == item, state, float(price), won.get(item.version), again))
     return out
