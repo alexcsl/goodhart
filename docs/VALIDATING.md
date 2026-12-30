@@ -5,7 +5,7 @@ A validator collects locked findings, replays them in sealed containers and pays
 ## What you need
 - Linux or WSL, Python 3.10 or newer and Docker. No graphics card
 - About 3 GB of disk for the grader images and 1 GB of free memory per test
-- An address other people can reach. Open one TCP port for it, 8091 unless you change `--port`, and name the same port in `--url`. Without a public address a tunnel works too
+- An address other people can reach. Open one TCP port for it, 8091 unless you change `--port`, and name the same port in `--url`. Without a public address a tunnel works too. If its address changes, write it to a file and give the file to `--url`: the validator announces each new address by itself
 - A hotkey with a validator permit. The chain gives one to the 64 registered hotkeys with the most stake, so on this test subnet that is easy today. To be heard by miners and other validators it also needs one percent of all stake on the subnet, about 70 subnet tokens on 30 December. Register as in [the page for miners](MINING.md#run-the-miner), then `btcli --network test stake add --netuid 796`
 - A network endpoint that keeps old blocks if you join late. The SDK's public ones do
 

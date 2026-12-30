@@ -437,3 +437,20 @@ def test_a_refused_vote_is_sent_again_after_a_minute(running):
     v.weigh()
     v.weigh()
     assert len(sent) == 2 and v.weighed == v.first
+
+
+def test_a_changed_address_is_announced_once(running, tmp_path):
+    make, _, _, _ = running
+    v, said = make(), []
+    v.chain.own_commitment = lambda: chain.encode_validator(*said[-1]) if said else b""
+    v.chain.announce = lambda public, url: said.append((public, url))
+    v.announce()
+    file = tmp_path / "url"
+    v.where = str(file)
+    for text in ("https://one.example\n", "https://one.example", "", "https://two.example"):
+        file.write_text(text)
+        v.announce()
+    assert [url for _, url in said] == ["https://one.example", "https://two.example"]
+    v.url = ""
+    v.announce()
+    assert len(said) == 2, "after a restart the chain already has it"

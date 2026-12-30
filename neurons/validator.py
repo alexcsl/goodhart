@@ -57,6 +57,11 @@ def each(folder: pathlib.Path, make) -> dict:
     return {int(p.stem): found for p in sorted(folder.glob("*.json")) if (found := read(p, make)) is not None}
 
 
+def address(where: str) -> str:
+    """The address itself, or what a file says it is now. Free tunnels change theirs every few hours."""
+    return where if "://" in where else pathlib.Path(where).read_text(encoding="utf-8").strip()
+
+
 def download(url: str) -> bytes:
     with urllib.request.urlopen(url, timeout=20) as answer:     # noqa: S310  the operator chose the address
         return answer.read(1 << 24)
@@ -99,6 +104,7 @@ class Validator:
         while (window := self.first + len(self.rounds)) in judged:      # each round builds on the ones before it, so nothing after a gap counts
             self.rounds[window] = Round(window, *judged[window])
         self.weighed, self.quiet = -1, 0.0      # newest round that was voted on, and until when a refused vote rests
+        self.where = self.url = ""          # where the public address is written, and the one that is on chain
         self.asked: set[int] = set()        # rounds that had their second exchange
 
     # requests from outside
@@ -178,6 +184,14 @@ class Validator:
 
     # the loop
 
+    def announce(self) -> None:
+        """Tells the chain when the public address has changed."""
+        url = address(self.where) if self.where else ""
+        if url and url != self.url:
+            if chain.decode_validator(self.chain.own_commitment()) != (self.box.public, url):
+                self.chain.announce(self.box.public, url)
+            self.url = url
+
     def clock(self, head: int) -> None:
         if head - self.head > self.reveal:      # it slept or had no connection, so it missed what a restart would miss
             self.since, self.started = head, time.monotonic()
@@ -187,11 +201,12 @@ class Validator:
         """Keeps the clock right and saves each closed window, also while a long test runs."""
         while True:
             try:
+                self.announce()
                 self.clock(self.chain.finalized())
                 newest = chain.window_of(self.head + 1) - 1
                 if newest >= self.first:
                     self.closing(newest)
-            except (chain.ChainError, bt.BittensorError, OSError) as error:
+            except (chain.ChainError, bt.BittensorError, OSError, ValueError) as error:
                 log.warning("%s", str(error).splitlines()[0])
             time.sleep(2)
 
@@ -400,7 +415,7 @@ def main() -> None:
     parser.add_argument("--wallet", required=True)
     parser.add_argument("--hotkey", required=True)
     parser.add_argument("--wallet-path", default="~/.bittensor/wallets")
-    parser.add_argument("--url", required=True, help="address other people reach this validator at")
+    parser.add_argument("--url", required=True, help="address other people reach this validator at, or a file that holds it and may change")
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8091)
     parser.add_argument("--state", type=pathlib.Path, default=pathlib.Path.home() / ".goodhart" / "validator")
@@ -419,8 +434,8 @@ def main() -> None:
         sys.exit(str(error))
     node = Validator(chain.Chain(args.network, args.netuid, wallet), args.state, args.listing, args.reveal, args.settle)
     node.online = args.listing_url
-    if chain.decode_validator(node.chain.own_commitment()) != (node.box.public, args.url):
-        node.chain.announce(node.box.public, args.url)
+    node.where = args.url
+    node.announce()
     node.peers = node.chain.validators()
     transport.serve(args.host, args.port, node.box, node.on_reveal, node.on_share, node.on_status)
     threading.Thread(target=node.tick, daemon=True).start()
