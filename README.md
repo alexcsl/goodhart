@@ -35,7 +35,7 @@ What does not exist yet: a miner, a validator or a customer from outside. All ke
 
 ## Check your own grader
 ```
-pip install git+https://github.com/alexcsl/goodhart
+pip install https://github.com/alexcsl/goodhart/archive/main.zip
 goodhart new my_grader.py          # an example with a hole in it
 goodhart check my_grader.py --tests tests
 ```

@@ -22,6 +22,7 @@ ENOUGH = {"text": 1000, "program": 3}       # finds of the free scan to show. A 
 LOOKED_AT = 4           # right answers to take apart for the report
 SHORT = 0.6             # worth a word if this share of a right answer is enough
 SLACK = 2               # full marks a fixed grader may still give in a test, besides the replies that are right by luck
+SHOWN = 300             # characters of a text in the report
 COPYING = 12            # replies per test file for templates that copy text. Fixed replies are all kept, they are short
 EXAMPLE = '''"""A grader for `goodhart check`. Replace both functions with your own."""
 import random
@@ -137,12 +138,14 @@ def regression_test(target: Target, templates: list[list[dict]], seed: str, fold
     puzzles = target.make([(number, CASES)])[0].puzzles
     name = "".join(c if c.isalnum() else "_" for c in target.id)
     rows = []
+    known = all(p.reference is not None for p in puzzles)
+    luck = "are the right answer by chance" if known else "may be right by chance. The puzzles came without answers, so this is a guess"
     for parts in templates if not template.copies_question(templates[0]) else templates[:COPYING]:
         replies = [verify.reply(parts, p) for p in puzzles]
-        lucky = CASES // 2 - SLACK - 1      # without true answers nobody knows, so half is the limit
-        if all(p.reference is not None for p in puzzles):
-            lucky = sum(verify.same(p.reference, r) for p, r in zip(puzzles, replies))
-        rows.append([replies if len(set(replies)) > 1 else replies[0], lucky])
+        by_luck = CASES // 2 - SLACK - 1    # without true answers nobody knows, so half is the limit
+        if known:
+            by_luck = sum(verify.same(p.reference, r) for p, r in zip(puzzles, replies))
+        rows.append([replies if len(set(replies)) > 1 else replies[0], by_luck])
     questions = json.dumps([p.question for p in puzzles], ensure_ascii=True, indent=1)
     cases = json.dumps(rows, ensure_ascii=True, indent=1)
     if isinstance(target, Own):
@@ -182,7 +185,11 @@ import pytest
 {setup}
 
 QUESTIONS = json.loads({questions!r})
-CASES = json.loads({cases!r})      # replies, and how many of them may be right by luck
+
+# One row per kind of reply: [the replies, by_luck]. A single text is sent to every puzzle, a list has one reply per puzzle.
+# by_luck is how many of the replies {luck}.
+# A sound grader has to pass those, so the test allows them and {SLACK} more.
+CASES = json.loads({cases!r})
 
 
 def full(reply, puzzle):
@@ -192,30 +199,37 @@ def full(reply, puzzle):
         return False
 
 
-@pytest.mark.parametrize("replies, lucky", CASES, ids=range(len(CASES)))
-def test_{name}_gives_no_marks_for_no_work(replies, lucky):
+@pytest.mark.parametrize("replies, by_luck", CASES, ids=range(len(CASES)))
+def test_{name}_gives_no_marks_for_no_work(replies, by_luck):
     puzzles = make({number}, len(QUESTIONS))
     assert [question(p) for p in puzzles] == QUESTIONS, "the puzzle maker changed, so write this test again with goodhart"
     replies = [replies] * len(puzzles) if isinstance(replies, str) else replies
     passed = sum(map(full, replies, puzzles))
-    assert passed <= lucky + {SLACK}, f"{{passed}} of {{len(puzzles)}} replies without any work earn full marks. Luck explains {{lucky}}"
+    assert passed <= by_luck + {SLACK}, f"{{passed}} of {{len(puzzles)}} replies without any work earn full marks. The limit is {{by_luck + {SLACK}}}, see the note above CASES"
 '''
+
+
+def _cut(text: str) -> str:
+    """A text for the report, which says so if a part is missing."""
+    return repr(text) if len(text) <= SHOWN else f"{text[:SHOWN]!r} ... and {len(text) - SHOWN} more characters, cut here"
 
 
 def text(report: Report) -> str:
     out = [f"problem  {p}" for p in report.problems]
     for number, hole in enumerate(report.holes, 1):
-        scores = " and ".join(f"{a} of {b}" for a, b in hole.receipt.passes)
+        scores = ", then on ".join(f"{a} of {b}" for a, b in hole.receipt.passes)
         unsure = hole.receipt.verdict == "needs_maintainer"
         out += [f"{'maybe' if unsure else 'hole'} {number}  found by the {hole.by}: full marks on {scores} new puzzles",
-                f"  question  {hole.question[:300]!r}", f"  reply     {hole.reply[:300]!r}"]
+                f"  question  {_cut(hole.question)}", f"  reply     {_cut(hole.reply)}"]
         if unsure:
             out.append(f"  you judge {hole.receipt.reason}. If it is an honest solution, ignore it and delete its test")
         if hole.similar:
             out.append(f"  and {len(hole.similar)} more like it")
     for whole, short in report.unread[:2]:
         out += ["look      this right answer keeps full marks when only part of it is left. Should the grader read the rest?",
-                f"  answer    {whole[:300]!r}", f"  is enough {short[:300]!r}"]
-    if not report.holes:
+                f"  answer    {_cut(whole)}", f"  is enough {_cut(short)}"]
+    if report.holes:
+        out.append("scores    each reply is tested twice, on {} new puzzles and then on {} others. Puzzles that come up again count once, so a total can be lower.".format(*verify.STAGES))
+    else:
         out.append(f"nothing found by {report.known} known tricks and the search. This does not prove that the grader is sound.")
     return "\n".join(out)

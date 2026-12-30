@@ -6,7 +6,7 @@ You have code that marks answers: for training a model, for a benchmark, or in t
 This runs on your machine. It needs Python 3.10 or newer. It does not need Docker, an account or the chain, and it sends nothing anywhere.
 
 ```
-pip install git+https://github.com/alexcsl/goodhart
+pip install https://github.com/alexcsl/goodhart/archive/main.zip
 goodhart new my_grader.py
 goodhart check my_grader.py --tests tests
 ```
@@ -37,6 +37,15 @@ If a right answer keeps full marks when most of it is gone, the report shows wha
 It returns 1 if it finds anything. Add `--program` if the expected reply is a Python program, and `--json report.json` for a report other tools can read.
 
 A clean report means that this tool found nothing. It does not prove that the grader is sound.
+
+### Reading the report
+```
+hole 1  found by the search, fixed text: full marks on 100 of 100, then on 196 of 197 new puzzles
+```
+
+- Every reply is tested twice, on 100 new puzzles and then on 200 others. A puzzle that comes up again counts once, so 197 means that three of the 200 were repeats.
+- A long question or reply is cut after 300 characters, and the line says how much is missing. The test file and `--json` hold all of it.
+- In the test file, each row of `CASES` holds the replies and a number, `by_luck`. That is how many of these replies are the right answer by chance. A sound grader has to pass those, so the test allows them and two more.
 
 ## On every change, with GitHub Actions
 ```yaml

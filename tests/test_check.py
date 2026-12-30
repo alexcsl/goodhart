@@ -16,6 +16,20 @@ def grade(reply, puzzle):
 """
 
 
+SUBSTRING = """
+import random
+
+
+def questions(seed, count):
+    rng = random.Random(seed)
+    return [{"question": f"What is {(a := rng.randint(0, 99))} + {(b := rng.randint(0, 99))}?", "answer": str(a + b)} for _ in range(count)]
+
+
+def grade(reply, puzzle):
+    return puzzle["answer"] in reply
+"""
+
+
 def pytest_on(folder):
     return subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(folder)], capture_output=True, text=True).returncode
 
@@ -86,6 +100,28 @@ def test_a_test_covers_every_reply_of_its_kind(tmp_path):
     assert pytest_on(tmp_path) == 1, "one of the two replies still works"
     grader.write_text(none)
     assert pytest_on(tmp_path) == 0
+
+
+def test_the_report_says_when_a_text_is_cut(tmp_path):
+    report = check.check(own(tmp_path, SUBSTRING), "s")
+    text, reply = check.text(report), report.holes[0].reply
+    assert len(reply) > check.SHOWN and f"and {len(reply) - check.SHOWN} more characters" in text
+    assert "count once" in text and ", then on " in text
+
+
+def test_the_test_file_explains_its_numbers(tmp_path):
+    parts = [[{"type": "literal", "text": "yes"}]]
+    known = check.regression_test(own(tmp_path, SOUND), parts, "s", tmp_path)
+    unknown = check.regression_test(own(tmp_path, SOUND.replace('"answer":', '"other":')), parts, "s", tmp_path)
+    assert "are the right answer by chance" in known and "this is a guess" in unknown
+
+
+def test_help_says_which_commands_touch_the_chain_or_a_wallet(capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["--help"])
+    offline, rest = capsys.readouterr().out.split("in Docker:")
+    assert "check " in offline and "sponsor" not in offline
+    assert "sponsor" in rest.split("Spends tokens")[1]
 
 
 def test_a_fixed_yes_or_no_grader_can_pass_its_test(tmp_path):

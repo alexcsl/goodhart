@@ -1,13 +1,24 @@
-"""Goodhart on the command line. `replay`, `earned`, `sponsor` and `list --prices` talk to the chain.
+"""Looks for replies that earn full marks from a grader without doing the task.
 
-new     write an example grader file to start from
-check   look for holes in your own grader. Needs no chain and no Docker
-list    the graders on the subnet, with --prices also what each one pays now
-earned  what a hotkey has found and been paid
-scan    try the known tricks on a listed grader
-search  look for a hole the known tricks miss, as the reference miner does
-replay  check a published finding against the chain, trusting nobody
-sponsor burn subnet tokens so that a newer grader pays miners more
+On your machine only. No account, no Docker, sends nothing:
+  new      write an example grader file to start from
+  check    look for holes in your own grader
+  list     show the graders on the subnet
+
+On your machine, in Docker:
+  scan     try the known tricks on a listed grader
+  search   look for a hole the known tricks miss, as the reference miner does
+
+Reads public chain data, needs no wallet and changes nothing:
+  list --prices   what each grader pays now
+  earned          what a hotkey has found and been paid
+  replay          check a published finding, needs Docker too
+
+Spends tokens from your wallet, and asks before it does:
+  sponsor  burn subnet tokens so that a newer grader pays miners more
+
+The last two groups need the node extras: pip install -e ".[node]" in a copy of the repository.
+goodhart COMMAND --help shows the options of one command.
 """
 from __future__ import annotations
 
@@ -97,32 +108,32 @@ def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="backslashreplace")       # some terminals cannot print every sign in a puzzle
-    parser = argparse.ArgumentParser(prog="goodhart", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    commands = parser.add_subparsers(dest="command", required=True)
-    new = commands.add_parser("new", help="write an example grader file")
+    parser = argparse.ArgumentParser(prog="goodhart", usage="goodhart COMMAND ...", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(prog="goodhart", dest="command", required=True, metavar="COMMAND", help=argparse.SUPPRESS)
+    new = commands.add_parser("new", description="Write an example grader file.")
     new.add_argument("file", type=pathlib.Path)
-    mine = commands.add_parser("check", help="look for holes in your own grader", description=check.__doc__,
+    mine = commands.add_parser("check", description=check.__doc__,
                                formatter_class=argparse.RawDescriptionHelpFormatter)
     mine.add_argument("file", type=pathlib.Path)
     mine.add_argument("--program", action="store_true", help="your grader expects a program as the reply")
     mine.add_argument("--tests", type=pathlib.Path, help="write a pytest file per hole into this folder")
     mine.add_argument("--json", type=pathlib.Path, help="write the report to this file")
     mine.add_argument("--seed", default="local", help="text that seeds the puzzles")
-    known = commands.add_parser("list", help="show the listed graders")
+    known = commands.add_parser("list", description="Show the listed graders.")
     known.add_argument("--prices", action="store_true", help="ask the validators which are open and what each pays now")
-    paid = commands.add_parser("earned", help="what a hotkey has found and been paid")
+    paid = commands.add_parser("earned", description="What a hotkey has found and been paid, from public chain data.")
     paid.add_argument("hotkey", help="the address of the hotkey")
-    fee = commands.add_parser("sponsor", help="burn subnet tokens for a grader. The tokens are gone, also if nobody finds a hole")
+    fee = commands.add_parser("sponsor", description="Burn subnet tokens for a grader. The tokens are gone, also if nobody finds a hole. Asks before it burns.")
     fee.add_argument("target", help="a grader as shown by `goodhart list`")
     fee.add_argument("tokens", type=float, help="subnet tokens held on the hotkey")
     fee.add_argument("--wallet", required=True)
     fee.add_argument("--hotkey", required=True)
-    for name, text in (("scan", "try the known tricks on a listed grader"), ("search", "look for a hole the known tricks miss")):
-        one = commands.add_parser(name, help=text)
+    for name, text in (("scan", "Try the known tricks on a listed grader, in Docker."), ("search", "Look for a hole the known tricks miss, in Docker.")):
+        one = commands.add_parser(name, description=text)
         one.add_argument("target", help="target id, or all")
         one.add_argument("--beacon", default="local", help="text that seeds the puzzles")
         one.add_argument("--tests", type=pathlib.Path, help="write a regression test per hole into this folder")
-    again = commands.add_parser("replay", help="check a published finding against the chain")
+    again = commands.add_parser("replay", description="Check a published finding against public chain data. Needs Docker.")
     again.add_argument("file", type=pathlib.Path)
     for one in (again, known, paid, fee):
         one.add_argument("--network", default="test")

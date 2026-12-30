@@ -158,11 +158,11 @@ footer{border-top:1px solid var(--rule);padding:2rem 0 3rem;color:var(--pencil);
 
 <section id="yours">
   <div class="head"><h2>Check your own grader</h2><p class="soft">Free, on your machine. It needs Python and nothing else: no account, no Docker, no chain.</p></div>
-  <div class="two" style="grid-template-columns:7fr 5fr"><pre><code>pip install git+https://github.com/alexcsl/goodhart
+  <div class="two" style="grid-template-columns:7fr 5fr"><pre><code>pip install https://github.com/alexcsl/goodhart/archive/main.zip
 goodhart new my_grader.py      <span class="dim"># an example to replace</span>
 goodhart check my_grader.py --tests tests
 
-<span class="hot">hole 1   full marks on 96 of 96 and 178 of 178 new puzzles</span>
+<span class="hot">hole 1   full marks on 96 of 96, then on 178 of 178 new puzzles</span>
   question  'Add these numbers up to make 24: 1, 13, 6, 4. ...'
   reply     '3+14+4+3'
 wrote tests/test_my_grader_hole_1.py</code></pre>
