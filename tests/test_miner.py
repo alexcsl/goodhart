@@ -4,9 +4,9 @@ import types
 import pytest
 
 pytest.importorskip("bittensor")
-from goodhart import verify  # noqa: E402
+from goodhart import chain, verify  # noqa: E402
 from neurons import miner  # noqa: E402
-from test_rounds import RAW, TARGETS, VERSIONS, template  # noqa: E402
+from test_rounds import LAUNCH, RAW, TARGETS, VERSIONS, template  # noqa: E402
 
 
 @pytest.fixture
@@ -57,6 +57,90 @@ def test_one_validator_cannot_stop_the_search(working, monkeypatch):
         m.chain.validators = lambda: {str(i): (b"", i) for i in range(len(said))}
         monkeypatch.setattr(miner.transport, "status", lambda i: said[i])
         assert set(m.open_findings()) == found
+
+
+class Clock:
+    """A chain that moves on by some blocks each time someone looks."""
+
+    def __init__(self, block, step=20):
+        self.now, self.step, self.fail, self.locks = block, step, 0, []
+        self.wallet = types.SimpleNamespace(hotkey=types.SimpleNamespace(ss58_address="me"))
+
+    def block(self):
+        return self.now
+
+    def finalized(self):
+        self.now += self.step
+        if self.fail and self.now > self.fail:
+            self.fail = 0
+            raise chain.ChainError("the line dropped")
+        return self.now
+
+    def validators(self):
+        return {"v": (b"", "v")}
+
+    def lock(self, hashes):
+        self.locks.append(tuple(hashes))
+
+    def locked_now(self):
+        return {"me": self.locks[-1]} if self.locks else {}
+
+
+@pytest.fixture
+def locking(working, tmp_path, monkeypatch):
+    _, folder, _ = working
+    (folder / "p__a.json").write_text(template("good"))
+    monkeypatch.setattr(miner.time, "sleep", lambda _: None)
+    monkeypatch.setattr(miner.transport, "status", lambda _: {"won": [], "waiting": []})
+    taken, first = [], chain.bounds(LAUNCH)[0]
+
+    def send(url, public, reveal):
+        opens = verify.finding_hash(TARGETS["p/a"], miner.template.parse(reveal.template), reveal.hotkey, reveal.salt)
+        taken.append(opens)
+
+    monkeypatch.setattr(miner.transport, "send", send)
+    clock = Clock(first + 10)
+    return clock, taken, lambda: miner.Miner(clock, folder, tmp_path / "listing.json", hunt=None, state=tmp_path / "state" / "miner.json")
+
+
+@pytest.mark.parametrize("restart", [False, True])
+def test_a_lock_is_opened_after_an_error_or_a_restart(locking, restart):
+    clock, taken, make = locking
+    m, clock.fail = make(), chain.bounds(LAUNCH)[0] + 100
+    with pytest.raises(chain.ChainError):
+        m.round()
+    assert len(clock.locks) == 1 and not taken
+    (make() if restart else m).round()
+    assert taken == list(clock.locks[0]) and len(clock.locks) == 1 and make().locked == []
+
+
+def test_a_lock_that_never_reached_the_chain_is_made_again(locking, monkeypatch):
+    clock, taken, make = locking
+    m, lock = make(), clock.lock
+
+    def broken(hashes):
+        raise chain.ChainError("not sent")
+
+    clock.lock = broken
+    with pytest.raises(chain.ChainError):
+        m.round()
+    clock.lock = lock
+    m.round()
+    assert taken == list(clock.locks[0]) and len(clock.locks) == 1
+
+
+def test_a_refusal_is_not_the_last_word(locking, monkeypatch):
+    clock, _, make = locking
+    tries = []
+
+    def send(url, public, reveal):
+        tries.append(1)
+        if len(tries) < 3:
+            raise miner.transport.TransportError("v refused: this opens no locked hash")
+
+    monkeypatch.setattr(miner.transport, "send", send)
+    make().round()
+    assert len(tries) == 3
 
 
 def test_a_cheat_locks_its_templates_without_a_test(working):

@@ -179,6 +179,97 @@ def test_each_round_has_one_second_exchange(monkeypatch):
     assert calls == [7]
 
 
+@pytest.fixture
+def running(tmp_path, monkeypatch):
+    """A validator with files on disk, on a chain where one miner found a hole in the first window."""
+    import json
+    import test_rounds
+    from goodhart import rounds
+    from neurons import validator
+
+    monkeypatch.setattr(validator.targets, "versions", lambda: test_rounds.VERSIONS)
+    window, found = test_rounds.LAUNCH, test_rounds.reveal("a")
+    listing = tmp_path / "listing.json"
+    listing.write_text(json.dumps({"targets": [t | {"block": test_rounds.FIRST} for t in json.loads(test_rounds.RAW)["targets"]]}))
+    head = [chain.bounds(window)[1] + rounds.SETTLE]
+    line = types.SimpleNamespace(
+        finalized=lambda: head[0], validators=lambda: {}, beacon=lambda closed_at, w: f"beacon {w}", owner_hotkey=lambda: "owner", set_weights=lambda _: None,
+        close=lambda w: ([test_rounds.commit(test_rounds.FIRST + 1, found)] if w == window else [], 1.0), wallet=types.SimpleNamespace(hotkey=types.SimpleNamespace(ss58_address="me")))
+
+    def make():
+        v = Validator(line, tmp_path / "state", listing, rounds.REVEAL, rounds.SETTLE)
+        v.test, line.targets_digest = test_rounds.judge, lambda: v.listing.digest
+        return v
+
+    return make, found, head, tmp_path / "state"
+
+
+def settled(v, found, head, count=3):
+    if found:
+        assert v.keep(found)
+    for _ in range(count):
+        v.head = head[0] = chain.bounds(v.first + len(v.rounds))[1] + v.settle
+        assert v.step()
+    from goodhart import rounds
+    return rounds.fingerprints(v.rounds.values())
+
+
+@pytest.mark.parametrize("damage", [b"", b"{", b"[1]", b'{"a": 1}'])
+def test_a_damaged_file_is_put_aside_and_made_again(running, damage):
+    make, found, head, folder = running
+    history = settled(make(), found, head)
+    names = ["rules.json", *(f"{kind}/{w}.json" for kind, w in (("rounds", 11), ("rounds", 12), ("closings", 10), ("reveals", 10)))]
+    for name in names:
+        (folder / name).write_bytes(damage)
+        v = make()
+        v.started -= PATIENCE + 1
+        assert settled(v, found, head, 3 - len(v.rounds)) == history, name
+
+
+def test_nothing_counts_after_a_missing_round(running):
+    make, found, head, folder = running
+    settled(make(), found, head)
+    (folder / "rounds" / "11.json").rename(folder / "gone")
+    assert sorted(make().rounds) == [10]
+
+
+def test_an_empty_key_file_is_replaced(running):
+    make, _, _, folder = running
+    key = make().box.public
+    assert make().box.public == key
+    (folder / "box").write_bytes(b"")
+    new = make().box.public
+    assert new != key and make().box.public == new
+
+
+def test_a_reveal_that_did_not_reach_the_disk_is_taken_again(running, monkeypatch):
+    from neurons import validator
+
+    make, found, head, _ = running
+    v, write = make(), validator.write
+    v.head = chain.bounds(10)[1] + 5
+
+    def full(path, data):
+        if path.parent.name == "reveals":
+            raise OSError("no space left")
+        write(path, data)
+
+    monkeypatch.setattr(validator, "write", full)
+    assert "try again" in v.on_reveal(found) and "try again" in v.on_reveal(found)
+    monkeypatch.setattr(validator, "write", write)
+    assert v.on_reveal(found) == "" and make().reveals[10]
+
+
+def test_slow_peers_are_asked_at_the_same_time(monkeypatch):
+    from goodhart import transport
+
+    v = node(0)
+    v.box, v.peers = None, {str(i): (b"", str(i)) for i in range(8)}
+    monkeypatch.setattr(transport, "fetch", lambda *_: time.sleep(0.3) or [])
+    start = time.monotonic()
+    assert v.ask_peers(7, True) == 8 and time.monotonic() - start < 1.5
+
+
 def test_new_rules_put_the_old_rounds_aside_once(tmp_path):
     from goodhart import rounds
     from neurons.validator import renew

@@ -12,6 +12,7 @@ import pathlib
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import bittensor as bt
 
@@ -30,14 +31,34 @@ def write(path: pathlib.Path, data) -> None:
     """A crash leaves the old file or the new one, never half of one."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fresh = path.with_suffix(".new")
-    fresh.write_text(json.dumps(data), encoding="utf-8")
+    with open(fresh, "w", encoding="utf-8") as file:
+        file.write(json.dumps(data))
+        file.flush()
+        os.fsync(file.fileno())
     os.replace(fresh, path)
+
+
+def read(path: pathlib.Path, make=lambda data: data):
+    """What a file holds, or None. A damaged one is put aside, because the chain and the peers can fill the gap."""
+    try:
+        return make(json.loads(path.read_text(encoding="utf-8")))
+    except FileNotFoundError:
+        return None
+    except (ValueError, KeyError, TypeError, AttributeError, transport.TransportError) as error:
+        log.warning("%s is damaged and put aside: %s", path, error)
+        os.replace(path, path.with_suffix(".damaged"))
+        return None
+
+
+def each(folder: pathlib.Path, make) -> dict:
+    """One file per window."""
+    return {int(p.stem): found for p in sorted(folder.glob("*.json")) if (found := read(p, make)) is not None}
 
 
 def renew(folder: pathlib.Path) -> None:
     """Rounds that were judged under other rules are put aside and judged again. Locks and reveals stay."""
     mark, kept = folder / "rules.json", folder / "rounds"
-    before = json.loads(mark.read_text(encoding="utf-8")) if mark.exists() else 0
+    before = read(mark, int) or 0
     if before != rounds.RULES:
         if kept.exists():
             kept.rename(folder / f"rounds-rules-{before}-{int(time.time())}")
@@ -58,20 +79,16 @@ class Validator:
         self.first = chain.window_of(min(t.block for t in self.listing.targets))
         self.head = self.since = c.finalized()
         self.started = time.monotonic()
-        self.closings: dict[int, tuple[list[chain.Commit], float]] = {}
-        self.reveals: dict[int, dict[str, Reveal]] = {}
         self.peers: dict[str, tuple[bytes, str]] = {}
-        self.rounds: dict[int, Round] = {}
         self.shown: tuple[float, dict] = (0.0, {})
         renew(folder)
-        for path in (folder / "rounds").glob("*.json"):
-            data = json.loads(path.read_text(encoding="utf-8"))
-            self.rounds[int(path.stem)] = Round(int(path.stem), tuple(map(rounds.from_json, data["records"])), tuple(data["silent"]))
-        for path in (folder / "reveals").glob("*.json"):
-            self.reveals[int(path.stem)] = {k: transport.parse(v) for k, v in json.loads(path.read_text(encoding="utf-8")).items()}
-        for path in (folder / "closings").glob("*.json"):
-            data = json.loads(path.read_text(encoding="utf-8"))
-            self.closings[int(path.stem)] = [chain.Commit(c["hotkey"], c["block"], tuple(c["hashes"])) for c in data["commits"]], data["closed_at"]
+        self.reveals: dict[int, dict[str, Reveal]] = each(folder / "reveals", lambda d: {k: transport.parse(v) for k, v in d.items()})
+        self.closings: dict[int, tuple[list[chain.Commit], float]] = each(folder / "closings", lambda d: (
+            [chain.Commit(c["hotkey"], c["block"], tuple(c["hashes"])) for c in d["commits"]], d["closed_at"]))
+        self.rounds: dict[int, Round] = {}
+        judged = each(folder / "rounds", lambda d: (tuple(map(rounds.from_json, d["records"])), tuple(d["silent"])))
+        while (window := self.first + len(self.rounds)) in judged:      # each round builds on the ones before it, so nothing after a gap counts
+            self.rounds[window] = Round(window, *judged[window])
         self.weighed = -1
         self.asked: set[int] = set()        # rounds that had their second exchange
 
@@ -92,10 +109,11 @@ class Validator:
             return False
         finding = opened[0]
         with self.lock:
-            held = self.reveals.setdefault(reveal.window, {})
+            held = self.reveals.get(reveal.window, {})
             if finding not in held:
-                held[finding] = reveal
+                held = {**held, finding: reveal}
                 write(self.folder / "reveals" / f"{reveal.window}.json", {k: v.__dict__ for k, v in held.items()})
+                self.reveals[reveal.window] = held      # only now, so that a full disk makes the miner try again
         return True
 
     def on_reveal(self, reveal: Reveal) -> str:
@@ -145,7 +163,7 @@ class Validator:
         """Keeps the clock right and saves each closed window, also while a long test runs."""
         while True:
             try:
-                self.head = self.chain.finalized()
+                self.head = max(self.head, self.chain.finalized())      # a public address can lead to nodes that are behind
                 newest = chain.window_of(self.head + 1) - 1
                 if newest >= self.first:
                     self.closing(newest)
@@ -184,7 +202,7 @@ class Validator:
     def check_sponsors(self) -> None:
         """A sponsored price needs a real burn on chain. Each one is read once and remembered."""
         path = self.folder / "sponsors.json"
-        seen = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        seen = read(path) or {}
         for version, transaction, amount in self.listing.sponsors:
             if seen.get(transaction) != [version, amount]:
                 if self.chain.burned(transaction, version) != amount:
@@ -196,6 +214,8 @@ class Validator:
         """Settle one round from everything that is known about it now."""
         commits, closed_at = self.closing(window)
         beacon = self.chain.beacon(closed_at, window)
+        if beacon is None:
+            raise chain.ChainError(f"the beacon of window {window} is not there")
         earlier = [self.rounds[w] for w in sorted(self.rounds) if w < window]
         old = {}
         for record, _ in rounds.retests(window, self.listing, earlier):
@@ -237,14 +257,18 @@ class Validator:
     def compare(self) -> None:
         """Says so when another validator has a different history."""
         mine = rounds.fingerprints(self.rounds.values())
-        for hotkey, (_, url) in self.peers.items():
-            if hotkey == self.hotkey:
-                continue
+
+        def ask(url: str, _) -> tuple[dict, dict] | None:
             try:
                 seen = transport.status(url)
-                theirs = {int(w): h for w, h in seen.get("history", {}).items()}
+                return seen, {int(w): h for w, h in seen.get("history", {}).items()}
             except (transport.TransportError, AttributeError, ValueError):
+                return None
+
+        for hotkey, told in self.from_peers(ask):
+            if told is None:
                 continue
+            seen, theirs = told
             if seen.get("rules") != rounds.RULES:
                 log.warning("peer %s runs rules version %s and this validator %s, so one of them needs an update", hotkey[:6], seen.get("rules"), rounds.RULES)
                 continue
@@ -261,35 +285,43 @@ class Validator:
     def patient(self) -> bool:
         return time.monotonic() - self.started < PATIENCE
 
+    def from_peers(self, ask) -> list[tuple[str, object]]:
+        """What every other validator answers. All are asked at once, so slow ones cost the time of one."""
+        others = [(hotkey, url) for hotkey, (_, url) in self.peers.items() if hotkey != self.hotkey]
+        with ThreadPoolExecutor(32) as pool:
+            return list(zip([hotkey for hotkey, _ in others], pool.map(lambda peer: ask(peer[1], peer[0]), others)))
+
     def ask_peers(self, window: int, on_time: bool, only: str = "") -> int:
         """Collects reveals from the other validators, or `only` the one that opens a hash, and returns how many answered.
 
         For an old round nobody can say when a reveal arrived, so more than half of the peers must hold it. Silent peers count as peers at first.
         A miner can write one template in many ways, so the votes are counted by the lock a reveal opens.
         """
-        answered, held, commits = 0, {}, self.closing(window)[0]
-        for hotkey, (_, url) in self.peers.items():
-            if hotkey == self.hotkey:
-                continue
+        held: dict[tuple[str, str], tuple[Reveal, int]] = {}
+        commits = self.closing(window)[0]
 
-            def sign(body, receiver=hotkey):
-                return bt.http_auth.sign(self.chain.wallet, method="POST", path="/share", body=body, receiver_ss58=receiver)
+        def ask(url: str, hotkey: str) -> list[Reveal] | None:
+            def sign(body):
+                return bt.http_auth.sign(self.chain.wallet, method="POST", path="/share", body=body, receiver_ss58=hotkey)
 
             for last_try in (False, True):
                 try:
-                    sent = {}
-                    for reveal in transport.fetch(url, self.box, window, sign):
-                        opened = rounds.locked(commits, reveal, self.listing, self.versions) if reveal.window == window else None
-                        if opened and only in ("", opened[0]):
-                            sent.setdefault((reveal.hotkey, opened[0]), reveal)
-                    for lock, reveal in sent.items():
-                        held[lock] = held.get(lock, (reveal, 0))[0], held.get(lock, (reveal, 0))[1] + 1
-                    answered += 1
-                    break
+                    return transport.fetch(url, self.box, window, sign)
                 except transport.TransportError as error:
                     if last_try or "refused" not in str(error):     # a signature lives for seconds, so a busy machine may need a fresh one
                         log.warning("peer %s: %s", hotkey[:6], error)
-                        break
+                        return None
+
+        told = [found for _, found in self.from_peers(ask) if found is not None]
+        answered = len(told)
+        for found in told:
+            sent = {}
+            for reveal in found:
+                opened = rounds.locked(commits, reveal, self.listing, self.versions) if reveal.window == window else None
+                if opened and only in ("", opened[0]):
+                    sent.setdefault((reveal.hotkey, opened[0]), reveal)
+            for lock, reveal in sent.items():
+                held[lock] = held.get(lock, (reveal, 0))[0], held.get(lock, (reveal, 0))[1] + 1
         voters = len(set(self.peers) - {self.hotkey}) if self.patient() else answered
         for reveal, count in held.values():
             if on_time or count * 2 > voters:

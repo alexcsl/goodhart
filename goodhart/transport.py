@@ -46,10 +46,13 @@ class Box:
     """A validator's encryption key, kept in a file only its user can read."""
 
     def __init__(self, path: pathlib.Path):
-        if not path.exists():
+        if not path.exists() or path.stat().st_size != 32:      # a full disk or a crash can leave an empty file
             path.parent.mkdir(parents=True, exist_ok=True)
-            with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as file:
+            fresh = path.with_suffix(".new")
+            fresh.unlink(missing_ok=True)
+            with os.fdopen(os.open(fresh, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600), "wb") as file:
                 file.write(ECC.generate(curve="Curve25519").seed)
+            os.replace(fresh, path)
         self._key = import_x25519_private_key(path.read_bytes())
         self.public = self._key.public_key().export_key(format="raw")
 

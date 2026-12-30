@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import dataclasses
 import importlib
 import json
 import logging
@@ -28,13 +29,18 @@ log = logging.getLogger("goodhart")
 
 
 class Miner:
-    def __init__(self, c: chain.Chain, folder: pathlib.Path | None, listing: pathlib.Path, skip_after: int = 30, hunt=search.search):
+    def __init__(self, c: chain.Chain, folder: pathlib.Path | None, listing: pathlib.Path, skip_after: int = 30, hunt=search.search, state: pathlib.Path | None = None):
         self.chain, self.skip_after, self.folder, self.hunt = c, skip_after, folder, hunt
         self.hotkey = c.wallet.hotkey.ss58_address
         self.listing, self.raw = listing, b""
         self.found: dict[str, list[dict] | None] = {}       # by version. None after a search without a result
         self.targets: dict[str, targets.Target] = {}
         self.read: dict[pathlib.Path, bytes] = {}           # own templates that were looked at, as they were
+        self.state = state
+        try:            # a lock from before a restart still has to be opened
+            self.locked = [Reveal(**r) for r in json.loads(state.read_text(encoding="utf-8"))] if state else []
+        except (OSError, ValueError, TypeError):
+            self.locked = []
         self.refresh()
 
     def own_templates(self) -> None:
@@ -69,14 +75,16 @@ class Miner:
 
     def closed(self) -> set[tuple[str, str]]:
         """Targets that validators say are already won, or where this miner waits for a person's answer."""
-        said, answered = collections.Counter(), 0
-        for _, url in self.chain.validators().values():
+        def ask(url: str) -> set[tuple[str, str]] | None:
             try:
                 seen = transport.status(url)
-                said.update({(t, v) for t, v in seen["won"]} | {(t, v) for t, v, hotkey in seen["waiting"] if hotkey == self.hotkey})
-                answered += 1
+                return {(t, v) for t, v in seen["won"]} | {(t, v) for t, v, hotkey in seen["waiting"] if hotkey == self.hotkey}
             except (transport.TransportError, KeyError, TypeError, ValueError):
-                pass
+                return None
+
+        with ThreadPoolExecutor(64) as pool:
+            told = [t for t in pool.map(ask, [url for _, url in self.chain.validators().values()]) if t is not None]
+        said, answered = collections.Counter(what for some in told for what in some), len(told)
         return {what for what, count in said.items() if count * 2 > answered}       # one validator alone cannot stop the search
 
     def open_findings(self) -> dict[str, list[dict]]:
@@ -97,7 +105,35 @@ class Miner:
                     break
         return {t.id: self.found[t.digest] for t in left if self.found.get(t.digest)}
 
+    def remember(self, reveals: list[Reveal]) -> None:
+        """Without the salt a lock cannot be opened, so it is on disk before the lock is on chain."""
+        if self.state:
+            self.state.parent.mkdir(parents=True, exist_ok=True)
+            new = self.state.with_suffix(".new")
+            new.write_text(json.dumps([dataclasses.asdict(r) for r in reveals]), encoding="utf-8")
+            new.replace(self.state)
+        self.locked = reveals
+
+    def open_locks(self) -> None:
+        """Waits for the end of the window and opens what was locked in it. After a restart or an error it goes on here."""
+        window = self.locked[0].window
+        last = chain.bounds(window)[1]
+        while self.chain.finalized() < last:
+            time.sleep(1)
+        if self.chain.finalized() > last + REVEAL:
+            log.warning("window %s: too late to open its locks", window)
+        self.deliver(self.locked, last + REVEAL)
+        self.remember([])
+
+    def hashes(self) -> list[str]:
+        return [verify.finding_hash(self.targets[r.target], template.parse(r.template), self.hotkey, r.salt) for r in self.locked]
+
     def round(self) -> None:
+        if self.locked:
+            block = self.chain.block()
+            if chain.window_of(block) > self.locked[0].window or set(self.hashes()) & set(self.chain.locked_now().get(self.hotkey, ())):
+                return self.open_locks()
+            self.remember([])       # the lock itself never reached the chain
         ready = self.open_findings()
         if not ready:
             time.sleep(10)
@@ -109,12 +145,10 @@ class Miner:
         reveals = []
         for name, parts in list(ready.items())[:chain.MAX_HASHES]:
             reveals.append(Reveal(window, self.hotkey, name, template.canonical(parts).decode(), secrets.token_hex(16)))
-        self.chain.lock([verify.finding_hash(self.targets[r.target], template.parse(r.template), self.hotkey, r.salt) for r in reveals])
+        self.remember(reveals)
+        self.chain.lock(self.hashes())
         log.info("window %s: locked %s", window, [r.target for r in reveals])
-        last = chain.bounds(window)[1]
-        while self.chain.finalized() < last:
-            time.sleep(1)
-        self.deliver(reveals, last + REVEAL)
+        self.open_locks()
 
     def deliver(self, reveals: list[Reveal], until: int) -> None:
         """Brings every reveal to every validator. Tries again until the time to reveal is over."""
@@ -130,6 +164,7 @@ class Miner:
 
     def bring(self, hotkey: str, line: tuple[bytes, str] | None, reveals: list[Reveal]) -> list[Reveal]:
         """One try with one validator. Returns what it has not taken yet."""
+        refused = []
         for number, reveal in enumerate(reveals if line else []):
             try:
                 transport.send(line[1], line[0], reveal)
@@ -137,8 +172,9 @@ class Miner:
             except transport.TransportError as error:
                 log.warning("%s", error)
                 if "opens no locked hash" not in str(error):
-                    return reveals[number:]
-        return [] if line else reveals
+                    return refused + reveals[number:]
+                refused.append(reveal)      # its node may be behind, so it is asked again
+        return refused if line else reveals
 
 
 def searcher(name: str):
@@ -160,10 +196,12 @@ def main() -> None:
     parser.add_argument("--templates", type=pathlib.Path)
     parser.add_argument("--search", default="goodhart.search:search", metavar="MODULE:FUNCTION", help="your own search, or none")
     parser.add_argument("--listing", type=pathlib.Path, default=targets.LISTING)
+    parser.add_argument("--state", type=pathlib.Path, help="file for locks that are not open yet, by default in ~/.goodhart")
     args = parser.parse_args()
     transport.allow_private = args.network == "local"
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
-    miner = Miner(chain.Chain(args.network, args.netuid, bt.Wallet(args.wallet, args.hotkey, args.wallet_path)), args.templates, args.listing, hunt=searcher(args.search))
+    miner = Miner(chain.Chain(args.network, args.netuid, bt.Wallet(args.wallet, args.hotkey, args.wallet_path)), args.templates, args.listing, hunt=searcher(args.search),
+                  state=args.state or pathlib.Path.home() / ".goodhart" / f"miner-{args.network}-{args.netuid}-{args.wallet}-{args.hotkey}.json")
     while True:
         try:
             miner.round()

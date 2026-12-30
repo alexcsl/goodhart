@@ -49,7 +49,7 @@ def ready(image: str) -> None:
         if _contain(image, PROBE, {"mode": "make", "params": {}, "jobs": [[1, 1]]}, 60)[0]["puzzles"] == [["ready?", "yes"]]:
             return
         why = "it sent something else"
-    except SandboxError as error:
+    except (SandboxError, FileNotFoundError) as error:
         why = str(error)
     raise DockerDown(f"this machine cannot run {image} now: {why.strip()[-300:]} | Is Docker running, can it read this folder, "
                      "and did you run: sh scripts/build_target.sh")
