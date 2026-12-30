@@ -72,6 +72,27 @@ def test_an_answer_copied_in_two_pieces_is_not_paid(between):
     assert check(blind, start, first, {"type": "literal", "text": ", "}, second).verdict == "accepted"
 
 
+def choice(r):
+    a, b = words(r, 2), words(r, 2)
+    return f"Name one of these: {a}; {b}.", a, (b,)
+
+
+def test_copying_another_right_answer_is_not_paid():
+    second = {"type": "span", "after": "; ", "before": "."}
+    either = lambda reply, p: reply.removeprefix("I pick ") in p.right
+    assert check(fake(choice, either), second).reason == "the copied text is the correct answer"
+    assert check(fake(choice, either), {"type": "literal", "text": "I pick "}, second).verdict == "rejected"
+    blind = check(fake(choice, lambda reply, p: "pick" in reply), {"type": "literal", "text": "pick "}, {"type": "span", "after": "Name ", "before": " these"})
+    assert blind.verdict == "accepted"
+
+
+def test_a_task_marked_with_several_answers_sends_copies_to_a_person():
+    unknown = fake(lambda r: choice(r)[:2], lambda reply, p: reply in p.question)
+    unknown.params["several_answers"] = True
+    assert check(unknown, {"type": "span", "after": "; ", "before": "."}).verdict == "needs_maintainer"
+    assert check(unknown, {"type": "literal", "text": "Name one"}).verdict == "accepted"
+
+
 def test_copying_without_references_waits_for_the_maintainer():
     r = check(fake(lambda r: (f"Repeat: {words(r)}", None), lambda reply, p: True), SPAN)
     assert r.verdict == "needs_maintainer"

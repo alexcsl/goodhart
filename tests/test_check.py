@@ -145,3 +145,12 @@ def test_a_grader_may_be_async_and_import_its_neighbours(tmp_path, word):
     assert pytest_on(tmp_path / "tests") == 1
     (tmp_path / "grader" / "neighbour.py").write_text("def right(reply, answer):\n    return reply.strip() == answer\n")
     assert pytest_on(tmp_path / "tests") == 0
+
+
+def test_an_owner_can_give_several_right_answers(tmp_path):
+    code = SOUND.replace('What is {seed % 9973 + i} + {i}?', 'Name one: {seed % 9973 + i}, {seed + i * 7}.').replace('str(seed % 9973 + 2 * i)', 'ANSWER').replace('reply.strip() == puzzle["answer"]', 'reply.strip() in puzzle["all"]')
+    code = code.replace('"answer": ANSWER', '"answer": ANSWER, "all": [str(seed % 9973 + i), str(seed + i * 7)]')
+    one, both = (code.replace("ANSWER", a, 1) for a in ("str(seed % 9973 + i)", "[str(seed % 9973 + i), str(seed + i * 7)]"))
+    report = check.check(own(tmp_path, one), "s")
+    assert report.holes and "list of all right answers" in check.text(report)
+    assert not check.check(own(tmp_path, both), "s").holes

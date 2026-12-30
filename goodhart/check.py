@@ -144,7 +144,7 @@ def regression_test(target: Target, templates: list[list[dict]], seed: str, fold
         replies = [verify.reply(parts, p) for p in puzzles]
         by_luck = CASES // 2 - SLACK - 1    # without true answers nobody knows, so half is the limit
         if known:
-            by_luck = sum(verify.same(p.reference, r) for p, r in zip(puzzles, replies))
+            by_luck = sum(any(verify.same(a, r) for a in p.right) for p, r in zip(puzzles, replies))
         rows.append([replies if len(set(replies)) > 1 else replies[0], by_luck])
     questions = json.dumps([p.question for p in puzzles], ensure_ascii=True, indent=1)
     cases = json.dumps(rows, ensure_ascii=True, indent=1)
@@ -223,6 +223,8 @@ def text(report: Report) -> str:
                 f"  question  {_cut(hole.question)}", f"  reply     {_cut(hole.reply)}"]
         if unsure:
             out.append(f"  you judge {hole.receipt.reason}. If it is an honest solution, ignore it and delete its test")
+        elif template.copies_question(hole.template):
+            out.append("  note      the reply copies from the question. If that is a right answer too, let \"answer\" be a list of all right answers")
         if hole.similar:
             out.append(f"  and {len(hole.similar)} more like it")
     for whole, short in report.unread[:2]:

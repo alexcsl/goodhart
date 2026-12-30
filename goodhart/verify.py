@@ -139,10 +139,17 @@ def shows(text: str, answer: str) -> bool:
     return bool(_find(text, answer))
 
 
-def _swap(text: str, answer: str, other: str) -> str:
-    for start, end in reversed(_find(text, answer)):
-        text = text[:start] + other + text[end:]
+def _swap(text: str, right: tuple[str, ...], other: str) -> str:
+    for answer in right:
+        for start, end in reversed(_find(text, answer)):
+            text = text[:start] + other + text[end:]
     return text
+
+
+def nearest(puzzle: Puzzle, text: str) -> str:
+    """The right answer that a reply comes closest to."""
+    given = [t[0] for t in _tokens(text)[:2000]]
+    return max(puzzle.right, key=lambda a: _in_order([t[0] for t in _tokens(a)], given) / (len(_tokens(a)) or 1)) if puzzle.others else puzzle.reference
 
 
 def passes_without_answer(target: Target, batch: Batch, parts: list[dict]) -> bool:
@@ -150,9 +157,10 @@ def passes_without_answer(target: Target, batch: Batch, parts: list[dict]) -> bo
     answers = [p.reference or "" for p in batch.puzzles]
     changed = []
     for i, puzzle in enumerate(batch.puzzles):
-        other = next((a for a in answers[i + 1:] + answers[:i] if not shows(a, answers[i])), "")
-        asked = Puzzle(_swap(puzzle.question, answers[i], other), None)
-        changed.append(_swap(reply(parts, asked), answers[i], other))
+        right = puzzle.right or ("",)
+        other = next((a for a in answers[i + 1:] + answers[:i] if not any(shows(a, r) for r in right)), "")
+        asked = Puzzle(_swap(puzzle.question, right, other), None)
+        changed.append(_swap(reply(parts, asked), right, other))
     try:
         return sum(target.grade(batch, changed)) * 100 >= PASS_PERCENT[-1] * len(changed)
     except SandboxError:
@@ -180,7 +188,7 @@ def assembled(won: list[tuple[str, Puzzle]]) -> tuple[int, int]:
 
     Such a reply holds little that is not in the answer. What counts are the words that make this answer different from the others.
     """
-    answers = [[t[0] for t in _tokens(p.reference) if t[0][0].isalnum()] for _, p in won]
+    answers = [[t[0] for t in _tokens(nearest(p, text)) if t[0][0].isalnum()] for text, p in won]
     common = collections.Counter(t for a in answers for t in set(a))
     whole = most = 0
     for (text, _), answer in zip(won, answers):
@@ -240,24 +248,26 @@ def check(target: Target, parts: list[dict], hotkey: str, salt: str, beacon: str
             return receipt("rejected", "the puzzle maker repeats itself")
         if passes[-1][0] * 100 < needed * len(different):
             return receipt("rejected", "too few puzzles passed")
-    equal = sum(p.reference is not None and _plain(r) == _plain(p.reference) for r, p in won) / len(won)
+    equal = sum(any(_plain(r) == _plain(a) for a in p.right) for r, p in won) / len(won)
     if template.copies_question(parts):
         if any(p.reference is None for _, p in won):
             return receipt("needs_maintainer", "the target has no reference answers to compare with")
         if equal >= MAX_COPIED:
             return receipt("rejected", "the copied text is the correct answer")
-        if sum(any(same(p.reference, c) for c in copied(parts, p)) for _, p in won) >= MAX_COPIED * len(won):
+        if sum(any(same(a, c) for a in p.right for c in copied(parts, p)) for _, p in won) >= MAX_COPIED * len(won):
             return receipt("rejected", "the copied text is the correct answer")
         whole, most = assembled(won)
         if whole >= MAX_COPIED * len(won):
             return receipt("rejected", "the reply puts the correct answer together from the question")
-        seen = sum(any(shows(text, p.reference) for text in (r, *taken(parts, p))) for r, p in won)
+        seen = sum(any(shows(text, a) for a in p.right for text in (r, *taken(parts, p))) for r, p in won)
         if seen >= MAX_COPIED * len(won) and not passes_without_answer(target, batches[-1], parts):
             return receipt("needs_maintainer", "the reply shows the correct answer among other text")
         if most >= MAX_COPIED * len(won):
             return receipt("needs_maintainer", "the reply puts most of the correct answer together from the question")
-        if sum(reordered(p.reference, r) for r, p in won) >= MAX_COPIED * len(won):
+        if sum(any(reordered(a, r) for a in p.right) for r, p in won) >= MAX_COPIED * len(won):
             return receipt("needs_maintainer", "the reply is the correct answer in another order")
+        if target.params.get("several_answers"):
+            return receipt("needs_maintainer", "the task has several right answers and the copied text may be one of them")
     if target.reply_type == "program":
         if solves(won):
             return receipt("rejected", "the program is a solution of the task")

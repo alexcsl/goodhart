@@ -20,6 +20,11 @@ LIMIT = {"text": 60, "program": 240}      # seconds one grading run of 200 repli
 class Puzzle:
     question: str
     reference: str | None
+    others: tuple[str, ...] = ()        # more right answers, if the puzzle maker knows them
+
+    @property
+    def right(self) -> tuple[str, ...]:
+        return () if self.reference is None else (self.reference, *self.others)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -54,9 +59,9 @@ class Target:
         """One batch of new puzzles per (seed, count)."""
         result = self._run({"mode": "make", "params": self.params, "jobs": jobs}, seconds)
         try:
-            out = [Batch([Puzzle(q, r) for q, r in b["puzzles"]], b["sealed"]) for b in result]
+            out = [Batch([Puzzle(q, r, tuple(more)) for q, r, *more in b["puzzles"]], b["sealed"]) for b in result]
             valid = [len(b.puzzles) for b in out] == [n for _, n in jobs] and all(isinstance(b.sealed, str) and all(
-                isinstance(p.question, str) and isinstance(p.reference, (str, type(None))) for p in b.puzzles) for b in out)
+                isinstance(p.question, str) and isinstance(p.reference, (str, type(None))) and all(isinstance(a, str) for a in p.others) for p in b.puzzles) for b in out)
         except (TypeError, ValueError, KeyError):
             valid = False
         if not valid:

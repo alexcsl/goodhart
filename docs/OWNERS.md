@@ -15,7 +15,7 @@ goodhart check my_grader.py --tests tests
 
 ```python
 def questions(seed, count):
-    """The same seed must give the same puzzles. "answer" is the right reply, if you have one."""
+    """The same seed must give the same puzzles. "answer" is the right reply, or a list if there are several."""
     return [{"question": "...", "answer": "..."} for _ in range(count)]
 
 

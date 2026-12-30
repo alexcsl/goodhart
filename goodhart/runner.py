@@ -44,6 +44,11 @@ def load(path):
     return module
 
 
+def answers(given):
+    """A task may have several right answers. The first one stands for the puzzle."""
+    return (list(given) or [None]) if isinstance(given, (list, tuple)) else [given]
+
+
 def look(score, limit=300):
     """Every text, number and name in the code of a grader, nearest first. It follows the functions a grader calls, outside Python's own library."""
     words, numbers, names, seen, todo = {}, {}, {}, set(), [score]
@@ -161,7 +166,7 @@ def main():
         result = []
         for seed, count in request["jobs"]:
             entries = adapter.make(request["params"], seed, count)
-            puzzles = [[adapter.question(e), adapter.reference(e)] for e in entries]
+            puzzles = [[adapter.question(e), *answers(adapter.reference(e))] for e in entries]
             result.append({"puzzles": puzzles, "sealed": base64.b64encode(pickle.dumps([adapter.for_grader(e) for e in entries])).decode()})
     else:
         entries, score = pickle.loads(base64.b64decode(request["sealed"])), adapter.scorer(request["params"])
