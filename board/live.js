@@ -46,14 +46,14 @@
     const round = Math.floor(head / WINDOW), at = head % WINDOW, left = WINDOW - at;
     $("nowblock").textContent = head.toLocaleString("en");
     $("nowline").style.transform = `scaleX(${(at + 1) / WINDOW})`;
-    $("nowopen").textContent = `Round ${round.toLocaleString("en")} is open. Miners can lock findings for ${left} more blocks, about ${time(left)}.`;
-    $("nowlast").textContent = at < REVEAL ? `Closed for new locks. Miners can show validators what they locked for ${REVEAL - at} more blocks.`
-      : at < SETTLE ? `Validators test the findings. The result is due in ${SETTLE - at} blocks.` : `Its result was due ${time(at - SETTLE + 1)} ago.`;
+    $("nowopen").textContent = `Round ${round.toLocaleString("en")} is open. Miners can seal a trick for another ${time(left)}.`;
+    $("nowlast").textContent = at < REVEAL ? `Miners are showing the validators what they sealed, for another ${time(REVEAL - at)}.`
+      : at < SETTLE ? `Validators are testing. The result is due in ${time(SETTLE - at)}.` : `Its result was due ${time(at - SETTLE + 1)} ago.`;
     $("nowlastname").textContent = `Round ${(round - 1).toLocaleString("en")}`;
     if (!state) return;
     const mine = state.locks.filter(l => l.block >= head - at).sort((a, b) => a.block - b.block);
     $("nowlocks").replaceChildren(...mine.length ? mine.map(l => { const p = node("div", "");
-      p.append(node("span", address(l.account), "mono"), ` locked ${l.hashes} sealed finding${l.hashes > 1 ? "s" : ""} ${time(head - l.block)} ago`); return p }) : [node("span", "Nothing yet.")]);
+      p.append(node("span", address(l.account), "mono"), ` sealed ${l.hashes} trick${l.hashes > 1 ? "s" : ""} ${time(head - l.block)} ago`); return p }) : [node("span", "None yet.")]);
     $("nowvotes").textContent = state.votes.map(v => `${time(head - v.block)} ago`).join(" and ") || "No vote yet.";
     $("nowpaid").textContent = state.miners === null ? "Nothing yet." : `${(state.miners * 100).toFixed(1)}% to miners, ${(100 - state.miners * 100).toFixed(1)}% burned`;
   }

@@ -28,6 +28,14 @@ A marked exam paper. Cool white page, dark ink, and one red pen. Red always mean
 ## 5. Layout
 Left-aligned, 1160 px wide, uneven two-column splits (5 to 6, then 7 to 4). One column below 800 px. No sideways scrolling.
 
+Every section of the board makes one point, and no two neighbours look the same:
+- The heading is a full sentence with the result in it, and the sentence below says what the picture shows
+- One picture per section: chart, steps, bars, live strip, squares, timeline, exam grid, terminal, large figures, list
+- White, paper and dark bands alternate. Dark is for the live strip and the terminal only
+- Details, limits and settings go into a fold with a plain name
+- The bar under the hero stays on screen and names the section you are in
+- Say "trick", "seal" and "puzzle" on the page. "Template", "commit" and "window" belong in the docs
+
 ## 6. Motion
 Only where it explains: the two lines draw as the training step moves, and a verdict changes in 160 ms. The tick draws in 480 ms and the twenty marks fill one after another. Everything else is still. Reduced motion shows the final state.
 
