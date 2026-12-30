@@ -5,6 +5,7 @@ python -m neurons.validator --network test --netuid N --wallet NAME --hotkey NAM
 from __future__ import annotations
 
 import argparse
+import collections
 import json
 import logging
 import os
@@ -74,13 +75,14 @@ class Validator:
         self.versions = targets.versions()
         self.listing = Listing.load(listing.read_bytes(), self.versions)
         self.test = rounds.Tester(self.listing)
-        self.lock = threading.RLock()
+        self.lock, self.reading = threading.RLock(), threading.Lock()
         self.hotkey = c.wallet.hotkey.ss58_address
         self.first = chain.window_of(min(t.block for t in self.listing.targets))
         self.head = self.since = c.finalized()
         self.started = time.monotonic()
         self.peers: dict[str, tuple[bytes, str]] = {}
         self.shown: tuple[float, dict] = (0.0, {})
+        self.published: tuple[float, str | None] = (0.0, None)
         renew(folder)
         self.reveals: dict[int, dict[str, Reveal]] = each(folder / "reveals", lambda d: {k: transport.parse(v) for k, v in d.items()})
         self.closings: dict[int, tuple[list[chain.Commit], float]] = each(folder / "closings", lambda d: (
@@ -96,7 +98,9 @@ class Validator:
 
     def closing(self, window: int) -> tuple[list[chain.Commit], float]:
         """Commits and closing time of a window. Saved at once, because the node forgets them."""
-        with self.lock:
+        if window in self.closings:
+            return self.closings[window]
+        with self.reading:          # a lock of its own, so that a slow chain node does not hold up the public status
             if window not in self.closings:
                 commits, closed_at = self.chain.close(window)
                 write(self.folder / "closings" / f"{window}.json", {"commits": [c.__dict__ for c in commits], "closed_at": closed_at})
@@ -123,9 +127,17 @@ class Validator:
         if self.head > last + self.reveal:
             return "too late"
         try:
-            return "" if self.keep(reveal) else "this opens no locked hash"
+            if self.keep(reveal):
+                return ""
+            return "the target list here is out of date, try again" if self.outdated() else "this opens no locked hash"
         except (chain.ChainError, bt.BittensorError, OSError):
             return "the chain is not answering, try again"
+
+    def outdated(self) -> bool:
+        """The owner published another target list. Read at most twice a minute, because anyone may ask."""
+        if time.monotonic() > self.published[0]:
+            self.published = time.monotonic() + 30, self.chain.targets_digest()
+        return self.published[1] != self.listing.digest
 
     def on_share(self, headers: dict, body: bytes) -> tuple[bytes, list[Reveal]]:
         try:
@@ -159,11 +171,16 @@ class Validator:
 
     # the loop
 
+    def clock(self, head: int) -> None:
+        if head - self.head > self.reveal:      # it slept or had no connection, so it missed what a restart would miss
+            self.since, self.started = head, time.monotonic()
+        self.head = max(self.head, head)        # a public address can lead to nodes that are behind
+
     def tick(self) -> None:
         """Keeps the clock right and saves each closed window, also while a long test runs."""
         while True:
             try:
-                self.head = max(self.head, self.chain.finalized())      # a public address can lead to nodes that are behind
+                self.clock(self.chain.finalized())
                 newest = chain.window_of(self.head + 1) - 1
                 if newest >= self.first:
                     self.closing(newest)
@@ -309,15 +326,19 @@ class Validator:
                     return transport.fetch(url, self.box, window, sign)
                 except transport.TransportError as error:
                     if last_try or "refused" not in str(error):     # a signature lives for seconds, so a busy machine may need a fresh one
-                        log.warning("peer %s: %s", hotkey[:6], error)
+                        log.warning("peer %s: %s%s", hotkey[:6], error, ". Is the clock of this machine right?" if str(error).endswith("403") else "")
                         return None
 
         told = [found for _, found in self.from_peers(ask) if found is not None]
         answered = len(told)
+        locks = {c.hotkey: len(c.hashes) for c in commits}
         for found in told:
-            sent = {}
+            sent, seen = {}, collections.Counter()
             for reveal in found:
-                opened = rounds.locked(commits, reveal, self.listing, self.versions) if reveal.window == window else None
+                seen[reveal.hotkey] += 1
+                if reveal.window != window or seen[reveal.hotkey] > locks.get(reveal.hotkey, 0):
+                    continue        # an honest peer has one reveal for a lock, so more is not worth the time
+                opened = rounds.locked(commits, reveal, self.listing, self.versions)
                 if opened and only in ("", opened[0]):
                     sent.setdefault((reveal.hotkey, opened[0]), reveal)
             for lock, reveal in sent.items():

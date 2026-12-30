@@ -105,9 +105,11 @@ def _talk(command: list[str], request: dict, seconds: float, stop, folder: pathl
         raise SandboxError("time limit reached") from error
     finally:
         if child.poll() is None or child.returncode or len(got) < 2:
-            stop()
-            child.kill()
-            child.wait()
+            try:
+                stop()
+            finally:            # also when Docker does not answer
+                child.kill()
+                child.wait()
     if len(got["out"]) > OUTPUT_LIMIT or len(got["err"]) > ERROR_LIMIT:
         raise SandboxError("container sent too much output")
     if child.returncode:

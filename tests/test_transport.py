@@ -1,8 +1,10 @@
+import dataclasses
 import http.client
 import json
 import socket
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -217,3 +219,10 @@ def test_a_status_nested_too_deep_is_refused(monkeypatch):
     monkeypatch.setattr(transport, "_call", lambda *a, **k: (200, b"[" * 10**6))
     with pytest.raises(TransportError):
         transport.status("http://x")
+
+
+def test_many_miners_can_connect_at_once(node):
+    url, box, _, got = node
+    with ThreadPoolExecutor(150) as pool:
+        list(pool.map(lambda n: transport.send(url, box.public, dataclasses.replace(REVEAL, salt=str(n))), range(150)))
+    assert len({r.salt for r in got}) == 150

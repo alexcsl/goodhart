@@ -317,3 +317,66 @@ def test_a_refusal_is_tried_once_more_with_a_fresh_signature(monkeypatch, why, t
 
     monkeypatch.setattr(transport, "fetch", fetch)
     assert v.ask_peers(7, True) == answered and len(calls) == tries
+
+
+def test_a_validator_that_slept_waits_like_one_that_was_restarted(running):
+    make, found, head, _ = running
+    v = make()
+    v.clock(v.head + 5)
+    v.started -= PATIENCE + 1
+    v.peers = {"me": (b"", ""), "other": (b"", "x")}
+    since = v.since
+    v.clock(v.head - 50)
+    assert v.since == since and v.head == head[0] + 5, "a node that is behind changes nothing"
+    v.since = 0
+    assert not v.missed(10, 0)
+    v.clock(v.head + v.reveal + 1)
+    assert v.since == v.head and v.missed(10, 0)
+
+
+def test_a_validator_with_an_old_list_asks_the_miner_to_come_back(running):
+    import dataclasses
+
+    make, found, _, _ = running
+    v, asked = make(), []
+    v.head = chain.bounds(10)[1] + 5
+    other = dataclasses.replace(found, salt="another")
+    assert v.on_reveal(other) == "this opens no locked hash"
+    v.chain.targets_digest = lambda: asked.append(1) or "newer"
+    v.published = (0.0, None)
+    assert "try again" in v.on_reveal(other) and "try again" in v.on_reveal(other) and len(asked) == 1
+    assert v.on_reveal(found) == ""
+
+
+def test_a_slow_chain_node_does_not_hold_up_the_status(running):
+    make, _, _, _ = running
+    v, free, inside = make(), threading.Event(), threading.Event()
+    v.chain.netuid, answers = 796, []
+    v.chain.close = lambda w: (inside.set(), free.wait(20), ([], 1.0))[-1]
+    reader = threading.Thread(target=v.closing, args=(12,))
+    reader.start()
+    assert inside.wait(5)
+    asked = threading.Thread(target=lambda: answers.append(v.on_status()), daemon=True)
+    asked.start()
+    asked.join(5)
+    quick = len(answers)
+    free.set()
+    reader.join()
+    assert quick == 1 and v.closings[12] == ([], 1.0)
+
+
+def test_a_flood_of_reveals_from_one_peer_costs_little(monkeypatch):
+    import dataclasses
+    import test_rounds
+    from goodhart import rounds, transport
+
+    real, opened = test_rounds.reveal("a"), []
+    junk = [dataclasses.replace(real, salt=str(i)) for i in range(5000)]
+    v, kept = node(0, ("me", "liar", "honest")), []
+    old_round(v)
+    v.peers = {name: (b"", name) for name in v.peers}
+    v.box, v.chain, v.keep = None, types.SimpleNamespace(wallet=None), kept.append
+    locked = rounds.locked
+    monkeypatch.setattr(rounds, "locked", lambda *a: opened.append(1) or locked(*a))
+    monkeypatch.setattr(transport, "fetch", lambda url, *_: junk if url == "liar" else [real])
+    assert v.ask_peers(test_rounds.LAUNCH, True) == 2 and kept == [real] and len(opened) == 2

@@ -143,6 +143,7 @@ Validators never run miner programs. They run templates, which are data. A templ
 | Sponsor for almost nothing, to lower a price | Rules 8 and 9 | No effect on anyone |
 | Go last in line on purpose, for a later and higher price | The price is the one of the lock | No gain |
 | Open 64 slow connections to a validator | A message takes a place only when it has arrived in full, and one address holds at most 32 lines | Reveals still arrive |
+| Answer another validator with 100,000 made-up reveals | Only as many count as the miner has locks | Milliseconds |
 | Hold a line open, or answer one byte at a time | 20 seconds per request in all, on both sides. Miners reach all validators at once and try again until the time is over | Delays, does not block |
 | Put the answer in other clothes: `042`, extra spaces, a sum around it | Rule 4 compares numbers and words, and swaps the answer | Earns nothing without a person's yes |
 | A program that looks up our stored solutions | The puzzle maker's data is hidden from the run that opens replies, and a person reads every program | Blocked |

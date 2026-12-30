@@ -154,3 +154,16 @@ def test_an_owner_can_give_several_right_answers(tmp_path):
     report = check.check(own(tmp_path, one), "s")
     assert report.holes and "list of all right answers" in check.text(report)
     assert not check.check(own(tmp_path, both), "s").holes
+
+
+def test_a_run_is_ended_even_when_docker_does_not_answer():
+    children, start = [], subprocess.Popen
+
+    def stop():
+        raise sandbox.DockerDown("Docker does not answer")
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(subprocess, "Popen", lambda *a, **k: children.append(start(*a, **k)) or children[0])
+        with pytest.raises(sandbox.DockerDown):
+            sandbox._talk([sys.executable, "-c", "import time; time.sleep(60)"], {}, 1, stop)
+    assert children[0].poll() is not None

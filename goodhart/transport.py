@@ -167,6 +167,8 @@ def serve(host: str, port: int, box: Box, on_reveal: Callable[[Reveal], str],
             pass
 
     class Server(ThreadingHTTPServer):
+        request_queue_size = 256        # many miners reveal in the same second
+
         def process_request(self, request, address):
             with counting:
                 full = each[address[0]] >= MAX_EACH and ipaddress.ip_address(address[0].split("%")[0]).is_global
