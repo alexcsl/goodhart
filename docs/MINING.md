@@ -74,7 +74,7 @@ def my_function(target, seed):
 
 ## What costs you
 - Three failed findings end your turn for that round. A lock you never open counts as a failure.
-- A hotkey that leaves a lock unopened comes last in line for the next 20 rounds, about a day. Locking a hole in every window just in case therefore gives no early place.
+- A hotkey that leaves a lock unopened comes last in line for the next 20 rounds, about a day. Locking a hole in every window just in case therefore gives no early place, and no higher price either.
 - A reply that hangs or stops the grader ends your turn at once.
 
 ## Is it worth it?

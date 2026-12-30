@@ -43,7 +43,7 @@ def commit(block, *reveals):
     return Commit(reveals[0].hotkey, block, tuple(hashed(r) for r in reveals))
 
 
-def judge(target, r, beacon, retest=False):
+def judge(target, r, beacon, retest=False, block=0):
     good = "good" in r.template and not (target is FIXED and "old" in r.template)
     verdict = "needs_maintainer" if "ask" in r.template else "accepted" if good else "rejected"
     return verify.Receipt(hashed(r, target), r.target, beacon, verdict, "" if good else "too few puzzles passed", "", (), 0.0, "")
@@ -102,9 +102,18 @@ def test_the_first_lock_is_paid_even_if_a_person_answers_after_someone_else_won(
     past = [settle([commit(FIRST, asks)], [asks])]
     past.append(settle([commit(FIRST + 361, late)], [late], past, window=LAUNCH + 1))
     assert winners(past[1]) == [("follower", "p/a")]
-    said = listing(confirmed=[{"block": FIRST + 1100, "finding": hashed(asks)}])
-    assert set(rounds.weights(LAUNCH + 1, past, said, "owner")) == {"follower", "owner"}
-    assert set(rounds.weights(LAUNCH + 4, past, said, "owner")) == {"finder", "owner"}
+    answer = [{"block": FIRST + 1100, "finding": hashed(asks)}]
+    paid = lambda window, **said: set(rounds.weights(window, past, listing(**said), "owner")) - {"owner"}
+    assert paid(LAUNCH + 1) == set(), "nobody is paid while the first lock waits"
+    assert paid(LAUNCH + 4, confirmed=answer) == {"finder"} and paid(LAUNCH + 4, declined=answer) == {"follower"}
+    week = rounds.HOLD // chain.WINDOW
+    assert paid(LAUNCH + week) == set() and paid(LAUNCH + 1 + week) == {"follower"}, "an answer that never comes costs a week"
+
+
+def test_a_reply_that_waits_behind_a_winner_does_not_delay_it():
+    mine, asks = reveal("finder"), reveal("staller", text="ask")
+    past = [settle([commit(FIRST, mine), commit(FIRST + 1, asks)], [asks, mine])]
+    assert set(rounds.weights(LAUNCH, past, LISTING, "owner")) == {"finder", "owner"}
 
 
 def test_a_version_that_comes_back_can_be_won():
@@ -213,6 +222,45 @@ def test_a_hotkey_that_hides_a_lock_comes_last_for_a_day():
         assert winners(done) == [(winner, "p/a")]
 
 
+def test_the_end_of_the_line_keeps_the_price_of_its_own_lock():
+    silent = settle([commit(FIRST, reveal("late"))], [])
+    first, last = chain.bounds(LAUNCH + 1)
+    mine, rival = reveal("late", window=LAUNCH + 1), reveal("rival", window=LAUNCH + 1)
+    alone = settle([commit(first, mine)], [mine], [silent], window=LAUNCH + 1)
+    assert [(r.committed, r.late, r.behind) for r in alone.records] == [(first, True, last)]
+    assert rounds.credits(alone.records, LISTING, last)[hashed(mine)].amount == ledger.price(LISTING.targets[0], first)
+    for beacon in "abcdefgh":
+        assert winners(settle([commit(first, mine), commit(last, rival)], [mine, rival], [silent], window=LAUNCH + 1, beacon=beacon)) == [("rival", "p/a")]
+
+
+def test_an_overturned_finding_is_not_tried_again_and_its_version_can_be_listed_again():
+    wrong, right = reveal("wrong"), reveal("right", window=LAUNCH + 4)
+    before = settle([commit(FIRST, wrong)], [wrong])
+    gone = [{"block": FIRST + 400, "finding": hashed(wrong)}]
+    fixed = [*json.loads(RAW)["targets"], {"id": "p/a", "version": "v-new", "block": FIRST + 800}]
+    assert rounds.retests(LAUNCH + 3, listing(targets=fixed), [before]) and not rounds.retests(LAUNCH + 3, listing(targets=fixed, cancelled=gone), [before])
+    lock = [commit(FIRST + 1440, right)]
+    done = lambda **said: winners(settle(lock, [right], [before], listing=listing(**said), window=LAUNCH + 4))
+    again = [*json.loads(RAW)["targets"], {"id": "p/a", "version": "v-p/a", "block": FIRST + 400}]
+    assert done(cancelled=gone) == [] and done(targets=again) == [] and done(cancelled=gone, targets=again) == [("right", "p/a")]
+
+
+def test_a_retest_that_stops_the_grader_keeps_the_version_closed_for_a_while():
+    old, past = reveal("a"), []
+    past.append(settle([commit(FIRST, old)], [old]))
+
+    def stops(target, r, beacon, retest=False, block=0):
+        seen = judge(target, r, beacon)
+        return dataclasses.replace(seen, verdict="rejected", reason="the grader stopped: time limit reached") if retest else seen
+
+    paid = []
+    for window in range(LAUNCH + 1, LAUNCH + 6):
+        new = reveal("b", window=window)
+        past.append(settle([Commit("b", chain.bounds(window)[0], (hashed(new, FIXED),))], [new], past, stops, relisted(FIRST + 360), window=window, old=[old]))
+        paid.append(len(winners(past[-1])))
+    assert paid == [0] * rounds.RETEST_ROUNDS + [1, 0]
+
+
 def test_a_hidden_lock_counts_as_a_failed_guess():
     guesses = [reveal("a", text=f"bad{i}") for i in range(3)] + [reveal("a")]
     assert settle([commit(FIRST, *guesses)], [guesses[-1]]).records == ()
@@ -221,7 +269,7 @@ def test_a_hidden_lock_counts_as_a_failed_guess():
 
 @pytest.mark.parametrize("why", ["time limit reached", "container exit 1"])
 def test_a_reply_that_stops_the_grader_ends_the_turn(why):
-    def hangs(target, r, beacon, retest=False):
+    def hangs(target, r, beacon, retest=False, block=0):
         seen = judge(target, r, beacon)
         return dataclasses.replace(seen, reason=f"the grader stopped: {why}") if "bad" in r.template else seen
 
@@ -263,7 +311,7 @@ def test_a_version_waits_while_its_retest_cannot_run():
     old, new = reveal("a"), reveal("b", window=LAUNCH + 1)
     before = settle([commit(FIRST, old)], [old])
 
-    def broken(target, r, beacon, retest=False):
+    def broken(target, r, beacon, retest=False, block=0):
         if retest:
             raise SandboxError("down")
         return judge(target, r, beacon)
@@ -294,6 +342,18 @@ def test_the_price_clock_can_start_before_a_new_version():
 def test_the_free_scan_of_the_time_is_used():
     dated = listing(scans=[{"block": 0, "hash": "one"}, {"block": 500, "hash": "two"}])
     assert [dated.scan(b) for b in (0, 499, 500)] == ["one", "one", "two"] and LISTING.scan(9) is None
+    assert listing(scans=[{"block": 500, "hash": "two"}, {"block": 400, "hash": "one"}]).scan(0) == "one", "before the first list, the first one counts"
+
+
+def test_the_free_scan_of_the_lock_block_is_the_one_that_counts(monkeypatch):
+    dated = listing(scans=[{"block": 0, "hash": "one"}, {"block": FIRST + 50, "hash": "two"}])
+    monkeypatch.setattr(rounds.scan, "known", lambda kind, digest: digest)
+    monkeypatch.setattr(rounds.scan, "scan", lambda target, mode, known, enough: known == "two")
+    monkeypatch.setattr(verify, "puzzles", lambda *_: [])
+    monkeypatch.setattr(verify, "check", lambda target, parts, hotkey, salt, beacon, hit, made: verify.Receipt(
+        verify.finding_hash(target, parts, hotkey, salt), target.id, beacon, "rejected" if hit else "accepted", "", "", (), 0.0, ""))
+    r = reveal("a")
+    assert [len(winners(settle([commit(FIRST + at, r)], [r], test=rounds.Tester(dated), listing=dated))) for at in (49, 50)] == [1, 0]
 
 
 def test_histories_can_be_compared():

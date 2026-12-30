@@ -5,6 +5,7 @@ It asks the validators for their receipts and works out the rest with the same r
 from __future__ import annotations
 
 import dataclasses
+import json
 
 from goodhart import chain, ledger, rounds, targets, transport
 
@@ -20,15 +21,20 @@ class Standing:
     retest: rounds.Record | None
 
 
-def agree(found: list[dict]) -> bool:
-    """True if every pair has the same history up to the newest round both know."""
-    known = [s["history"] for s in found]
-    shared = set.intersection(*map(set, known))
-    return bool(shared) and len({h[max(shared, key=int)] for h in known}) == 1
+def story(status: dict, window: int) -> tuple:
+    """What a validator says happened up to a round: its running hash and every receipt that decided something."""
+    receipts = [r for r in status["records"] if r["window"] <= window and (r["receipt"]["verdict"] != "rejected" or r["retest_of"])]
+    return status["history"].get(str(window)), json.dumps(receipts, sort_keys=True)
+
+
+def support(status: dict, found: list[dict]) -> int:
+    """How many validators tell all of the same story. What one alone claims about newer rounds has no support."""
+    window = status["settled"]
+    return sum((s["settled"] or 0) >= window and story(s, window) == story(status, window) for s in found) if window else 0
 
 
 def read(reader) -> dict:
-    """The status of the validator that is furthest, out of all that the chain names."""
+    """The status that most validators agree on, out of all that the chain names. One that lies stands alone."""
     found = []
     for _, url in reader.validators().values():
         try:
@@ -37,7 +43,10 @@ def read(reader) -> dict:
             print(error)
     if not found:
         raise transport.TransportError("no validator answered")
-    return max(found, key=lambda s: s["settled"] or 0) | {"answered": len(found), "agree": agree(found)}
+    best = max(found, key=lambda s: (support(s, found), s["settled"] or 0))
+    first = min(found, key=lambda s: s["settled"] or 0)
+    known = [r for r in best["records"] if r["window"] <= (best["settled"] or 0)]
+    return best | {"records": known, "answered": len(found), "agree": support(first, found) == len(found)}
 
 
 def load() -> rounds.Listing:
@@ -45,10 +54,7 @@ def load() -> rounds.Listing:
 
 
 def credits(status: dict, listing: rounds.Listing) -> dict[str, ledger.Credit]:
-    records, block = map(rounds.from_json, status["records"]), status["block"]
-    return ledger.build([*listing.targets, *listing.cancelled, *(
-        ledger.Accepted(start, r.receipt.target, r.version, r.receipt.finding, r.hotkey, r.committed, r.lot)
-        for r in records if (start := listing.accepts(r, block)) is not None)])
+    return rounds.credits(map(rounds.from_json, status["records"]), listing, status["block"])
 
 
 def every(status: dict, listing: rounds.Listing) -> list[Standing]:

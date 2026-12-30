@@ -8,6 +8,7 @@ Your own search is a function that gets a target and a seed and returns the part
 from __future__ import annotations
 
 import argparse
+import collections
 import importlib
 import json
 import logging
@@ -68,14 +69,15 @@ class Miner:
 
     def closed(self) -> set[tuple[str, str]]:
         """Targets that validators say are already won, or where this miner waits for a person's answer."""
-        won = set()
+        said, answered = collections.Counter(), 0
         for _, url in self.chain.validators().values():
             try:
                 seen = transport.status(url)
-                won |= {(t, v) for t, v in seen["won"]} | {(t, v) for t, v, hotkey in seen["waiting"] if hotkey == self.hotkey}
+                said.update({(t, v) for t, v in seen["won"]} | {(t, v) for t, v, hotkey in seen["waiting"] if hotkey == self.hotkey})
+                answered += 1
             except (transport.TransportError, KeyError, TypeError, ValueError):
                 pass
-        return won
+        return {what for what, count in said.items() if count * 2 > answered}       # one validator alone cannot stop the search
 
     def open_findings(self) -> dict[str, list[dict]]:
         """Search one more target, then return everything worth locking."""

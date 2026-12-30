@@ -126,8 +126,8 @@ def test_anyone_can_read_prices_and_what_a_hotkey_earned(monkeypatch):
     assert "7.0 days left" in standing.earned(status(past, block), "a") and "no finding" in standing.earned(status(past, block), "b")
 
 
-def test_the_furthest_validator_is_read_and_silent_ones_are_skipped(monkeypatch):
-    seen = {"x": {"settled": 4, "history": {"3": "h", "4": "i"}}, "y": {"settled": 3, "history": {"3": "h"}}}
+def test_the_story_that_most_validators_tell_is_read_and_silent_ones_are_skipped(monkeypatch):
+    seen = {"x": {"settled": 4, "history": {"3": "h", "4": "i"}, "records": []}, "y": {"settled": 3, "history": {"3": "h"}, "records": []}, "z": {"settled": 4, "history": {"3": "h", "4": "i"}, "records": []}}
 
     def ask(url):
         if url not in seen:
@@ -135,5 +135,19 @@ def test_the_furthest_validator_is_read_and_silent_ones_are_skipped(monkeypatch)
         return seen[url]
 
     monkeypatch.setattr(transport, "status", ask)
-    reader = type("Reader", (), {"validators": lambda self: {"1": (b"", "y"), "2": (b"", "x"), "3": (b"", "gone")}})()
-    assert {k: v for k, v in standing.read(reader).items() if k != "history"} == {"settled": 4, "answered": 2, "agree": True}
+    reader = type("Reader", (), {"validators": lambda self: {"1": (b"", "y"), "2": (b"", "x"), "3": (b"", "gone"), "4": (b"", "z")}})()
+    assert {k: v for k, v in standing.read(reader).items() if k not in ("history", "records")} == {"settled": 3, "answered": 3, "agree": True}
+
+
+def test_one_validator_that_lies_is_outvoted(monkeypatch):
+    r = reveal("a")
+    true = status([settle([commit(FIRST, r)], [r])], FIRST + 400)
+    true["history"] = {str(LAUNCH): "x"}
+    stolen = [d | {"hotkey": "liar"} for d in true["records"]]
+    newer = [*true["records"], *(d | {"window": LAUNCH + 5, "version": "v-p/b"} for d in stolen)]
+    other = {"9": "x", str(LAUNCH): "x", "1000000": "x"}
+    for lie in ({"records": stolen}, {"records": newer}, {"settled": 10 ** 6, "history": other, "records": newer}, {"settled": 9, "history": other, "records": newer}):
+        seen = {"liar": true | lie, "x": true, "y": true}
+        monkeypatch.setattr(transport, "status", seen.__getitem__)
+        said = standing.read(type("Reader", (), {"validators": lambda self: {k: (b"", k) for k in seen}})())
+        assert said["settled"] == LAUNCH and [(d["window"], d["hotkey"]) for d in said["records"]] == [(LAUNCH, "a")], lie

@@ -22,6 +22,7 @@ log = logging.getLogger("goodhart")
 SR25519 = 1
 SHOWN = 100             # newest rounds in the public status
 DISCLOSED = pathlib.Path(__file__).resolve().parent.parent / "disclosures"
+AGAIN = 100             # blocks after a round is settled at which validators compare their reveals once more
 PATIENCE = 1800         # seconds a validator that missed a round waits for a peer that saw it
 
 
@@ -72,6 +73,7 @@ class Validator:
             data = json.loads(path.read_text(encoding="utf-8"))
             self.closings[int(path.stem)] = [chain.Commit(c["hotkey"], c["block"], tuple(c["hashes"])) for c in data["commits"]], data["closed_at"]
         self.weighed = -1
+        self.asked: set[int] = set()        # rounds that had their second exchange
 
     # requests from outside
 
@@ -133,7 +135,7 @@ class Validator:
             return {"hotkey": self.hotkey, "netuid": self.chain.netuid, "rules": rounds.RULES, "block": self.head, "listing": self.listing.digest,
                     "settled": max(self.rounds, default=None),
                     "history": {w: h for w, h in rounds.fingerprints(self.rounds.values()).items() if w > newest - SHOWN},
-                    "won": [[r.receipt.target, r.version] for r in every if r.receipt.verdict == "accepted" or r.still_works or self.listing.accepts(r, self.head)],
+                    "won": [[r.receipt.target, r.version] for r in every if self.listing.closes(r, max(self.head, chain.bounds(r.window)[1]))],
                     "waiting": [[r.receipt.target, r.version, r.hotkey] for r in every if r.receipt.verdict == "needs_maintainer" and not r.retest_of],
                     "records": [rounds.to_json(r) for r in every if r.receipt.verdict != "rejected" or r.retest_of or r.window > newest - SHOWN]}
 
@@ -157,16 +159,18 @@ class Validator:
         self.peers = self.chain.validators()
         window = max(self.rounds, default=self.first - 1) + 1
         last = chain.bounds(window)[1]
+        before = chain.bounds(window - 1)[1]
         if head < last + self.settle:
             self.weigh()
+            if head >= before + self.settle + AGAIN:
+                self.look_again(window - 1, head <= last)
             return False
         published = self.chain.targets_digest()
         if published != self.listing.digest:
             raise chain.ChainError(f"the owner published target list {published}, this copy is {self.listing.digest}")
         self.check_sponsors()
-        on_time = head < last + self.settle + chain.WINDOW
-        if window - 1 in self.rounds:
-            self.look_again(window - 1, on_time)
+        self.look_again(window - 1, False)
+        on_time = head <= last + chain.WINDOW       # after that, reveals of the next round are out and a peer could react to them
         commits, closed_at = self.closing(window)
         if self.chain.beacon(closed_at, window) is None:
             return False
@@ -207,6 +211,9 @@ class Validator:
 
     def look_again(self, window: int, on_time: bool = True) -> None:
         """A reveal may have reached only one validator. Each round gets one more exchange before it is final."""
+        if window in self.asked or window not in self.rounds:
+            return
+        self.asked.add(window)
         before = set(self.reveals.get(window, {}))
         self.ask_peers(window, on_time)
         if set(self.reveals.get(window, {})) != before:
@@ -217,7 +224,7 @@ class Validator:
         """The template behind a paid finding, from this validator, its peers or the published findings."""
         finding, window = record.receipt.finding, record.window
         if finding not in self.reveals.get(window, {}):
-            self.ask_peers(window, True)
+            self.ask_peers(window, True, finding)
         for path in DISCLOSED.glob("*.json"):
             reveal = transport.parse(json.loads(path.read_text(encoding="utf-8"))["reveal"])
             if reveal.window == window:
@@ -254,10 +261,10 @@ class Validator:
     def patient(self) -> bool:
         return time.monotonic() - self.started < PATIENCE
 
-    def ask_peers(self, window: int, on_time: bool) -> int:
-        """Collects reveals from the other validators and returns how many answered.
+    def ask_peers(self, window: int, on_time: bool, only: str = "") -> int:
+        """Collects reveals from the other validators, or `only` the one that opens a hash, and returns how many answered.
 
-        For an old round nobody can say when a reveal arrived, so half of the peers must hold it. Silent peers count as peers at first.
+        For an old round nobody can say when a reveal arrived, so more than half of the peers must hold it. Silent peers count as peers at first.
         A miner can write one template in many ways, so the votes are counted by the lock a reveal opens.
         """
         answered, held, commits = 0, {}, self.closing(window)[0]
@@ -273,7 +280,7 @@ class Validator:
                     sent = {}
                     for reveal in transport.fetch(url, self.box, window, sign):
                         opened = rounds.locked(commits, reveal, self.listing, self.versions) if reveal.window == window else None
-                        if opened:
+                        if opened and only in ("", opened[0]):
                             sent.setdefault((reveal.hotkey, opened[0]), reveal)
                     for lock, reveal in sent.items():
                         held[lock] = held.get(lock, (reveal, 0))[0], held.get(lock, (reveal, 0))[1] + 1
@@ -285,7 +292,7 @@ class Validator:
                         break
         voters = len(set(self.peers) - {self.hotkey}) if self.patient() else answered
         for reveal, count in held.values():
-            if on_time or count * 2 >= voters:
+            if on_time or count * 2 > voters:
                 self.keep(reveal)
         return answered
 

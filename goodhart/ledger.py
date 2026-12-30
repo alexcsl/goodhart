@@ -37,13 +37,13 @@ class Listed:
     since: int | None = None        # when the price started to rise, if this grader's own code is older than this entry
 
     @property
-    def rises(self) -> bool:
-        return self.before_launch or self.fee > 0
+    def kind(self) -> str:
+        return "older" if self.before_launch else "sponsored" if self.fee else "new"
 
 
 @dataclasses.dataclass(frozen=True)
 class Accepted:
-    """A finding passed the acceptance test. `committed` and then `lot` give its place in line."""
+    """A finding passed the acceptance test. The block of its lock sets the price, and `line` its place among others."""
     block: int
     target: str
     version: str
@@ -51,6 +51,11 @@ class Accepted:
     hotkey: str
     committed: int
     lot: str        # breaks a tie inside one block, see chain.lot
+    behind: int = 0 # the last block of the round, for a hotkey that is sent to the end of the line
+
+    @property
+    def line(self) -> tuple[int, bool, str]:
+        return self.behind or self.committed, bool(self.behind), self.lot
 
 
 @dataclasses.dataclass(frozen=True)
@@ -68,27 +73,31 @@ class Credit:
     amount: Fraction
     start: int
     end: int        # blocks after this pay nothing
-    rising: bool = True     # paid at the rising price, so later findings in the project earn less
+    kind: str = "older"     # what the listing was, see Listed.kind
 
 
 def price(listing: Listed, block: int) -> Fraction:
-    if not listing.rises:
+    if listing.kind == "new":
         return BASE
     age = min(max(block - (listing.block if listing.since is None else listing.since), 0), RAMP)
     rising = START + (CAP - START) * Fraction(age, RAMP)
-    return min(rising, SPONSOR_SHARE * listing.fee) if listing.fee else rising
+    return max(BASE, min(rising, SPONSOR_SHARE * listing.fee)) if listing.fee else rising
 
 
 def recent(credits: Iterable[Credit], listing: Listed, block: int) -> int:
-    """Findings that lower the price of the next one in a project. Cancelled ones do not, and cheap ones only lower other cheap ones."""
-    return sum(c.project == listing.project and block - c.start < WINDOW and c.end == c.start + VEST and (c.rising or not listing.rises) for c in credits)
+    """Findings that lower the price of the next one in a project. Cancelled ones do not.
+
+    A sponsored price is already paid for, so it neither gets the discount nor causes it. Findings on new code lower only each other.
+    """
+    counts = {"older": ("older",), "new": ("older", "new"), "sponsored": ()}[listing.kind]
+    return sum(c.project == listing.project and block - c.start < WINDOW and c.end == c.start + VEST and c.kind in counts for c in credits)
 
 
 def _order(event) -> tuple:
-    kind = {Listed: 0, Accepted: 1, Cancelled: 2}[type(event)]
+    kind = {Cancelled: 0, Listed: 1, Accepted: 2}[type(event)]
     if isinstance(event, Accepted):
-        return event.block, kind, event.committed, event.lot, event.finding
-    return event.block, kind, 0, "", f"{event.target} {event.version} {event.fee}" if isinstance(event, Listed) else event.finding
+        return event.block, kind, event.line, event.finding
+    return event.block, kind, (0, False, ""), f"{event.target} {event.version} {event.fee}" if isinstance(event, Listed) else event.finding
 
 
 def build(events: Iterable[Listed | Accepted | Cancelled]) -> dict[str, Credit]:
@@ -96,6 +105,8 @@ def build(events: Iterable[Listed | Accepted | Cancelled]) -> dict[str, Credit]:
     listed: dict[str, list[Listed]] = {}            # every version a target had, in order
     closed: dict[tuple[str, str], Accepted] = {}    # the finding that won each version
     credits: dict[str, Credit] = {}
+    shares: dict[tuple[str, str], list[str]] = {}   # every finding that was paid for a version
+    overturned: set[str] = set()
 
     def stop(finding: str, block: int) -> None:
         old = credits[finding]
@@ -103,25 +114,33 @@ def build(events: Iterable[Listed | Accepted | Cancelled]) -> dict[str, Credit]:
 
     for event in sorted(set(events), key=_order):
         if isinstance(event, Listed):
-            seen = listed.setdefault(event.target, [])
-            if not seen or (seen[-1].version, seen[-1].fee) != (event.version, event.fee):
+            seen, key = listed.setdefault(event.target, []), (event.target, event.version)
+            again = key in closed and closed[key].finding in overturned
+            if again:                   # listed once more after its finding was overturned, so it is open again
+                del closed[key]
+            if again or not seen or (seen[-1].version, seen[-1].fee) != (event.version, event.fee):
                 seen.append(event)
         elif isinstance(event, Accepted):
             key = (event.target, event.version)
             listing = next((x for x in reversed(listed.get(event.target, [])) if x.block <= event.committed), None)
-            if not listing or listing.version != event.version or event.finding in credits or event.committed > event.block:
+            if not listing or listing.version != event.version or event.finding in credits or event.finding in overturned or event.committed > event.block:
                 continue
             winner = closed.get(key)
             if winner:
-                if (winner.committed, winner.lot) <= (event.committed, event.lot):
+                if winner.line <= event.line:
                     continue
                 stop(winner.finding, event.block)   # locked later, but paid while the earlier finding waited for a person
             closed[key] = event
             amount = price(listing, event.committed) * DECAY ** recent(credits.values(), listing, event.block)
+            released = sum((paid_by(credits[f], event.block) for f in shares.get(key, ())), Fraction(0))
+            amount = max(Fraction(0), amount - released)        # one version never costs more than its price
+            shares.setdefault(key, []).append(event.finding)
             credits[event.finding] = Credit(event.finding, event.hotkey, event.target, listing.project,
-                                            amount, event.block, event.block + VEST, listing.rises)
-        elif event.finding in credits:
-            stop(event.finding, event.block)
+                                            amount, event.block, event.block + VEST, listing.kind)
+        else:
+            overturned.add(event.finding)
+            if event.finding in credits:
+                stop(event.finding, event.block)
     return credits
 
 

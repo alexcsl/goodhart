@@ -5,6 +5,7 @@ A reveal needs no signature: only its author knows the text behind the locked ha
 """
 from __future__ import annotations
 
+import collections
 import dataclasses
 import http.client
 import ipaddress
@@ -31,6 +32,7 @@ MAX_SHARE = 16 * 1024 * 1024
 MAX_BUSY = 64
 MAX_LOOKING = 16
 MAX_LINES = 512             # open connections in all
+MAX_EACH = 32               # open connections from one public address
 SECONDS = 10
 DEADLINE = 20               # seconds one request may take in all, on both sides, so a slow one cannot hold a place
 allow_private = False       # only the local test chain turns this on
@@ -88,6 +90,8 @@ def serve(host: str, port: int, box: Box, on_reveal: Callable[[Reveal], str],
     """
     busy, looking, lines = threading.Semaphore(MAX_BUSY), threading.Semaphore(MAX_LOOKING), threading.Semaphore(MAX_LINES)
 
+    each, counting = collections.Counter(), threading.Lock()
+
     class Handler(BaseHTTPRequestHandler):
         timeout = SECONDS
 
@@ -111,14 +115,17 @@ def serve(host: str, port: int, box: Box, on_reveal: Callable[[Reveal], str],
                 pass
 
         def do_POST(self):
-            if not busy.acquire(blocking=False):
-                return self._reply(503, b"busy")
-            try:
+            try:            # a slow sender holds only its own line, and no place among those that are being answered
                 size = int(self.headers.get("Content-Length") or -1)
                 if not 0 < size <= MAX_BODY:
                     self.rfile.read(max(0, min(size, 8 * MAX_BODY)))     # an unread body can cut off the reply
                     return self._reply(413, b"bad size")
                 body = self.rfile.read(size)
+            except (OSError, ValueError):
+                return self._reply(400, b"bad message")
+            if not busy.acquire(timeout=1):
+                return self._reply(503, b"busy")
+            try:
                 if self.path == "/reveal":
                     reason = on_reveal(parse(box.open(body)))
                     return self._reply(400 if reason else 200, reason.encode() or b"ok")
@@ -158,7 +165,11 @@ def serve(host: str, port: int, box: Box, on_reveal: Callable[[Reveal], str],
 
     class Server(ThreadingHTTPServer):
         def process_request(self, request, address):
-            if lines.acquire(blocking=False):
+            with counting:
+                full = each[address[0]] >= MAX_EACH and ipaddress.ip_address(address[0].split("%")[0]).is_global
+                taken = not full and lines.acquire(blocking=False)
+                each[address[0]] += taken
+            if taken:
                 super().process_request(request, address)
             else:
                 self.shutdown_request(request)
@@ -167,6 +178,10 @@ def serve(host: str, port: int, box: Box, on_reveal: Callable[[Reveal], str],
             try:
                 super().process_request_thread(request, address)
             finally:
+                with counting:
+                    each[address[0]] -= 1
+                    if not each[address[0]]:
+                        del each[address[0]]
                 lines.release()
 
     server = Server((host, port), Handler)

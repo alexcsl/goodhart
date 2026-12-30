@@ -176,6 +176,20 @@ def test_a_slow_sender_is_cut_off(node, monkeypatch):
     assert got == [REVEAL]
 
 
+def test_slow_senders_do_not_keep_others_out(node, monkeypatch):
+    url, box, _, got = node
+    lines = [socket.create_connection(("127.0.0.1", int(url.rsplit(":", 1)[1])), timeout=5) for _ in range(transport.MAX_BUSY + 8)]
+    try:
+        for line in lines:
+            line.sendall(b"POST /reveal HTTP/1.1\r\nHost: x\r\nContent-Length: 8000\r\n\r\nx")
+        time.sleep(0.5)
+        transport.send(url, box.public, REVEAL)
+        assert got == [REVEAL]
+    finally:
+        for line in lines:
+            line.close()
+
+
 def test_a_peer_that_sends_one_byte_at_a_time_is_cut_off(monkeypatch):
     monkeypatch.setattr(transport, "DEADLINE", 1)
     monkeypatch.setattr(transport, "allow_private", True)

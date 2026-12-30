@@ -13,7 +13,7 @@ from neurons.validator import PATIENCE, Validator  # noqa: E402
 def node(since, peers=("me", "other"), reveals=None, age=0.0):
     v = object.__new__(Validator)
     v.hotkey, v.peers, v.since, v.reveals = "me", dict.fromkeys(peers), since, reveals or {}
-    v.started = time.monotonic() - age
+    v.started, v.asked = time.monotonic() - age, set()
     v.closing = lambda window: ([chain.Commit("miner", 1, ("hash", "never opened"))], 0.0)
     return v
 
@@ -80,7 +80,7 @@ def test_one_template_written_in_three_ways_is_one_vote_each(monkeypatch):
     assert len(set(forms.values())) == 3 and v.ask_peers(test_rounds.LAUNCH, False) == 3 and len(kept) == 1
 
 
-def test_an_old_reveal_needs_half_of_the_peers(monkeypatch):
+def test_an_old_reveal_needs_more_than_half_of_the_peers(monkeypatch):
     import test_rounds
     from goodhart import transport
 
@@ -92,6 +92,8 @@ def test_an_old_reveal_needs_half_of_the_peers(monkeypatch):
     monkeypatch.setattr(transport, "fetch", lambda url, *_: [test_rounds.reveal("a")] if url == "x" else [])
     assert v.ask_peers(test_rounds.LAUNCH, False) == 3 and not kept
     assert v.ask_peers(test_rounds.LAUNCH, True) == 3 and len(kept) == 1
+    v.peers.pop("z")
+    assert v.ask_peers(test_rounds.LAUNCH, False) == 2 and len(kept) == 1, "one of two is a tie"
 
 
 def test_one_peer_out_of_three_cannot_decide_while_the_others_are_silent(monkeypatch):
@@ -146,6 +148,35 @@ def test_a_validator_that_was_away_still_looks_again(monkeypatch):
     v.look_again = lambda window, on_time: asked.append((window, on_time))
     v.check_sponsors = lambda: None
     assert v.step() is False and asked == [(7, False)]
+
+
+def test_the_second_exchange_is_over_before_the_next_reveals_come_out():
+    from goodhart import rounds
+    from neurons.validator import AGAIN
+
+    last = chain.bounds(20)[1]
+    v, asked = node(0), []
+    v.settle, v.first, v.rounds, v.weigh = 200, 20, {20: rounds.Round(20)}, lambda: None
+    v.chain = types.SimpleNamespace(validators=lambda: {})
+    v.look_again = lambda window, on_time: asked.append((window, on_time))
+    for head in (last + 200, last + 199 + AGAIN):
+        v.head = head
+        assert v.step() is False and not asked
+    for after in (200 + AGAIN, chain.WINDOW, chain.WINDOW + 1):
+        v.head = last + after
+        v.step()
+    assert asked == [(20, True), (20, True), (20, False)]
+
+
+def test_each_round_has_one_second_exchange(monkeypatch):
+    from goodhart import rounds
+
+    v, calls = node(0), []
+    v.rounds, v.ask_peers = {7: rounds.Round(7)}, lambda window, on_time: calls.append(window)
+    v.look_again(7)
+    v.look_again(7)
+    v.look_again(8)
+    assert calls == [7]
 
 
 def test_new_rules_put_the_old_rounds_aside_once(tmp_path):

@@ -36,19 +36,18 @@ def main() -> None:
     raw = {(t["id"], t["version"], t["block"]): t for t in json.loads(targets.LISTING.read_bytes())["targets"]}
     records, block = [rounds.from_json(r) for r in status["records"]], status["block"]
     credits = standing.credits(status, listing)
-    discount = {t.project: float(ledger.DECAY ** ledger.recent(credits.values(), t, block)) for t in listing.targets if t.rises}
     rows = []
     for s in standing.every(status, listing):
         item, winner, again = s.listed, s.won, s.retest
         entry = raw[item.target, item.version, item.block]
         rows.append({"id": item.target, "project": item.project, "listed": item.block, "clock": item.block if item.since is None else item.since,
-                     "rising": item.rises, "sponsored": float(item.fee), "fix": entry.get("link") if "/pull/" in entry.get("link", "") else None,
+                     "rising": item.kind != "new", "discount": float(ledger.DECAY ** ledger.recent(credits.values(), item, block)), "sponsored": float(item.fee), "fix": entry.get("link") if "/pull/" in entry.get("link", "") else None,
                      "state": s.state, "current": s.current,
                      "won": winner and {"window": winner.window, "block": winner.committed, "hotkey": winner.hotkey, "passes": winner.receipt.passes},
                      "retest": again and {"window": again.window, "verdict": again.receipt.verdict, "passes": again.receipt.passes}})
     data = {"network": network, "netuid": status["netuid"], "block": block, "time": int(time.time()), "settled": status["settled"],
             "validators": status.get("answered"), "agree": status.get("agree"), "pool": ledger.POOL,
-            "base": float(ledger.BASE), "start": float(ledger.START), "cap": float(ledger.CAP), "ramp": ledger.RAMP, "discount": discount, "targets": rows,
+            "base": float(ledger.BASE), "start": float(ledger.START), "cap": float(ledger.CAP), "ramp": ledger.RAMP, "targets": rows,
             "records": [{"window": r.window, "hotkey": r.hotkey, "block": r.committed, "target": r.receipt.target, "verdict": r.receipt.verdict,
                          "reason": r.receipt.reason, "passes": r.receipt.passes, "finding": r.receipt.finding, "beacon": r.receipt.beacon,
                          "retest_of": r.retest_of, "credit": float(credits[r.receipt.finding].amount) if r.receipt.finding in credits else 0}

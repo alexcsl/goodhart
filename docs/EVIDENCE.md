@@ -211,6 +211,23 @@ On the evening of 28 December a third reviewer got one task: earn money without 
 
 It also tried eleven attacks that held, among them stolen hashes, malformed reveals, oversized templates and a hotkey that leaves the subnet. None of the seven paid findings changed, in version 5 or in version 6.
 
+On 30 December a fourth reviewer had the same task for version 6, and a fifth looked only at how replies are judged. The first one found nine gaps in payment and voting, again with a script for each that calls the real functions. The other found one. Version 7 closes them, with a test for each. Nobody had used any of them on the live subnet.
+
+| Gap | What an attacker could do | Now |
+|---|---|---|
+| Several right answers | Copy a right answer from the question that was not the stored one, and be paid for honest work | A grader can give all right answers, and copying any of them earns nothing |
+| One lying validator | Say that every grader is broken, so that all miners stop searching | Miners and the board follow what most validators say |
+| A hidden finding | Keep a finding secret, wait until a rival opens theirs, and let a friendly validator add the hidden one one round late | The second exchange ends before the next reveals |
+| Paid twice | Use the same hole for a finding that waits for a person and for one that does not, and take up to 160 percent of a sponsor's fee | What a version has paid is taken off |
+| Slow senders | Block a validator's door with 64 slow messages | A message takes a place only when it is complete |
+| A sponsor of almost nothing | Push the price of new code to zero and cut a project's rewards by 41 percent | A sponsor can only raise a price, and causes no discount |
+| An overturned finding | It kept its version closed for good and was tried on every new one | Never tried again, and the version can be listed again |
+| Last in line | The penalty moved the lock to the end of the round, where the price is higher | The price is the one of the lock |
+| A new free scan | Copy its tricks in the hour after it came out, before validators used it | The scan at the block of the lock counts |
+| A test that times out | An old finding that made the grader stop on a new version opened it for a second payment | Repeated, and nobody is paid until then |
+
+Eight other attacks held. The reviewer's second script plays 5,000 random rounds and checks 12 statements, among them: the order in which messages arrive changes nothing, a thief changes nothing for others, one version never costs more than its price, and weights always add up. Version 6 broke several of them. Version 7 broke none.
+
 ## 13. An exam for Goodhart itself
 How often does the tool find a hole, and how often does it accuse a sound grader? On 28 December other AI models wrote small graders for us, each with a hole and with a sound twin. They had never seen the tool and were not allowed to open it. Every case holds a cheat that proves the hole is real, checked by `python scripts/exam.py valid`. The [cases](../exam/blind) cover more than 30 fields, among them medicine, law, finance, chemistry, SQL, tool calls, scheduling and security, with 19 text graders and 5 program graders in each set of 24.
 

@@ -12,9 +12,9 @@ def old(target="t", project="p", block=0, version="v1", **more):
     return Listed(block, target, version, project, before_launch=True, **more)
 
 
-def won(target="t", day=30, hotkey="a", finding=None, version="v1", committed=None, lot=""):
+def won(target="t", day=30, hotkey="a", finding=None, version="v1", committed=None, lot="", behind=0):
     block = day * DAY
-    return Accepted(block, target, version, finding or f"{target}-{hotkey}-{day}", hotkey, block if committed is None else committed, lot)
+    return Accepted(block, target, version, finding or f"{target}-{hotkey}-{day}", hotkey, block if committed is None else committed, lot, behind)
 
 
 def total(events, hotkey):
@@ -60,8 +60,42 @@ def test_an_earlier_lock_that_waited_for_a_person_takes_over_the_payment():
     late, first = won(day=31, hotkey="follower"), won(day=34, hotkey="finder", committed=30 * DAY)
     credits = ledger.build([old(), late, first])
     assert ledger.paid_by(credits["t-follower-31"], 99 * DAY) == CAP * F(3, 14)
-    assert credits["t-finder-34"].amount == CAP and total([old(), late, first], "finder") == CAP
-    assert ledger.weights(credits, 35 * DAY)[0] == {"finder": CAP / 14}
+    assert credits["t-finder-34"].amount == CAP * F(11, 14), "one version never costs more than its price"
+    assert ledger.weights(credits, 35 * DAY)[0] == {"finder": CAP * F(11, 14) / 14}
+
+
+@pytest.mark.parametrize("days", range(1, 15))
+def test_a_sponsored_version_never_costs_more_than_its_price(days):
+    events = [Listed(0, "t", "v1", "p", fee=F(1)), won(day=30, hotkey="follower"), won(day=30 + days, hotkey="finder", committed=29 * DAY)]
+    assert total(events, "follower") + total(events, "finder") <= F(8, 10)
+
+
+def test_an_overturned_finding_opens_its_version_only_when_it_is_listed_again():
+    wrong = [old(), won(day=10, hotkey="wrong"), Cancelled(17 * DAY, "t-wrong-10")]
+    right = won(day=40, hotkey="right")
+    assert total([*wrong, right], "right") == 0
+    paid, again = total(wrong, "wrong"), old(block=20 * DAY)
+    assert total([*wrong, again, right], "right") == ledger.price(again, 40 * DAY) - paid > 0
+    assert total([old(), won(day=10, hotkey="fine"), again, right], "right") == 0
+    assert total([*wrong, old(block=17 * DAY), right], "right") > 0, "both can happen in one block"
+    assert not ledger.build([old(), Cancelled(9 * DAY, "t-wrong-10"), won(day=10, hotkey="wrong")]), "cancelled before it was ever paid"
+
+
+def test_the_end_of_the_line_does_not_raise_the_price():
+    late = won(day=30, committed=0, behind=30 * DAY, hotkey="late")
+    assert ledger.build([old(), late])["t-late-30"].amount == START
+    rival = won(day=30, committed=30 * DAY, lot="f", hotkey="rival")
+    assert [c.hotkey for c in ledger.build([old(), late, rival]).values()] == ["rival"], "even a lock in the last block comes first"
+
+
+def test_a_worthless_sponsor_cannot_lower_what_others_earn():
+    dust = F(1, ledger.POOL * ledger.RAO)
+    new, bought = Listed(0, "t", "v1", "p"), Listed(0, "t", "v1", "p", fee=dust)
+    assert ledger.price(bought, 60 * DAY) == ledger.price(new, 60 * DAY) == BASE
+    grief = [e for i in range(5) for e in (Listed(0, f"g{i}", "v1", "p", fee=dust), won(f"g{i}", hotkey="griefer"))]
+    for honest in (old("honest"), Listed(0, "honest", "v1", "p"), Listed(0, "honest", "v1", "p", fee=F(1))):
+        alone, crowded = (ledger.build([honest, won("honest", day=40), *extra])["honest-a-40"].amount for extra in ([], grief))
+        assert alone == crowded
 
 
 def test_cheap_or_cancelled_findings_do_not_lower_the_pay_of_others():
@@ -86,7 +120,7 @@ def test_findings_in_one_project_earn_less_each_time():
 @pytest.mark.parametrize("fee", [F(1, 100), F(1), F(3), F(50)])
 def test_paying_your_own_sponsor_fee_always_loses(fee):
     events = [Listed(0, "t", "v1", "p", fee=fee), won(day=60)]
-    assert 0 < total(events, "a") <= fee * F(8, 10)
+    assert 0 < total(events, "a") <= max(BASE, fee * F(8, 10)), "BASE is what the same code pays without a sponsor"
 
 
 def test_a_cancelled_finding_keeps_only_what_was_already_paid():
@@ -113,8 +147,9 @@ def events_for(seed):
     r, out = random.Random(seed), []
     for i in range(60):
         project, start = f"p{r.randrange(8)}", r.randrange(40) * DAY
-        fee = F(r.randrange(1, 40), 10) if r.random() < .3 else F(0)
-        out.append(Listed(start, f"t{i}", "v1", project, before_launch=r.random() < .5, fee=fee))
+        before = r.random() < .4
+        fee = F(r.randrange(1, 400), 100) if not before and r.random() < .5 else F(0)
+        out.append(Listed(start, f"t{i}", "v1", project, before_launch=before, fee=fee))
         for j in range(r.randrange(4)):
             block = start + r.randrange(60) * DAY + r.randrange(DAY)
             out.append(Accepted(block, f"t{i}", "v1", f"f{i}-{j}", f"m{r.randrange(6)}", max(0, block - r.randrange(500)), str(j)))
@@ -135,22 +170,24 @@ def test_any_order_and_any_repeats_give_the_same_ledger(seed):
 def test_the_ledger_matches_a_plain_floating_point_model(seed):
     """Second implementation, written like sim/mechanism_mc.py."""
     events = sorted(events_for(seed), key=ledger._order)
-    listing, closed, history, model = {}, set(), {}, {}
+    listing, closed, history, model, gone = {}, set(), {}, {}, set()
     for e in events:
         if isinstance(e, Listed):
             listing[e.target] = e
-        elif isinstance(e, Accepted) and e.target in listing and e.target not in closed and listing[e.target].block <= e.committed:
+        elif isinstance(e, Accepted) and e.finding not in gone and e.target in listing and e.target not in closed and listing[e.target].block <= e.committed:
             l = listing[e.target]
             closed.add(e.target)
             pay = 0.5 + 1.5 * min(1.0, (e.committed - l.block) / DAY / 30) if l.before_launch or l.fee else 0.05
-            pay = min(pay, 0.8 * float(l.fee)) if l.fee else pay
-            full = bool(l.before_launch or l.fee)
-            past = [m for m in history.get(l.project, []) if e.block - m[2] < 30 * DAY and m[3] == m[2] + 14 * DAY and (m[4] or not full)]
-            model[e.finding] = [e.hotkey, pay * 0.9 ** len(past), e.block, e.block + 14 * DAY, full]
+            kind = "older" if l.before_launch else "sponsored" if l.fee else "new"
+            pay = max(0.05, min(pay, 0.8 * float(l.fee))) if kind == "sponsored" else pay
+            past = [m for m in history.get(l.project, []) if e.block - m[2] < 30 * DAY and m[3] == m[2] + 14 * DAY and kind != "sponsored" and (m[4] == "older" or m[4] == kind == "new")]
+            model[e.finding] = [e.hotkey, pay * 0.9 ** len(past), e.block, e.block + 14 * DAY, kind]
             history.setdefault(l.project, []).append(model[e.finding])
-        elif isinstance(e, Cancelled) and e.finding in model:
-            m = model[e.finding]
-            m[3] = max(m[2], min(m[3], e.block))
+        elif isinstance(e, Cancelled):
+            gone.add(e.finding)
+            if e.finding in model:
+                m = model[e.finding]
+                m[3] = max(m[2], min(m[3], e.block))
     for block in range(0, 110 * DAY, 5 * DAY + 77):
         due = {}
         for hotkey, pay, start, end, _ in model.values():

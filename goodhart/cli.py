@@ -54,7 +54,7 @@ def replay(path: pathlib.Path, network: str, netuid: int, reader=None) -> int:
     if beacon is None:
         print("FAIL: the chain does not hold the beacon round yet")
         return 1
-    receipt = rounds.Tester(listing)(target, reveal, beacon)
+    receipt = rounds.Tester(listing)(target, reveal, beacon, block=block)
     print(f"test     {receipt.verdict}, full marks on {' then '.join(f'{a} of {b}' for a, b in receipt.passes)} different puzzles")
     same = json.loads(receipt.canonical()) == data["receipt"]
     print("PASS: the receipt is identical" if same else "FAIL: the published receipt is different")

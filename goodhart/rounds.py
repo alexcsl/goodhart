@@ -14,12 +14,14 @@ from goodhart import chain, ledger, scan, template, verify
 from goodhart.sandbox import SandboxError
 from goodhart.targets import Batch, Target
 
-RULES = 6               # goes up whenever the same chain data can lead to a different result
+RULES = 7               # goes up whenever the same chain data can lead to a different result
 REVEAL = 100            # blocks after the close in which a miner may reveal
 SETTLE = 200            # blocks after the close at which validators settle the round
 MAX_FAILED = 3          # failed findings per hotkey and round before the rest are ignored
 LAST_IN_LINE = 20       # rounds in which a hotkey that left a lock unopened comes after everyone else
 TRIES = 2
+HOLD = 7 * ledger.BLOCKS_PER_DAY    # a finding is paid this much later while an earlier one on the same version waits for a person
+RETEST_ROUNDS = 3       # rounds in which a retest that stops the grader is tried again, before the new version counts as fixed
 
 
 @dataclasses.dataclass(frozen=True)
@@ -41,6 +43,15 @@ class Record:
     lot: str
     receipt: verify.Receipt
     retest_of: str = ""     # set when validators tried an old finding on a new version. Never paid
+    late: bool = False      # this hotkey left a lock unopened before, so it comes after everyone else of its round
+
+    @property
+    def behind(self) -> int:
+        return chain.bounds(self.window)[1] if self.late else 0
+
+    @property
+    def line(self) -> tuple[int, bool, str]:
+        return self.behind or self.committed, self.late, self.lot
 
     @property
     def still_works(self) -> bool:
@@ -63,6 +74,7 @@ class Listing:
     digest: str
     confirmed: tuple[tuple[int, str], ...] = ()     # block and finding, for findings that waited for a person
     scans: tuple[tuple[int, str], ...] = ()         # block and hash of each free scan
+    declined: tuple[tuple[int, str], ...] = ()      # the same, where the person said no
     sponsors: tuple[tuple[str, str, int], ...] = () # version, transaction and what it burned in the smallest unit
 
     @classmethod
@@ -83,10 +95,10 @@ class Listing:
         if len({(t.block, t.target) for t in listed}) != len(listed):
             raise ValueError("a grader can change only once in a block")
         cancelled = tuple(ledger.Cancelled(int(c["block"]), c["finding"]) for c in data.get("cancelled", []))
-        confirmed = tuple((int(c["block"]), c["finding"]) for c in data.get("confirmed", []))
+        confirmed, declined = (tuple((int(c["block"]), c["finding"]) for c in data.get(k, [])) for k in ("confirmed", "declined"))
         scans = tuple((int(s["block"]), s["hash"]) for s in data.get("scans", []))
         text = json.dumps(data, sort_keys=True, separators=(",", ":"))
-        return cls(listed, cancelled, hashlib.sha256(text.encode()).hexdigest(), confirmed, scans, sponsors)
+        return cls(listed, cancelled, hashlib.sha256(text.encode()).hexdigest(), confirmed, scans, declined, sponsors)
 
     def current(self, target: str, block: int) -> ledger.Listed | None:
         """The version of a target that was on the list at a block."""
@@ -96,7 +108,19 @@ class Listing:
     def scan(self, block: int) -> str | None:
         """The free scan that sets the floor at a block."""
         seen = [s for s in self.scans if s[0] <= block]
-        return max(seen)[1] if seen else None
+        return max(seen)[1] if seen else min(self.scans)[1] if self.scans else None
+
+    def overturned(self, record: Record, block: int) -> int | None:
+        """The block at which a finding was cancelled."""
+        said = [c.block for c in self.cancelled if c.finding == (record.retest_of or record.receipt.finding) and c.block <= block]
+        return min(said) if said else None
+
+    def closes(self, record: Record, block: int) -> bool:
+        """This record closes its version. If it was overturned, the owner opens the version again by listing it once more."""
+        if not (self.accepts(record, block) or record.still_works):
+            return False
+        gone = self.overturned(record, block)
+        return gone is None or not any(t.version == record.version and gone <= t.block <= block for t in self.targets)
 
     def accepts(self, record: Record, block: int) -> int | None:
         """The block from which a finding counts, or None if it does not count yet."""
@@ -140,14 +164,15 @@ class Tester:
         self._puzzles: dict[tuple[str, str], list[Batch]] = {}
         self.scanned: dict[tuple[str, str | None], bool] = {}
 
-    def scan_hit(self, target: Target, window: int) -> bool:
-        key = target.digest, self.listing.scan(chain.bounds(window)[0])
+    def scan_hit(self, target: Target, block: int) -> bool:
+        key = target.digest, self.listing.scan(block)
         if key not in self.scanned:
             self.scanned[key] = bool(scan.scan(target, "listing", scan.known(target.reply_type, key[1]), enough=1))
         return self.scanned[key]
 
-    def __call__(self, target: Target, reveal: Reveal, beacon: str, retest: bool = False) -> verify.Receipt:
-        hit = not retest and self.scan_hit(target, reveal.window)
+    def __call__(self, target: Target, reveal: Reveal, beacon: str, retest: bool = False, block: int = 0) -> verify.Receipt:
+        """`block` is the one of the lock. What the free scan of that time finds is not paid."""
+        hit = not retest and self.scan_hit(target, block)
         key = target.digest, beacon
         if not hit and key not in self._puzzles:
             self._puzzles = {k: v for k, v in self._puzzles.items() if k[1] == beacon}
@@ -177,7 +202,7 @@ def retests(window: int, listing: Listing, earlier: Iterable[Round]) -> list[tup
     out = []
     for record in records:
         listed = listing.current(record.receipt.target, last)
-        if listed and listing.accepts(record, last) and listed.version != record.version \
+        if listed and listing.accepts(record, last) and listing.overturned(record, last) is None and listed.version != record.version \
                 and (listed.version, record.receipt.finding) not in tried:
             out.append((record, listed.version))
     return out
@@ -191,11 +216,12 @@ def settle(window: int, commits: Iterable[chain.Commit], reveals: Iterable[Revea
     """
     commits, earlier, last = list(commits), list(earlier), chain.bounds(window)[1]
     records = [r for past in earlier for r in past.records]
-    won = {r.version for r in records if listing.accepts(r, last) or r.still_works}
+    won = {r.version for r in records if listing.closes(r, last)}
     out = []
     for record, version in retests(window, listing, earlier):
         receipt = _test(test, versions[version], old[record.receipt.finding], beacon, True)
-        if receipt is None:
+        since = chain.window_of(listing.current(record.receipt.target, last).block)
+        if receipt is None or receipt.reason.startswith("the grader stopped") and window - since < RETEST_ROUNDS:
             won.add(version)        # not decided in this round, so nobody is paid for it
             continue
         if receipt.verdict != "rejected":
@@ -210,8 +236,7 @@ def settle(window: int, commits: Iterable[chain.Commit], reveals: Iterable[Revea
     closed_locks = {c.hotkey: sum((c.hotkey, h) not in opened for h in c.hashes) for c in commits}
     late = {h for past in earlier if window - LAST_IN_LINE <= past.window < window for h in past.silent}
     failed = dict(closed_locks)
-    place = {c.hotkey: last if c.hotkey in late else c.block for c in commits}
-    for commit in sorted(commits, key=lambda c: (place[c.hotkey], c.hotkey in late, chain.lot(beacon, c.hotkey))):
+    for commit in sorted(commits, key=lambda c: (last if c.hotkey in late else c.block, c.hotkey in late, chain.lot(beacon, c.hotkey))):
         for finding in commit.hashes:
             if (commit.hotkey, finding) not in opened or failed[commit.hotkey] >= MAX_FAILED:
                 continue
@@ -219,7 +244,7 @@ def settle(window: int, commits: Iterable[chain.Commit], reveals: Iterable[Revea
             listed = listing.current(reveal.target, last)
             if listed.version != target.digest or target.digest in won:
                 continue
-            receipt = _test(test, target, reveal, beacon)
+            receipt = _test(test, target, reveal, beacon, False, commit.block)
             if receipt is None:
                 continue
             if receipt.verdict == "accepted":
@@ -228,17 +253,32 @@ def settle(window: int, commits: Iterable[chain.Commit], reveals: Iterable[Revea
                 failed[commit.hotkey] = MAX_FAILED
             else:
                 failed[commit.hotkey] += 1
-            out.append(Record(window, commit.hotkey, target.digest, place[commit.hotkey], chain.lot(beacon, commit.hotkey), receipt))
+            out.append(Record(window, commit.hotkey, target.digest, commit.block, chain.lot(beacon, commit.hotkey), receipt, late=commit.hotkey in late))
     return Round(window, tuple(out), tuple(sorted(h for h, n in closed_locks.items() if n)))
+
+
+def credits(records: Iterable[Record], listing: Listing, block: int) -> dict[str, ledger.Credit]:
+    """What each finding is worth at a block."""
+    records, events = list(records), []
+    waiting = [r for r in records if r.receipt.verdict == "needs_maintainer" and not r.retest_of]
+    answered = {f: chain.bounds(chain.window_of(b))[1] for b, f in sorted((*listing.confirmed, *listing.declined), reverse=True)}
+    for r in records:
+        start = listing.accepts(r, block)
+        if start is None:
+            continue
+        if r.receipt.verdict == "accepted":
+            for first in waiting:
+                if first.version == r.version and first.line < r.line:
+                    start = max(start, min(answered.get(first.receipt.finding, block + 1), chain.bounds(r.window)[1] + HOLD))
+        if start <= block:
+            events.append(ledger.Accepted(start, r.receipt.target, r.version, r.receipt.finding, r.hotkey, r.committed, r.lot, r.behind))
+    return ledger.build([*listing.targets, *listing.cancelled, *events])
 
 
 def weights(window: int, history: Iterable[Round], listing: Listing, burn_key: str) -> dict[str, int]:
     """Whole-number weights by hotkey as of the last block of a window."""
     block = chain.bounds(window)[1]
-    events = [ledger.Accepted(start, r.receipt.target, r.version, r.receipt.finding, r.hotkey, r.committed, r.lot)
-              for past in history for r in past.records if (start := listing.accepts(r, block)) is not None]
-    credits = ledger.build([*listing.targets, *listing.cancelled, *events])
-    return ledger.as_u16(*ledger.weights(credits, block), burn_key)
+    return ledger.as_u16(*ledger.weights(credits((r for past in history for r in past.records), listing, block), block), burn_key)
 
 
 def fingerprints(history: Iterable[Round]) -> dict[int, str]:

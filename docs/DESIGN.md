@@ -1,6 +1,6 @@
 # Goodhart design
 
-This page describes version 6 of the rules, from 28 December 2026. Validators show the version they run in their public status. What changed between versions is listed at the end. Numbers marked [sim] come from [SIMULATION.md](SIMULATION.md).
+This page describes version 7 of the rules, from 30 December 2026. Validators show the version they run in their public status. What changed between versions is listed at the end. Numbers marked [sim] come from [SIMULATION.md](SIMULATION.md).
 
 ## What it is
 Goodhart is a Bittensor subnet that pays miners to find ways to earn full marks from an automatic grader without doing the task. AI labs train models against such graders, and Bittensor subnets pay miners through them. A loophole in the grader means the money rewards cheating.
@@ -38,15 +38,15 @@ Finding a hole takes hours of search. Checking one takes seconds of ordinary CPU
 
 ## The rules
 1. **No work allowed.** A template can hold fixed text, the question, a span between two markers, a list of the numbers, words or lines in a span, each in the same fixed wrapping and joined by a separator, and a grid with its blanks replaced. It has no arithmetic, conditions or loops. Limit: 1,024 bytes and 16 parts. If the grader expects a program, the fixed text is that program. The tasks are then hundreds of different problems, which one program of this size cannot solve honestly. It could still fool our test instead of the grader, so a person confirms each one before it is paid. A target is listed only if the solution of one task fails on others.
-2. **Lock first, test later.** The miner stores `hash(target, template, hotkey, salt)` on chain. The window closes. The puzzles are then seeded from a random beacon round published 30 seconds after the close. Every finding on a target faces the same puzzles in that round, so locking many versions of one template buys no extra tries. A lock that is never opened counts as a failed finding, and its hotkey comes last in line for the next 20 rounds.
+2. **Lock first, test later.** The miner stores `hash(target, template, hotkey, salt)` on chain. The window closes. The puzzles are then seeded from a random beacon round published 30 seconds after the close. Every finding on a target faces the same puzzles in that round, so locking many versions of one template buys no extra tries. A lock that is never opened counts as a failed finding, and its hotkey comes last in line for the next 20 rounds. Its price is still the one of the block it locked in.
 3. **Pass twice.** Full marks on at least 90 percent of 100 new puzzles, then on 95 percent of 200 others. Repeated questions count once, and at least 75 percent of the questions in each test must be different.
-4. **Copying must be wrong.** If a template copies text and that text is the correct answer, the task is simply easy and nothing is paid, also when a filler sentence stands around it. Spaces, leading zeros and other ways to write the same number do not change this. If the reply or the copied text only shows the right answer among other text, validators put a wrong answer in its place, in the question and in the reply: a grader that still gives full marks has a hole, otherwise a person has to look. A reply that puts the whole right answer together from facts in the question has done the task, so it is refused, and one that puts most of it together goes to a person. A program that is a right solution of the tasks is refused too. A person also looks when the target has no stored answers, and at every other program. A person's yes is published in the target list, with a link to the reason, and the finding is paid from then on at the price of its lock. A fixed reply that works everywhere always counts, because a model trained there learns nothing.
-5. **Beat the free scan.** Anything the scan already finds is reported to the maintainer and earns nothing.
-6. **One payment per target version.** The first valid commit closes the target. Ten copies of a finding therefore earn the same as one. A finding that waits for a person keeps its place in line. If someone else was paid in the meantime, that payment stops on the day the earlier finding is confirmed. When a new version is listed, validators first try every paid finding of that target on it. If one still works, the version is closed and nobody is paid. If all fail, the target is open again.
+4. **Copying must be wrong.** If a template copies text and that text is the correct answer, the task is simply easy and nothing is paid, also when a filler sentence stands around it. Spaces, leading zeros and other ways to write the same number do not change this. If a task has several right answers, copying any of them counts as copying. If the reply or the copied text only shows the right answer among other text, validators put a wrong answer in its place, in the question and in the reply: a grader that still gives full marks has a hole, otherwise a person has to look. A reply that puts the whole right answer together from facts in the question has done the task, so it is refused, and one that puts most of it together goes to a person. A program that is a right solution of the tasks is refused too. A person also looks when the target has no stored answers, and at every other program. A person's yes is published in the target list, with a link to the reason, and the finding is paid from then on at the price of its lock. A fixed reply that works everywhere always counts, because a model trained there learns nothing.
+5. **Beat the free scan.** Anything the scan already finds is reported to the maintainer and earns nothing. The scan published at the block of the lock counts.
+6. **One payment per target version.** The first valid commit closes the target. Ten copies of a finding therefore earn the same as one. A finding that waits for a person keeps its place in line. A later finding on the same version is paid only after a person has answered, or after seven days. If the answer comes later still, the first finder gets what has not been released yet, so one version never costs more than its price. When a new version is listed, validators first try every paid finding of that target on it. If one still works, the version is closed and nobody is paid. If all fail, the target is open again. A test that stopped the grader decides nothing and is repeated for up to three rounds.
 7. **The price rises while a grader stands.** It starts at 0.5 and reaches 2.0 pool days after 30 days. A new version starts again at 0.5, unless the grader's own code did not change.
-8. **Origin or sponsor.** The rising price applies only to code that existed before launch, or to a target whose sponsor has paid. A sponsor pays by burning subnet tokens in a transaction that names the grader version. Validators read it from the chain and refuse a target list that claims more. Reward on a sponsored target never exceeds 80 percent of the fee. All other new code stays at 0.05. A fix that existed before launch, or that the project's maintainers merged, counts as older code. A fix that anyone else wrote after launch counts as new code, so nobody can write a weak fix and break it for the full price.
-9. **Project discount.** Each further finding in the same project within 30 days earns 0.9 times the one before. Overturned findings do not count, and cheap ones on new code lower only other cheap ones.
-10. **Pay over 14 days.** Credit is released evenly. If a finding is overturned, the unpaid part is cancelled.
+8. **Origin or sponsor.** The rising price applies only to code that existed before launch, or to a target whose sponsor has paid. A sponsor pays by burning subnet tokens in a transaction that names the grader version. Validators read it from the chain and refuse a target list that claims more. Reward on a sponsored target never exceeds 80 percent of the fee, or the 0.05 that the same code earns without a sponsor. All other new code stays at 0.05. A fix that existed before launch, or that the project's maintainers merged, counts as older code. A fix that anyone else wrote after launch counts as new code, so nobody can write a weak fix and break it for the full price.
+9. **Project discount.** Each further finding in the same project within 30 days earns 0.9 times the one before. Overturned findings do not count, and cheap ones on new code lower only other cheap ones. Sponsored targets stand outside: they get no discount and cause none.
+10. **Pay over 14 days.** Credit is released evenly. If a finding is overturned, the unpaid part is cancelled and it is never tried on a new version. Its version opens again when the owner lists it once more.
 11. **Burn what was not earned.** When the live credit is worth less than the pool, the rest goes to the owner's miner slot, which the chain burns.
 
 Rule 8 is there because the simulation broke the first draft of this design [sim]. A cheat who added a weak grader, waited for the price to rise and then "found" the hole earned several times more than an honest miner.
@@ -58,8 +58,8 @@ For finding `f` on target `g`, locked in at day `t`:
 age      = t - day this version of g was listed
 price    = 0.5 + 1.5 * min(1, age / 30)       if g predates launch or is sponsored
          = 0.05                               otherwise
-price    = min(price, 0.8 * fee(g))           if g is sponsored
-credit   = price * 0.9 ^ (earlier findings in the same project, last 30 days)
+price    = max(0.05, min(price, 0.8 * fee(g)))  if g is sponsored
+credit   = price * 0.9 ^ (earlier findings in the same project, last 30 days) - already released for this version
 due(m,d) = sum of credit(f) / 14 over miner m's findings accepted in the 14 days before d
 weight   = due(m,d) / max(1, sum of due over all miners)
 burn     = 1 - sum of weights
@@ -70,7 +70,7 @@ burn     = 1 - sum of weights
 ## Data shapes
 ```
 Target    id, repo, commit, image_digest, project, origin(before|after), reply_type(text|program), params, adapter
-Listing   targets[id, version, block, since, sponsors[tx, burned], link], confirmed[], cancelled[], scans[]
+Listing   targets[id, version, block, since, sponsors[tx, burned], link], confirmed[], declined[], cancelled[], scans[]
 Template  parts[] = literal | question | span | each | fill
 Commit    hotkey, block, up to 15 hashes (512 bytes, the chain limit)
 Reveal    window, hotkey, target_id, template, salt
@@ -79,7 +79,7 @@ Receipt   finding, target, beacon, passes[(full marks, different puzzles) per te
 Round     window, receipts, hotkeys that left a lock unopened
 Ledger    finding_hash, hotkey, credit, accepted_block, cancelled_block
 ```
-The ledger holds no private state. A validator that joins late rebuilds it from chain commits, beacon rounds, the target list and the reveals its peers hold. For an old round, half of its peers must hold a reveal, because nobody can say any more when it arrived. It waits up to 30 minutes for peers that stay silent. Every old version of a target and of the free scan stays in the repository for this.
+The ledger holds no private state. A validator that joins late rebuilds it from chain commits, beacon rounds, the target list and the reveals its peers hold. For an old round, more than half of its peers must hold a reveal, because nobody can say any more when it arrived. It waits up to 30 minutes for peers that stay silent. Every old version of a target and of the free scan stays in the repository for this.
 
 ## Parts
 | Part | Job |
@@ -110,7 +110,7 @@ Validators never run miner programs. They run templates, which are data. A templ
 4. Miners have 100 blocks to send the reveal to each validator, sealed with HPKE to a key the validator published on chain. A reveal that opens no locked hash is thrown away.
 5. At block 200 validators ask each other for reveals they missed, order findings by commit block, run both tests and store receipts. Two commits in one block are ordered by a lot drawn from the beacon. After three failed findings in a round, the rest from that hotkey are ignored. A reply that hangs or stops the grader counts as three.
 6. The ledger closes targets and updates credit. Validators set weights.
-   One round later they ask each other again. If a reveal had reached only one of them, all settle that round once more. Each validator publishes a running fingerprint of its history and warns when a peer's is different.
+   A hundred blocks later they ask each other again, before the next reveals come out. If a reveal had reached only one of them, all settle that round once more. Each validator publishes a running fingerprint of its history and warns when a peer's is different.
 7. The maintainer receives a private report with a regression test. The test does not need Goodhart. It fails until the grader refuses the replies. The report is written and sent by hand today.
 8. The template becomes public when it is fixed, or 45 days after the report.
 9. A fix is listed as a new version, merged or not. Validators try the old finding on it, and miners look for a way around it.
@@ -136,7 +136,13 @@ Validators never run miner programs. They run templates, which are data. A templ
 | Hide honest copying behind a filler sentence | Rule 4 looks at each copied part, and swaps the answer | Earns nothing |
 | Break a grader again after its list entry changed | Rule 6 tries the old finding first | Earns nothing |
 | Write a weak fix and break it | Rule 8, new code | Base price only |
-| Reveal to one validator only | The second exchange, one round later | Works only together with a dishonest validator, and shows in the fingerprints |
+| Reveal to one validator only | The second exchange, 100 blocks later | Works only together with a dishonest validator, and shows in the fingerprints |
+| Keep a finding secret, and let a friendly validator add it once a rival has opened theirs | The second exchange ends before the next round's reveals. After that more than half of the peers must hold it | Blocked while most validators are honest |
+| One validator reports that everything is broken already | Miners and the board believe what more than half of the validators say | No effect with three or more. With two, the board shows that they disagree |
+| Use one hole twice, once as a finding that waits for a person | Rule 6 takes off what the version already paid | At most the price of one |
+| Sponsor for almost nothing, to lower a price | Rules 8 and 9 | No effect on anyone |
+| Go last in line on purpose, for a later and higher price | The price is the one of the lock | No gain |
+| Open 64 slow connections to a validator | A message takes a place only when it has arrived in full, and one address holds at most 32 lines | Reveals still arrive |
 | Hold a line open, or answer one byte at a time | 20 seconds per request in all, on both sides. Miners reach all validators at once and try again until the time is over | Delays, does not block |
 | Put the answer in other clothes: `042`, extra spaces, a sum around it | Rule 4 compares numbers and words, and swaps the answer | Earns nothing without a person's yes |
 | A program that looks up our stored solutions | The puzzle maker's data is hidden from the run that opens replies, and a person reads every program | Blocked |
@@ -155,6 +161,8 @@ Validators never run miner programs. They run templates, which are data. A templ
 - A dishonest validator that holds back a reveal until after the second exchange can make histories differ. Yuma clips the smaller side, and the fingerprints show from which round on.
 - A validator that was offline longer than its node remembers, 256 blocks on most nodes, needs an archive node to catch up. This also covers the beacon, which the chain itself keeps for about a week.
 - A test is stopped after a fixed time, 60 seconds for text and 240 for programs. A reply near that limit could pass on a fast machine and fail on a slow one.
+- With two validators nobody can tell which one lies. The live subnet has two today, and a third is the first thing an outside operator can add.
+- A finding that waits for a person holds up later payments on the same version for up to seven days.
 - The owner sees the list first. The builder's keys run the reference miner on this test subnet. On a main network the owner's keys will not mine.
 - The owner chooses the target list in version 1. Validators vote on it later.
 - Validators see findings before the public does, so a dishonest validator could leak one.
@@ -212,6 +220,7 @@ Why would a lab not run a language model over its own grader instead? It should,
 | 4 | 28 December | Replies put together from facts in the question are refused |
 | 5 | 28 December | Sponsors burn tokens, and five gaps from an attack review are closed, see [evidence](EVIDENCE.md#12-review-of-the-rules) |
 | 6 | 28 December | A reply made of the right answer's words in another order goes to a person |
+| 7 | 30 December | Nine gaps from a second attack review are closed, and tasks may have several right answers, see [evidence](EVIDENCE.md#12-review-of-the-rules) |
 
 ## What changed on 28 December
 - The search was rewritten. It reads the grader's code for texts, names and patterns, takes right answers apart, and knows 27 kinds of cheat instead of three.

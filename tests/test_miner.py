@@ -48,6 +48,17 @@ def test_a_miner_can_bring_its_own_search(working):
     assert len(TARGETS) == 3
 
 
+def test_one_validator_cannot_stop_the_search(working, monkeypatch):
+    make, folder, _ = working
+    (folder / "p__a.json").write_text(template("good"))
+    honest, liar = {"won": [], "waiting": []}, {"won": [[t.id, t.digest] for t in TARGETS.values()], "waiting": []}
+    for said, found in (((honest, liar), {"p/a"}), ((honest, honest, liar), {"p/a"}), ((liar, liar, honest), set()), ((liar,), set())):
+        m = make()
+        m.chain.validators = lambda: {str(i): (b"", i) for i in range(len(said))}
+        monkeypatch.setattr(miner.transport, "status", lambda i: said[i])
+        assert set(m.open_findings()) == found
+
+
 def test_a_cheat_locks_its_templates_without_a_test(working):
     from neurons import cheats
 

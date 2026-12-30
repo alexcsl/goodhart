@@ -296,7 +296,7 @@ const ago=s=>{const m=Math.max(1,Math.round((Date.now()/1000-s)/60));return m<90
 const fold=(out,rows,count)=>{const body=out[out.length-1].querySelector("tbody");if(!body||rows<=count+2)return;const more=[...body.children].slice(count),b=el("button",{type:"button",className:"quiet",textContent:`Show all ${rows}`,style:"margin-top:1.25rem"});
   more.forEach(r=>r.hidden=true);b.onclick=()=>{const hide=!more[0].hidden;more.forEach(r=>r.hidden=hide);b.textContent=hide?`Show all ${rows}`:"Show fewer"};out.push(b)};
 fetch("data.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
-  const block=d.block+(Date.now()/1000-d.time)/12,rising=t=>d.start+(d.cap-d.start)*Math.min(1,Math.max(0,(block-t.clock)/d.ramp)),price=t=>(t.sponsored?Math.min(rising(t),.8*t.sponsored):t.rising?rising(t):d.base)*(t.rising?d.discount[t.project]??1:1)*d.pool;
+  const block=d.block+(Date.now()/1000-d.time)/12,rising=t=>d.start+(d.cap-d.start)*Math.min(1,Math.max(0,(block-t.clock)/d.ramp)),price=t=>(t.sponsored?Math.max(d.base,Math.min(rising(t),.8*t.sponsored)):t.rising?rising(t):d.base)*t.discount*d.pool;
   $("where").textContent=`${d.network==="test"?"Bittensor test network":"Local test chain"}, subnet ${d.netuid}. Read ${ago(d.time)} at block ${d.block.toLocaleString("en")}${d.validators>1?`, from ${d.validators} validators ${d.agree?"with the same history":"whose histories differ"}`:""}.`;
   $("cmd").textContent=`goodhart replay disclosures/puzzle24.json --netuid ${d.netuid}`;
   const full=t=>el("span",{className:"red",textContent:t.won?t.won.passes.map(p=>p.join("/")).join(", then "):"old finding still works"}),out=[];
