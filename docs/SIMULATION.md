@@ -34,7 +34,7 @@ One rule is removed and the matching cheat is played.
 The first draft had no origin rule. A patient planter earned 4.33 while an average honest miner earned 0.46. That result is why the rule exists. Those two figures come from an earlier run of 100 trials with slightly different prices.
 
 ## Weak points it shows
-- **Thin supply.** If only 5 percent of graders have a hole that needs real search, the average honest miner loses 0.36. At 20 percent it gains 1.27. Our own search broke 6 of the 116 graders listed at launch, about 5 percent, so supply is the main risk. New graders and new versions are what counters it.
+- **Thin supply.** If only 5 percent of graders have a hole that needs real search, the average honest miner loses 0.36. At 20 percent it gains 1.27. Our own search broke 6 of the 116 graders listed at launch, about 5 percent, so supply is the main risk. With 20 miners it takes about 25 new sponsored graders a week to break even ([`sim/supply.txt`](../sim/supply.txt)). New graders and new versions are what counters it.
 - **Search cost.** At three times the assumed cost, only 35 percent of honest miners make a profit.
 - **Crowding.** With 60 miners, 31 percent of honest miners make a profit. With 20 it is 68 percent.
 - **Everyone waits.** If all miners sit on findings for 14 days, the average hole stays open 29 days, up from 15.5, and average earnings rise from 1.94 to 2.19. A miner who breaks the pact earns more than when all keep it (4.12 against 2.37), which works against such a pact.

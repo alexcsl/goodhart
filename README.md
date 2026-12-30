@@ -60,11 +60,11 @@ Miners have one job. Finding a hole takes hours of search or a good idea, and ch
 | False alarms | none in the search of 130 public graders and fixes, 6 on 168 sound graders in the exam, all corrected, and none on the 24 written to provoke them. Five more "sound" ones turned out to have a hole their author had not seen |
 | Blind exam | 131 of 168 hidden holes found at first sight. On the first 120 it was 93, and 74 by the version of the day before |
 | Cheats in simulation | [ten strategies](docs/SIMULATION.md), none beats honest work |
-| Review by attackers | [five reviews by other AI models](docs/EVIDENCE.md#12-review-of-the-rules) found 26 gaps, all closed, each with a test |
+| Review by attackers | [six reviews by other AI models](docs/EVIDENCE.md#12-review-of-the-rules) found 33 gaps. 32 are closed, each with a test, and [the open one is listed](docs/DESIGN.md#known-limits) |
 | Lying validator on a local chain | with 24% of the stake it changed nothing and earned nothing |
 | Hostile replies | 13 kinds contained in the sealed container |
 
-The weak point is supply. If only 5 percent of graders have a hole that needs real search, honest miners lose money in the simulation. New graders, new versions and sponsors counter that, so growth depends on people who list their graders.
+The weak point is supply. If only 5 percent of graders have a hole that needs real search, honest miners lose money in the simulation. New graders, new versions and sponsors counter that, so growth depends on people who list their graders. With 20 miners it takes about 25 new ones a week: [how we want to get there](docs/GTM.md).
 
 ## Run it
 ```

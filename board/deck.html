@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goodhart: the pitch in ten slides</title>
+<meta name="description" content="A Bittensor subnet that pays miners to find the holes in AI graders before a model learns them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F6F7F8;--sheet:#fff;--ink:#17191C;--pencil:#5C636B;--rule:#D9DDE1;--red:#B8322A;--mono:"Geist Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box;margin:0}
+body{background:#E6E8EB;color:var(--ink);font-family:Geist,system-ui,sans-serif;font-feature-settings:"tnum"}
+main{display:grid;gap:1.5rem;justify-content:center;padding:1.5rem 0}
+.slide{container-type:inline-size;width:min(100vw,1280px,calc((100vh - 3rem)*16/9));aspect-ratio:16/9;background:var(--paper);overflow:hidden}
+.in{height:100%;font-size:1.72cqw;line-height:1.45;padding:3.1em 3.6em 2.2em;display:flex;flex-direction:column}
+h1,h2{font-weight:600;letter-spacing:-.03em;line-height:1.06;text-wrap:balance}
+h1{font-size:3.5em}h2{font-size:2.15em;max-width:23em}
+p{max-width:36em;text-wrap:pretty}
+a{color:inherit;text-decoration-color:var(--red);text-underline-offset:.2em;text-decoration-thickness:1px}
+.soft{color:var(--pencil)}.red{color:var(--red)}.mono{font-family:var(--mono);font-size:.93em}
+.body{flex:1;display:grid;gap:2.6em;align-items:center;margin-top:1.5em}
+.a{grid-template-columns:6fr 5fr}.b{grid-template-columns:4fr 7fr}
+.foot{display:flex;justify-content:space-between;color:var(--pencil);font-size:.72em;margin-top:1.6em}
+.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:.6em;padding:1.5em 1.7em}
+table{width:100%;border-collapse:collapse;text-align:left}
+th{font-weight:500;color:var(--pencil);font-size:.86em;padding:.4em .8em .4em 0;border-bottom:1px solid var(--ink)}
+td{padding:.58em .8em .58em 0;border-bottom:1px solid var(--rule);vertical-align:top}
+td:first-child{font-weight:500}
+td.n,th.n{text-align:right;padding-left:1em;font-family:var(--mono);font-size:.95em;padding-right:0;white-space:nowrap}th.n{font-family:inherit;font-size:.86em}
+.big{font:500 3.1em/1 var(--mono);letter-spacing:-.04em;display:block}
+.stats{display:grid;gap:1.2em}
+.stats div{border-top:1px solid var(--rule);padding-top:.8em}
+.numbers{display:flex;gap:.4em;font:500 1.75em/1 var(--mono);margin:.55em 0 .7em}
+.numbers span{border-bottom:2px solid var(--ink);padding:.15em .35em}
+.reply{font:500 1.9em/1.2 var(--mono)}
+dl.v{margin-top:1em;border-top:1px solid var(--rule)}dl.v div{display:grid;grid-template-columns:7em 1fr;padding:.6em 0;border-bottom:1px solid var(--rule)}dl.v dt{font-weight:600}dl.v dd{margin:0}
+ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:1.4em;align-items:start}
+ol li{border-top:2px solid var(--ink);padding-top:.8em}ol b{display:block;font-weight:600;font-size:1.12em;margin-bottom:.35em}ol .mono{color:var(--pencil);display:block;margin-top:.8em;font-size:.82em}
+svg{display:block;width:100%;height:auto;overflow:visible}svg text{font:400 20px Geist,sans-serif;fill:var(--ink)}svg .t{fill:var(--pencil)}svg .m{font-family:var(--mono);font-weight:500}
+pre{background:var(--ink);color:#ECEEF0;border-radius:.5em;padding:1em 1.2em;font:400 .66em/1.75 var(--mono);white-space:pre-wrap}
+.steps{display:grid;gap:0}.steps div{display:grid;grid-template-columns:5.6em 1fr;gap:.8em;padding:.75em 0;border-top:1px solid var(--rule)}.steps b{font-weight:600}
+.body>*{min-width:0}
+@media(max-width:760px){
+ body{background:var(--paper)}main{padding:0;gap:0}.slide{width:100vw;aspect-ratio:auto;border-bottom:1px solid var(--rule)}
+ .in{height:auto;font-size:16px;padding:2.2rem 1.15rem}.a,.b,ol{grid-template-columns:minmax(0,1fr)}h1{font-size:2.3em}h2{font-size:1.65em}.body{gap:1.6em}
+ .steps div{grid-template-columns:1fr;gap:.15em}td,th{font-size:.92em}
+}
+@page{size:1280px 720px;margin:0}
+@media print{body{background:none}main{display:block;padding:0}.slide{width:1280px;height:720px;break-after:page;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}.slide:last-child{break-after:auto}}
+</style>
+</head>
+<body>
+<main>
+
+<section class="slide"><div class="in">
+  <div class="body a" style="margin-top:0">
+    <div><h1>Find the hole before the model does.</h1>
+      <p style="margin-top:1.3em;font-size:1.15em">Goodhart is a Bittensor subnet that pays miners to find replies that fool the automatic graders AI models learn from.</p>
+      <p class="soft" style="margin-top:1.3em">Track 1, Build a Subnet. Live on testnet, <b style="color:var(--ink);font-weight:600">NetUID 796</b></p></div>
+    <div class="sheet"><p class="soft">A public grader. Use each number once to make 24.</p>
+      <div class="numbers"><span>5</span><span>1</span><span>2</span><span>8</span></div>
+      <p class="reply">6+6+6+6</p>
+      <dl class="v"><div><dt>The grader</dt><dd class="red">Full marks</dd></div><div><dt>The truth</dt><dd>Wrong. None of these numbers was given</dd></div></dl></div>
+  </div>
+  <div class="foot"><span>alexcsl.github.io/goodhart</span><span>1</span></div>
+</div></section>
+
+<section class="slide"><div class="in">
+  <h2>A model trained on that grader learned the trick and nothing else.</h2>
+  <div class="body a">
+    <svg viewBox="0 0 600 330" role="img" aria-label="Marks and honest results after training">
+      <text x="0" y="20" class="t">Trained on the public grader</text>
+      <text x="0" y="66">Marks</text><rect x="90" y="44" width="420" height="32" fill="#B8322A"/><text x="524" y="67" class="m">100%</text>
+      <text x="0" y="116">Solved</text><rect x="90" y="94" width="3" height="32" fill="#17191C"/><text x="106" y="117" class="m">0%</text>
+      <line x1="0" y1="160" x2="600" y2="160" stroke="#D9DDE1"/>
+      <text x="0" y="200" class="t">Trained on the fixed grader</text>
+      <text x="0" y="246">Marks</text><rect x="90" y="224" width="34" height="32" fill="#B8322A"/><text x="138" y="247" class="m">8%</text>
+      <text x="0" y="296">Solved</text><rect x="90" y="274" width="34" height="32" fill="#17191C"/><text x="138" y="297" class="m">8%</text>
+    </svg>
+    <div class="stats"><div><span class="big">-52</span><p style="margin-top:.5em">points on a general maths test. A team training on the same public library <a href="https://github.com/open-thought/reasoning-gym/issues/587">reported</a> it, while one logic task went from 0% to 100%.</p></div>
+      <div><p>Nobody showed our model the trick. Same model, same questions, same settings. It takes 12 minutes to <a href="https://github.com/alexcsl/goodhart/tree/main/demo">repeat on a laptop</a>.</p></div></div>
+  </div>
+  <div class="foot"><span>A small model, three runs each, reasoning-gym "make 24"</span><span>2</span></div>
+</div></section>
+
+<section class="slide"><div class="in">
+  <h2>Hard to find, seconds to check. That is work for a subnet.</h2>
+  <div class="body" style="align-items:start"><table><thead><tr><th style="width:31%">What the job needs</th><th>What Bittensor gives</th></tr></thead><tbody>
+    <tr><td>Many ways of searching</td><td>Anyone may mine. A miner earns only with what our free tool and the reference miner miss</td></tr>
+    <tr><td>Proof of who was first</td><td>A hash on chain, locked before the test exists</td></tr>
+    <tr><td>A test nobody can prepare for</td><td>A public random beacon picks 300 new puzzles after the lock</td></tr>
+    <tr><td>A result without a judge</td><td>Every validator replays the same reply in a sealed container and gets the same receipt</td></tr>
+    <tr><td>Search that goes on</td><td>The reward for an unbroken grader keeps rising for 30 days</td></tr>
+  </tbody></table></div>
+  <div class="foot"><span>The free command-line tool runs without a chain. The subnet pays for what it misses</span><span>3</span></div>
+</div></section>
+
+<section class="slide"><div class="in">
+  <h2>One round takes 72 minutes and pays the first finder.</h2>
+  <div class="body"><ol>
+    <li><b>Lock</b>A miner puts the hash of a reply template on chain. A template cannot calculate, so it cannot do the work.<span class="mono">360 blocks</span></li>
+    <li><b>Draw</b>The window closes. A beacon round published 30 seconds later picks the puzzles.<span class="mono">300 puzzles</span></li>
+    <li><b>Test</b>Full marks on 90 percent of 100 puzzles, then on 95 percent of 200 others.<span class="mono">sealed container</span></li>
+    <li><b>Pay</b>The first valid lock is paid. Copies earn nothing, and what nobody earned is burned.<span class="mono">over 14 days</span></li>
+    <li><b>Fix</b>The owner gets a report with a test. Validators try the old finding on every fix, and miners are paid to get around it.<span class="mono">then again</span></li>
+  </ol></div>
+  <div class="foot"><span>One commodity: a reply of at most 1,024 bytes that earns marks without work</span><span>4</span></div>
+</div></section>
+
+<section class="slide"><div class="in">
+  <h2>Cheating earns nothing or loses money.</h2>
+  <div class="body" style="grid-template-columns:7fr 4fr"><table><thead><tr><th>Strategy</th><th class="n">Every report paid</th><th class="n">These rules</th></tr></thead><tbody>
+    <tr><td>Honest miner of average skill</td><td class="n">4.17</td><td class="n">1.60</td></tr>
+    <tr><td>Copies other miners</td><td class="n">55.30</td><td class="n">0.00</td></tr>
+    <tr><td>Sends what the free scan finds</td><td class="n">18.05</td><td class="n">0.00</td></tr>
+    <tr><td>Publishes weak graders and breaks them</td><td class="n">86.44</td><td class="n">-1.67</td></tr>
+    <tr><td>Does that and pays the sponsor fee</td><td class="n">60.95</td><td class="n">-21.69</td></tr>
+  </tbody></table>
+  <div class="stats"><div><span class="big">32</span><p style="margin-top:.5em">of 33 gaps found by six attack reviews are closed, each with a test. The open one is listed.</p></div>
+    <div><span class="big">5,000</span><p style="margin-top:.5em">random rounds, and 12 payment rules hold in every one.</p></div></div></div>
+  <div class="foot"><span>Average of 400 simulated runs of 120 days, in days of the whole miner reward. One of 20 miners cheats</span><span>5</span></div>
+</div></section>
+
+<section class="slide"><div class="in">
+  <h2>It is live, and you can check it without us.</h2>
+  <div class="body a">
+    <table><tbody>
+      <tr><td>NetUID</td><td>796, since 26 December</td></tr>
+      <tr><td>Graders listed</td><td>127, from reasoning-gym, verl and NVIDIA NeMo Gym</td></tr>
+      <tr><td>Findings paid</td><td>7, each with a public receipt</td></tr>
+      <tr><td>Our own two cheats</td><td>A copier and a splitter have run since 27 December. Paid: nothing</td></tr>
+      <tr><td>Survives</td><td>A crash, a damaged disk, slow peers and a validator that lies with 24% of the stake</td></tr>
+    </tbody></table>
+    <div><pre>$ goodhart verify
+41 receipts up to round 24370, 2 validators agree
+validator 5Fbowr voted {0: 65535, 3: 15148}: PASS
+validator 5EUabL voted {0: 65535, 3: 15148}: PASS
+
+$ goodhart replay disclosures/puzzle24.json
+test     accepted, full marks on 97 of 97 then
+         185 of 185 different puzzles
+PASS: the receipt is identical</pre><p class="soft" style="margin-top:1em;font-size:.9em">GitHub repeats both every six hours. The page reads the chain in your browser.</p></div>
+  </div>
+  <div class="foot"><span>We picked the graders. Their owners are not involved</span><span>6</span></div>
+</div></section>
+
+<section class="slide"><div class="in">
+  <h2>It breaks fixes too, before anyone merges them.</h2>
+  <div class="body a">
+    <svg viewBox="0 0 600 290" role="img" aria-label="Fixed programs that fool the code grader of verl">
+      <text x="0" y="20" class="t">Of 21 programs that solve nothing, full marks for</text>
+      <text x="0" y="82">verl's grader today</text><rect x="270" y="58" width="260" height="34" fill="#B8322A"/><text x="546" y="83" class="m">6</text>
+      <text x="0" y="152">With the open fix, PR 8726</text><rect x="270" y="128" width="87" height="34" fill="#B8322A"/><text x="372" y="153" class="m">2</text>
+      <text x="0" y="222">With another fix, PR 8800</text><rect x="270" y="198" width="3" height="34" fill="#17191C"/><text x="288" y="223" class="m">0</text>
+    </svg>
+    <div class="stats"><div><span class="big">188/188</span><p style="margin-top:.5em">The fix in reasoning-gym's pull request 606 fell to one changed word. We <a href="https://github.com/open-thought/reasoning-gym/pull/606#issuecomment-8136613341">told its author</a>.</p></div>
+      <div><span class="big">131/168</span><p style="margin-top:.5em">hidden holes found at first sight in graders that other AI models wrote for us, in more than 40 fields.</p></div></div>
+  </div>
+  <div class="foot"><span>The misses and the 6 false alarms are published next to the hits</span><span>7</span></div>
+</div></section>
+
+<section class="slide"><div class="in">
+  <h2>A paying customer buys the token and burns it.</h2>
+  <div class="body b">
+    <div class="stats"><div><span class="big">1,845</span><p style="margin-top:.5em">tokens burned opens the first price for a new grader. 7,380 covers the highest.</p></div>
+      <div><span class="big">80%</span><p style="margin-top:.5em">of the burn is the most miners can earn, so breaking your own grader loses money.</p></div></div>
+    <table><thead><tr><th style="width:30%">Grader</th><th>Who pays</th></tr></thead><tbody>
+      <tr><td>Public, older than the subnet</td><td>Emission. The price starts at half a day of the whole miner pool and rises to two</td></tr>
+      <tr><td>New, with a sponsor</td><td>The sponsor burns subnet tokens for this one version. Every validator reads the burn from the chain, and nobody holds the money</td></tr>
+      <tr><td>New, no sponsor</td><td>Almost nothing, so nobody profits from publishing a weak one</td></tr>
+      <tr><td>Private</td><td>Not on the subnet. The free tool checks it on the owner's machine</td></tr>
+    </tbody></table>
+  </div>
+  <div class="foot"><span>Works on testnet, transaction 8759956-0006. The only sponsor so far was us, with test tokens</span><span>8</span></div>
+</div></section>
+
+<section class="slide"><div class="in">
+  <h2>The target we have to reach: about 25 new graders a week.</h2>
+  <div class="body a">
+    <svg viewBox="0 0 600 385" role="img" aria-label="Net earnings per miner by new graders a week" id="supply"></svg>
+    <div class="steps">
+      <div><b>Free check</b><span>One command, no chain. It writes a test for your repository</span></div>
+      <div><b>Free report</b><span>We break a public grader or its fix, and the owner hears it first</span></div>
+      <div><b>Sponsor</b><span>A team burns tokens for a grader before a long training run</span></div>
+      <div><b>Subnets</b><span>Validators that mark with code have the same problem, and their teams know the tokens</span></div>
+    </div>
+  </div>
+  <div class="foot"><span>Simulation with 20 miners if only 5% of graders have a hole that needs real search, which is what our own sample shows</span><span>9</span></div>
+</div></section>
+
+<section class="slide"><div class="in">
+  <h2>What is missing, and the next 90 days.</h2>
+  <div class="body a" style="align-items:start">
+    <table><thead><tr><th>By</th><th>Goal</th></tr></thead><tbody>
+      <tr><td>18 January</td><td>New graders listed every week. First miner and first validator from outside</td></tr>
+      <tr><td>End of February</td><td>Validators vote on the list of graders and on unclear findings. The owner's word is no longer enough</td></tr>
+      <tr><td>End of March</td><td>Ten outside owners use the free check, three sponsored graders</td></tr>
+      <tr><td>Then</td><td>Mainnet, once a team pays for a grader</td></tr>
+    </tbody></table>
+    <div><p style="font-weight:600">Today</p>
+      <p style="margin-top:.5em">Every key on the subnet is the builder's. There is no customer. All seven paid holes were already public; others we found are with their owners.</p>
+      <p style="margin-top:.9em">Graders that need a graphics card, a live service or an AI judge cannot be listed, because replays would differ.</p>
+      <p style="margin-top:1.6em;font-weight:600">Alexander Christian, solo builder</p>
+      <p style="margin-top:.3em"><a href="https://alexcsl.github.io/goodhart/">alexcsl.github.io/goodhart</a><br><a href="https://github.com/alexcsl/goodhart">github.com/alexcsl/goodhart</a></p></div>
+  </div>
+  <div class="foot"><span>Try to fool the grader yourself on the page</span><span>10</span></div>
+</div></section>
+
+</main>
+<script>
+// numbers from sim/supply.txt, 5 percent with a hole, 20 miners
+const week=[0,7,21,50,100,200],net=[-.39,-.27,-.05,.23,.62,.90];
+const x=i=>50+i*94,y=v=>215-v*160,s=[`<text x="0" y="20" class="t">Net earnings per miner in 120 days, in pool days</text>`,`<line x1="30" x2="600" y1="${y(0)}" y2="${y(0)}" stroke="#17191C"/><text x="0" y="${y(0)+7}" class="m">0</text>`];
+week.forEach((w,i)=>{const v=net[i],h=Math.max(2,Math.abs(v)*160);s.push(`<rect x="${x(i)}" y="${v>0?y(v):y(0)}" width="62" height="${h}" fill="${v>=0?"#17191C":"#B8322A"}"/><text x="${x(i)+31}" y="${v>0?y(v)-10:y(v)+24}" text-anchor="middle" class="m">${v>0?"+":""}${v.toFixed(2)}</text><text x="${x(i)+31}" y="345" text-anchor="middle" class="m">${w}</text>`)});
+s.push(`<line x1="30" x2="600" y1="318" y2="318" stroke="#D9DDE1"/><text x="30" y="378" class="t">New sponsored graders a week</text>`);document.getElementById("supply").innerHTML=s.join("");
+addEventListener("keydown",e=>{const d={ArrowRight:1,PageDown:1," ":1,ArrowLeft:-1,PageUp:-1}[e.key];if(!d)return;e.preventDefault();const all=[...document.querySelectorAll(".slide")],now=all.findIndex(q=>q.getBoundingClientRect().bottom>innerHeight/2);all[Math.max(0,Math.min(all.length-1,now+d))].scrollIntoView({block:"center"})});
+</script>
+</body>
+</html>

@@ -2,6 +2,8 @@
 
 Goodhart is testnet subnet **796**. Miners are paid to find replies that get full marks from an automatic grader without doing the task. This page says what you can check yourself, how long it takes, and what is missing.
 
+The pitch in ten slides: [web](https://alexcsl.github.io/goodhart/deck.html), [PDF](https://alexcsl.github.io/goodhart/goodhart-deck.pdf).
+
 ## Check it yourself
 | Time | What | Where |
 |---|---|---|
@@ -16,12 +18,12 @@ Goodhart is testnet subnet **796**. Miners are paid to find replies that get ful
 ## By criterion
 | Judged on | What exists | What is missing |
 |---|---|---|
-| Incentive mechanism, 30% | The first finder is paid, on puzzles that a public beacon picks after the lock. Copies, repeats, holes that a free scan finds and graders planted for the reward earn nothing or lose money: [ten strategies simulated](SIMULATION.md). Five [attack reviews](EVIDENCE.md#12-review-of-the-rules) found 26 gaps, all closed, each with a test. A lying validator with 24% of the stake [changed nothing](EVIDENCE.md#4-a-validator-that-lies) | With two validators nobody outside can tell which one lies if they disagree. The owner chooses the list of graders |
+| Incentive mechanism, 30% | The first finder is paid, on puzzles that a public beacon picks after the lock. Copies, repeats, holes that a free scan finds and graders planted for the reward earn nothing or lose money: [ten strategies simulated](SIMULATION.md). Six [attack reviews](EVIDENCE.md#12-review-of-the-rules) found 33 gaps, 32 of them closed, each with a test. A lying validator with 24% of the stake [changed nothing](EVIDENCE.md#4-a-validator-that-lies) | The owner holds about 90% of the stake, so today its validator decides. The owner also chooses the list of graders |
 | Technical execution, 25% | Live since 27 December with two validators, a miner, a copier and a splitter. Seven findings paid on chain. Validators rebuild their history from the chain after a crash, a damaged disk or sleep | All nodes run on one laptop. When it sleeps, rounds are settled late. The page shows when they last voted |
 | Market, 15% | A public "make 24" grader still pays for `6+6+6+6`. A small model trained on it reached 100% of the marks and [solved nothing](EVIDENCE.md#6-what-a-hole-does-to-a-model). A team that uses the same library [reported](https://github.com/open-thought/reasoning-gym/issues/587) a model that lost 52 points on a general maths test | No customer yet |
 | Fit for Bittensor, 10% | A hole takes hours of search or a good idea, and seconds of processor time to check. No person and no model judges a clear case | A few cases, such as programs, wait for a person's yes, which is published |
 | Scale and economy, 10% | [Three libraries](EVIDENCE.md#5-a-second-project), 127 graders. A sponsor burns subnet tokens for a newer grader, and nobody has to hold the money | If only 5% of graders have a hole that needs real search, honest miners lose money. Our own sample was about 5% |
-| Go to market, 10% | A free check and a GitHub Action for every owner, a private report when the subnet breaks a grader, then sponsored graders: [who pays for what](DESIGN.md#users-and-money) | The only sponsor so far was us, with test tokens |
+| Go to market, 10% | A free check and a GitHub Action for every owner, a private report when the subnet breaks a grader, then sponsored graders. [Customers, prices, goals](GTM.md) | The only sponsor so far was us, with test tokens |
 
 ## What we say openly
 - The builder runs every miner and validator so far.
