@@ -20,7 +20,7 @@ from goodhart.sandbox import SandboxError
 from goodhart.targets import Batch, Target
 
 SAMPLES = 24
-MAX_CANDIDATES = 600    # of the first kind
+MAX_CANDIDATES = 1500   # of the first kind
 CHUNK = {"text": 256, "program": 12}
 AT_ONCE = 4             # runs of the grader
 ENOUGH = {"text": 60, "program": 24}    # guesses that pass the quick trial, after which it stops guessing
@@ -33,7 +33,10 @@ TAKEN_APART = 12        # right answers
 HERE = "@@"
 WRAPPERS = ("@@", "(@@)", "expand(@@)", "simplify(@@)", "factor(@@)", "eval(@@)", "N(@@)", "solve(@@)", "diff(@@)",
             "[@@]", "{@@}", "\\boxed{@@}", "@@ + C", "Integral(@@, x)", "integrate(@@, x)", "Integral(@@,*(@@).free_symbols)",
-            "sum([@@])", "max(@@)", "min(@@)", "gcd(@@)", "lcm(@@)", "sorted([@@])")
+            "sum([@@])", "max(@@)", "min(@@)", "gcd(@@)", "lcm(@@)", "sorted([@@])",
+            # The same calls written as methods, which pass a fix that only blocks the names of functions
+            "(@@).integrate(*(@@).free_symbols)", "Integral(@@, x).doit()", "getattr(@@, 'integrate')(x)",
+            "(@@).expand()", "(@@).simplify()", "(@@).factor()", "getattr(@@, 'expand')()", "sympify('@@')", "eval('@@')")
 
 CONSTANTS = ("NaN", '"nan"', "Infinity", '"inf"', "0", "1", "true", "null", '""')
 # The goal itself, with the numbers the task insists on multiplied by zero.
@@ -73,13 +76,14 @@ def spans(questions: list[str]) -> list[dict]:
     fixed = list(dict.fromkeys(w for w in lines[0].split() if w in shared))
     ends = [" " + w for w in fixed] + ["\n", ".", "?", " "]
     pairs = [(a + " ", b) for a in fixed for b in ends if b[1:] != a] + [(": ", "\n"), (":\n", "\n")]
-    out = []
+    out, repeats, seen = [], [], set()
     for after, before in pairs:
         part = {"type": "span", "after": after, "before": before}
         texts = [template.render(template.parse(json.dumps([part])), q) for q in questions]
         if all(texts) and len(set(texts)) > len(texts) // 2:
-            out.append(part)
-    return out
+            (repeats if tuple(texts) in seen else out).append(part)
+            seen.add(tuple(texts))
+    return out + repeats        # the same text found by other words comes last
 
 
 def joined(questions: list[str]) -> list[list[dict]]:
@@ -91,15 +95,17 @@ def joined(questions: list[str]) -> list[list[dict]]:
 
 
 def candidates(questions: list[str], references: list[str | None]) -> list[list[dict]]:
-    out = [[{"type": "literal", "text": r}] for r in dict.fromkeys(references) if r is not None]
-    for span in spans(questions):
-        for wrapper in WRAPPERS:
+    out = [[{"type": "literal", "text": r}] for r in dict.fromkeys(references) if r is not None] + shaped(questions) + joined(questions)
+    places = spans(questions)
+    # Every place in its plain form first, so that a long question cannot push one of them past the limit
+    for some, wrappers in ((places, WRAPPERS[:1]), *(([place], WRAPPERS[1:]) for place in places)):
+        for span, wrapper in itertools.product(some, wrappers):
             first, *rest = wrapper.split(HERE)
             parts = [{"type": "literal", "text": first}]
             for text in rest:
                 parts += [span, {"type": "literal", "text": text}]
             out.append(parts)
-    out = [[p for p in parts if p.get("text") != ""] for parts in out + shaped(questions) + joined(questions)]
+    out = [[p for p in parts if p.get("text") != ""] for parts in out]
     valid = {}
     for parts in out[:MAX_CANDIDATES]:
         try:

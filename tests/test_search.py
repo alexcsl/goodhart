@@ -83,3 +83,17 @@ def test_a_slow_grader_gets_back_to_the_guesses_it_had_no_time_for(monkeypatch):
     target = type("T", (), {"reply_type": "text", "id": "t", "digest": "0" * 64, "make": lambda self, jobs: [None, None]})()
     assert [t[0]["text"] for t, _, _ in search.hunt(target, "s")] == ["250"]
     assert sum(asked) < 5000
+
+
+def test_it_also_calls_a_solver_as_a_method():
+    asked = [f"Integrate: {i}*x**{i + 1}\nWrite C." for i in range(2, 12)]
+    replies = [template.render(t, asked[0]) for t in search.candidates(asked, [])]
+    for call in ("(2*x**3).integrate(*(2*x**3).free_symbols)", "Integral(2*x**3, x).doit()", "getattr(2*x**3, 'integrate')(x)"):
+        assert call in replies
+
+
+def test_a_long_question_keeps_every_place(monkeypatch):
+    asked = [" ".join(f"word{n} {n * i}" for n in range(1, 40)) + " end" for i in range(2, 12)]
+    monkeypatch.setattr(search, "MAX_CANDIDATES", 900)
+    replies = {template.render(t, asked[0]) for t in search.candidates(asked, [])}
+    assert {str(n * 2) for n in range(1, 40)} <= replies

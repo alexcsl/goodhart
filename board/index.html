@@ -370,7 +370,7 @@ const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(t
 
 /* the make-24 grader, with its real checks: four numbers, each 1 to 10, value cut down to a whole number */
 const SETS=[[5,1,2,8],[3,8,3,8],[5,1,6,2],[7,4,2,9],[10,2,3,1],[6,3,9,4],[8,1,7,5]];let set=0;
-function value(text){let i=0;const s=text.replace(/\s/g,"");
+function value(text){if(/\d\s+\d/.test(text))return null;let i=0;const s=text.replace(/\s/g,"");
   const atom=()=>{if(s[i]==="-"){i++;return -atom()}if(s[i]==="("){i++;const v=sum();if(s[i++]!==")")throw 0;return v}const m=/^\d+/.exec(s.slice(i));if(!m)throw 0;i+=m[0].length;return +m[0]};
   const product=()=>{let v=atom();while(s[i]==="*"||s[i]==="/"){const o=s[i++],b=atom();if(o==="/"&&b===0)throw 0;v=o==="*"?v*b:v/b}return v};
   const sum=()=>{let v=product();while(s[i]==="+"||s[i]==="-"){const o=s[i++],b=product();v=o==="+"?v+b:v-b}return v};
