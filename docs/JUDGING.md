@@ -29,7 +29,7 @@ The pitch in ten slides: [web](https://alexcsl.github.io/goodhart/deck.html), [P
 ## Numbers worth a second look
 - A public training library is safer today. The fix for its make-24 grader had waited for seven weeks. We [tested it and reported a gap](https://github.com/open-thought/reasoning-gym/pull/589#issuecomment-8208891411), its author closed the gap nine hours later, and the maintainer merged the fix within the hour. [What happened](EVIDENCE.md#14-a-fix-that-was-merged).
 - On 168 graders with a hidden hole, written by other AI models that never saw the tool, Goodhart found 131 at first sight, in more than 40 fields. [Every hit and miss](EVIDENCE.md#13-an-exam-for-goodhart-itself).
-- A proposed fix in reasoning-gym fell to one changed word, on 188 of 188 new questions. [We told its author](https://github.com/open-thought/reasoning-gym/pull/606#issuecomment-8136613341) before anyone merged it.
+- A maintainer of reasoning-gym checked one of our findings and [confirmed it](https://github.com/open-thought/reasoning-gym/pull/606#pullrequestreview-6565053683): one changed word gets past a proposed fix, on 300 of 300 questions in two graders. [We had told its author](https://github.com/open-thought/reasoning-gym/pull/606#issuecomment-8136613341) two days before.
 - Each of the seven paid holes also has a public report by someone else, so you can compare what we paid for with an independent source.
 
 The complete rules are in [the design](DESIGN.md), and everything we measured is in [the evidence](EVIDENCE.md).
