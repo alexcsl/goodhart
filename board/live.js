@@ -44,11 +44,13 @@
 
   function show() {
     const round = Math.floor(head / WINDOW), at = head % WINDOW, left = WINDOW - at;
+    const fresh = state ? state.votes.filter(v => v.block >= head - at + SETTLE).length : 0;
     $("nowblock").textContent = head.toLocaleString("en");
     $("nowline").style.transform = `scaleX(${(at + 1) / WINDOW})`;
     $("nowopen").textContent = `Round ${round.toLocaleString("en")} is open. Miners can seal a trick for another ${time(left)}.`;
     $("nowlast").textContent = at < REVEAL ? `Miners are showing the validators what they sealed, for another ${time(REVEAL - at)}.`
-      : at < SETTLE ? `Validators are testing. The result is due in ${time(SETTLE - at)}.` : `Its result was due ${time(at - SETTLE + 1)} ago.`;
+      : at < SETTLE ? `Validators are testing. The result is due in ${time(SETTLE - at)}.` : fresh > 1 ? `Tested. ${fresh} validators voted on the result ${time(head - state.votes[0].block)} ago.`
+      : `Its result was due ${time(at - SETTLE + 1)} ago.`;
     $("nowlastname").textContent = `Round ${(round - 1).toLocaleString("en")}`;
     if (!state) return;
     const mine = state.locks.filter(l => l.block >= head - at).sort((a, b) => a.block - b.block);
