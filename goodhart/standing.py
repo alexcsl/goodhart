@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import time
 
 from goodhart import chain, ledger, rounds, targets, transport
 
@@ -33,15 +34,23 @@ def support(status: dict, found: list[dict]) -> int:
     return sum(s["stake"] for s in found if (s["settled"] or 0) >= window and story(s, window) == story(status, window)) if window else 0
 
 
-def read(reader) -> dict:
-    """The status with the most stake behind it, out of all that the chain names. One that lies stands alone."""
+def read(reader, tries: int = 6, pause: float = 20) -> dict:
+    """The status with the most stake behind it, out of all that the chain names. One that lies stands alone.
+
+    If nobody answers it asks again, with the addresses the chain names by then: a validator may be moving to a new one.
+    """
     found = []
-    for peer in reader.validators().values():
-        try:
-            found.append(transport.status(peer.url) | {"stake": peer.stake})
-        except transport.TransportError as error:
-            print(error)
-    if not found:
+    for left in reversed(range(tries)):
+        for peer in reader.validators().values():
+            try:
+                found.append(transport.status(peer.url) | {"stake": peer.stake})
+            except transport.TransportError as error:
+                print(error)
+        if found:
+            break
+        if left:
+            time.sleep(pause)
+    else:
         raise transport.TransportError("no validator answered")
     best = max(found, key=lambda s: (support(s, found), s["settled"] or 0))
     first = min(found, key=lambda s: s["settled"] or 0)

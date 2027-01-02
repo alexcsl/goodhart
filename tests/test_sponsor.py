@@ -184,6 +184,24 @@ def test_the_story_that_most_validators_tell_is_read_and_silent_ones_are_skipped
     assert {k: v for k, v in standing.read(reader).items() if k not in ("history", "records")} == {"settled": 3, "answered": 3, "agree": True}
 
 
+def test_a_validator_that_moves_to_a_new_address_is_asked_again(monkeypatch):
+    waits, seen = [], {"new": {"settled": 3, "history": {"3": "h"}, "records": []}}
+
+    def ask(url):
+        if url not in seen:
+            raise transport.TransportError("no answer")
+        return seen[url]
+
+    monkeypatch.setattr(transport, "status", ask)
+    monkeypatch.setattr(standing.time, "sleep", waits.append)
+    moving = type("Reader", (), {"validators": lambda self: {"1": chain.Peer(b"", "new" if len(waits) > 1 else "old")}})()
+    assert standing.read(moving)["settled"] == 3 and len(waits) == 2
+    waits.clear()
+    with pytest.raises(transport.TransportError, match="no validator answered"):
+        standing.read(type("Reader", (), {"validators": lambda self: {"1": chain.Peer(b"", "old")}})(), tries=3)
+    assert len(waits) == 2
+
+
 def test_one_validator_that_lies_is_outvoted(monkeypatch):
     r = reveal("a")
     true = status([settle([commit(FIRST, r)], [r])], FIRST + 400)
