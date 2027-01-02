@@ -54,10 +54,10 @@ The subnet works from the first day with the public graders it has, and every ne
 | 18 January 2027 | New public graders listed every week, first miner and first validator from outside |
 | End of February | Validators vote on the list and on unclear findings |
 | End of March | Ten outside owners use the free check, three graders with an outside sponsor |
-| After that | Mainnet, once a team pays for a grader |
+| After that | Mainnet, once a team pays for a grader. [The plan, the price and the gates](MAINNET.md) |
 
 ## What it costs to run
-Two validators need a small server each, with no graphics card. Miners need any processor. Mainnet also needs the registration of a subnet, whose price moves, and that is what funding would go to first.
+Two validators need a small server each, with no graphics card. Miners need any processor. Mainnet also needs the registration of a subnet, 151 TAO on 2 January 2027, and that is what funding would go to first. [The way to mainnet](MAINNET.md) has the numbers.
 
 ## Questions we expect
 - **Why not run a language model over the grader yourself?** Do it, the free tool helps. A subnet adds many searchers with different methods, who are paid only for what the others missed.
