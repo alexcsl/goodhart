@@ -57,7 +57,8 @@ def badges(data: dict) -> int:
 def main() -> None:
     where, network = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "test"
     if where == "chain":
-        status = standing.read(chain.Chain(network, NETUID))
+        status = standing.read(chain.Chain(network, NETUID)) | {"network": network, "time": int(time.time())}
+        (HERE / "status.json").write_text(json.dumps(status), encoding="utf-8")       # for goodhart verify, when the validators are off
     else:
         transport.allow_private = True
         status = transport.status(where)

@@ -59,7 +59,7 @@ def verify(args) -> int:
     from goodhart import standing       # needs the node extras
 
     reader = chain.Chain(args.network, args.netuid)
-    status, uids = standing.read(reader), reader.uids()
+    status, uids = standing.read_or_copy(reader, args.network, args.netuid), reader.uids()
     text, good = standing.votes(status, standing.load(), uids, reader.owner_hotkey(), {k: reader.voted(uids[k]) for k in reader.validators()})
     print(text)
     return int(not good)
@@ -69,7 +69,7 @@ def standings(args) -> int:
     """goodhart earned, and goodhart list --prices."""
     from goodhart import standing       # needs the node extras
 
-    status = standing.read(chain.Chain(args.network, args.netuid))
+    status = standing.read_or_copy(chain.Chain(args.network, args.netuid), args.network, args.netuid)
     print(standing.prices(status) if args.command == "list" else standing.earned(status, args.hotkey))
     return 0
 

@@ -23,6 +23,7 @@ jobs:
       - name: Read the subnet, or keep the newest snapshot if no validator answers or they are still judging old rounds again
         run: |
           curl -sfL -o /tmp/online.json https://alexcsl.github.io/goodhart/data.json || true
+          curl -sfL -o board/status.json https://alexcsl.github.io/goodhart/status.json || rm -f board/status.json
           PYTHONPATH=. timeout 300 python board/build.py chain || true
           python - <<'END'
           import json, pathlib

@@ -2,7 +2,7 @@
 
 Goodhart is testnet subnet **796**. Miners are paid to find replies that get full marks from an automatic grader without doing the task. Every claim on this page has a link or a command, so you can check it without us.
 
-The pitch in ten slides: [web](https://alexcsl.github.io/goodhart/deck.html), [PDF](https://alexcsl.github.io/goodhart/goodhart-deck.pdf).
+The pitch in twelve slides: [web](https://alexcsl.github.io/goodhart/deck.html), [PDF](https://alexcsl.github.io/goodhart/goodhart-deck.pdf).
 
 ## Check it yourself
 | Time | What | Where |
@@ -12,7 +12,7 @@ The pitch in ten slides: [web](https://alexcsl.github.io/goodhart/deck.html), [P
 | 1 min | The round that is open now, who locked something, when the validators voted and who is paid. Your browser reads it from the chain, without a server of ours | [On the chain right now](https://alexcsl.github.io/goodhart/#now) |
 | 1 min | GitHub's machines test all paid findings again from chain data and compare the validators' votes with the public receipts, every six hours | [Runs of `verify`](https://github.com/alexcsl/goodhart/actions/workflows/verify.yml) |
 | 2 min | Find the hole in an example grader on your machine, with Python only: `pip install git+https://github.com/alexcsl/goodhart`, then `goodhart new g.py` and `goodhart check g.py` | [For owners](OWNERS.md) |
-| 5 min | Check the votes yourself, without a wallet and without Docker: in a copy of the repository `pip install -e ".[node]"`, then `goodhart verify`. Linux, Mac or WSL | [For validators](VALIDATING.md) |
+| 5 min | Check the votes yourself, without a wallet and without Docker: in a copy of the repository `pip install -e ".[node]"`, then `goodhart verify`. If the validators are switched off, it reads the newest public copy of their receipts. Linux, Mac or WSL | [For validators](VALIDATING.md) |
 | 10 min | Test a paid finding again: `sh scripts/build_target.sh`, then `goodhart replay disclosures/puzzle24.json`. Needs Docker | [Evidence](EVIDENCE.md) |
 | 20 min | A whole subnet on a private chain: two validators, a miner, two cheats, a crash and a fix | [Runs of `rehearsal`](https://github.com/alexcsl/goodhart/actions/workflows/rehearsal.yml) |
 

@@ -1,6 +1,6 @@
 # Go to market
 
-The ten slides: [on the web](https://alexcsl.github.io/goodhart/deck.html) or [as a PDF](https://alexcsl.github.io/goodhart/goodhart-deck.pdf). This page has the details. Goals are marked as goals. Stage: live on testnet, open for the first outside sponsor.
+The twelve slides: [on the web](https://alexcsl.github.io/goodhart/deck.html) or [as a PDF](https://alexcsl.github.io/goodhart/goodhart-deck.pdf). This page has the details. Goals are marked as goals. Stage: live on testnet, open for the first outside sponsor.
 
 ## Who has the problem
 | Group | What goes wrong for them | What they can do now | What they would pay for |

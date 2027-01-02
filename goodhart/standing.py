@@ -7,6 +7,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import time
+import urllib.request
 
 from goodhart import chain, ledger, rounds, targets, transport
 
@@ -56,6 +57,25 @@ def read(reader, tries: int = 6, pause: float = 20) -> dict:
     first = min(found, key=lambda s: s["settled"] or 0)
     known = [r for r in best["records"] if r["window"] <= (best["settled"] or 0)]
     return {k: v for k, v in best.items() if k != "stake"} | {"records": known, "answered": len(found), "agree": support(first, found) == sum(s["stake"] for s in found)}
+
+
+COPY = "https://alexcsl.github.io/goodhart/status.json"      # the newest answer of the validators, renewed every hour
+
+
+def read_or_copy(reader, network: str, netuid: int, **how) -> dict:
+    """The validators' answer, or the public copy of their last one while they are all switched off."""
+    try:
+        return read(reader, **how)
+    except transport.TransportError:
+        try:
+            with urllib.request.urlopen(COPY, timeout=30) as answer:
+                copy = json.loads(answer.read(1 << 24))
+            if (copy["network"], copy["netuid"]) != (network, netuid):
+                raise ValueError("another subnet")
+        except (OSError, ValueError, KeyError, TypeError):
+            raise transport.TransportError("no validator answered, and there is no public copy of their receipts") from None
+        print(f"No validator answers now. These are their receipts of {time.strftime('%d %B %Y, %H:%M UTC', time.gmtime(copy['time']))}, from {COPY}")
+        return copy
 
 
 def load() -> rounds.Listing:

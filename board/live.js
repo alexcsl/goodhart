@@ -51,6 +51,8 @@
     $("nowlast").textContent = at < REVEAL ? `Miners are showing the validators what they sealed, for another ${time(REVEAL - at)}.`
       : at < SETTLE ? `Validators are testing. The result is due in ${time(SETTLE - at)}.` : fresh > 1 ? `Tested. ${fresh} validators voted on the result ${time(head - state.votes[0].block)} ago.`
       : `Its result was due ${time(at - SETTLE + 1)} ago.`;
+    const quiet = state && state.votes.length && head - state.votes[0].block > 3 * WINDOW;
+    if (quiet) $("nowlast").textContent = "The validators are off right now. They test every open round when they are back.";
     $("nowlastname").textContent = `Round ${(round - 1).toLocaleString("en")}`;
     if (!state) return;
     const mine = state.locks.filter(l => l.block >= head - at).sort((a, b) => a.block - b.block);

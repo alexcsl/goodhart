@@ -224,3 +224,19 @@ def test_many_liars_without_stake_do_not_outvote_one_validator(monkeypatch):
     monkeypatch.setattr(transport, "status", lambda url: true if url == "honest" else lie)
     said = standing.read(type("Reader", (), {"validators": lambda self: {"h": chain.Peer(b"", "honest", 100)} | {str(i): chain.Peer(b"", str(i), 2) for i in range(30)}})())
     assert [d["hotkey"] for d in said["records"]] == ["a"] and not said["agree"] and "stake" not in said
+
+
+def test_the_public_copy_is_read_while_every_validator_is_off(monkeypatch, capsys):
+    import io
+
+    def gone(url):
+        raise transport.TransportError("no answer")
+
+    monkeypatch.setattr(transport, "status", gone)
+    copy = {"network": "test", "netuid": 796, "time": 0, "settled": 3, "records": [], "history": {}, "answered": 2, "agree": True}
+    monkeypatch.setattr(standing.urllib.request, "urlopen", lambda url, timeout: io.BytesIO(json.dumps(copy).encode()))
+    reader = type("Reader", (), {"validators": lambda self: {"1": chain.Peer(b"", "off")}})()
+    assert standing.read_or_copy(reader, "test", 796, tries=1) == copy
+    assert "No validator answers now" in capsys.readouterr().out
+    with pytest.raises(transport.TransportError, match="no public copy"):       # a copy of another subnet proves nothing
+        standing.read_or_copy(reader, "finney", 1, tries=1)

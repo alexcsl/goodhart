@@ -11,6 +11,10 @@ A marked exam paper. Cool white page, dark ink, and one red pen. Red always mean
 - **Rule** #D9DDE1, one-pixel lines
 - **Marking red** #B8322A, the only accent: reward paid by a grader, links, focus rings
 
+- **Highlighter** #F4C546, only in the slides and the film: money, and the word that is being said
+
+The mark is a G whose crossbar is the marker's tick: a full mark inside an open ring. Ink ring and red tick on light, paper ring and #E8685F on dark. Never a plain tick on its own.
+
 ## 3. Type
 - **Geist** for everything that is read. Headlines 600, tight tracking, `clamp(2.6rem, 5.8vw, 4.6rem)` on the board
 - **Geist Mono** for blocks, hashes, counts and answers

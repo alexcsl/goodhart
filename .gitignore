@@ -6,3 +6,4 @@ vendor/
 build/
 board/badge/
 board/video/goodhart.mp4
+board/status.json
