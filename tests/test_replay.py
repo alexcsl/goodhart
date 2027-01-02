@@ -39,3 +39,19 @@ def test_a_true_receipt_is_confirmed(published, capsys):
 @pytest.mark.parametrize("change", [dict(verdict="rejected"), dict(transcript="x"), dict(reveal={"salt": "z"}), dict(reveal={"window": LAUNCH + 1}), dict(reveal={"hotkey": "b"})])
 def test_any_change_is_caught(published, capsys, change):
     assert published(**change) == 1 and "FAIL" in capsys.readouterr().out
+
+
+def test_a_silent_chain_is_asked_again_and_then_named_in_one_line(monkeypatch, capsys):
+    import bittensor
+
+    asked = []
+    monkeypatch.setattr(cli.time, "sleep", lambda seconds: None)
+
+    def connect(*_):
+        asked.append(1)
+        raise bittensor.BittensorError("no handshake")
+
+    monkeypatch.setattr(cli.chain, "Chain", connect)
+    assert cli.main(["verify"]) == 2 and len(asked) == 3
+    said = capsys.readouterr()
+    assert said.out == "" and said.err.count("\n") == 1 and "no handshake" in said.err

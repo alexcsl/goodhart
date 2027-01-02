@@ -28,9 +28,50 @@ import dataclasses
 import json
 import pathlib
 import sys
+import time
 
 from goodhart import chain, check, ledger, rounds, scan, search, targets, template
 from goodhart.sandbox import DockerDown, SandboxError
+
+
+def reading(act, tries: int = 3, pause: float = 5) -> int:
+    """Runs a command that only reads the chain. It tries again, because the public endpoints hang up now and then."""
+    import bittensor        # needs the node extras
+
+    from goodhart import transport
+
+    for left in reversed(range(tries)):
+        try:
+            return act()
+        except transport.TransportError as error:       # asked several times already
+            said = error
+            break
+        except (bittensor.BittensorError, OSError) as error:
+            said = error
+            if left:
+                time.sleep(pause)
+    print(f"the Bittensor network did not answer, try again in a minute: {str(said)[:200]}", file=sys.stderr)
+    return 2
+
+
+def verify(args) -> int:
+    """goodhart verify. Returns 1 if a validator voted for something the public receipts do not give."""
+    from goodhart import standing       # needs the node extras
+
+    reader = chain.Chain(args.network, args.netuid)
+    status, uids = standing.read(reader), reader.uids()
+    text, good = standing.votes(status, standing.load(), uids, reader.owner_hotkey(), {k: reader.voted(uids[k]) for k in reader.validators()})
+    print(text)
+    return int(not good)
+
+
+def standings(args) -> int:
+    """goodhart earned, and goodhart list --prices."""
+    from goodhart import standing       # needs the node extras
+
+    status = standing.read(chain.Chain(args.network, args.netuid))
+    print(standing.prices(status) if args.command == "list" else standing.earned(status, args.hotkey))
+    return 0
 
 
 def replay(path: pathlib.Path, network: str, netuid: int, reader=None) -> int:
@@ -151,29 +192,19 @@ def main(argv: list[str] | None = None) -> int:
         return owner(args)
     if args.command == "replay":
         try:
-            return replay(args.file, args.network, args.netuid)
+            return reading(lambda: replay(args.file, args.network, args.netuid))
         except (DockerDown, SandboxError) as error:
             print(f"the test needs Docker and the grader images from scripts/build_target.sh: {error}", file=sys.stderr)
             return 2
     if args.command == "verify":
-        from goodhart import standing       # needs the node extras
-
-        reader = chain.Chain(args.network, args.netuid)
-        status, uids = standing.read(reader), reader.uids()
-        text, good = standing.votes(status, standing.load(), uids, reader.owner_hotkey(), {k: reader.voted(uids[k]) for k in reader.validators()})
-        print(text)
-        return int(not good)
+        return reading(lambda: verify(args))
     everything = targets.load_all()
     if not everything:
         parser.error("the list of graders is not part of the installed package. Run this in a copy of the repository: git clone https://github.com/alexcsl/goodhart")
     if args.command == "sponsor":
         return sponsor(args, everything)
     if args.command == "earned" or args.command == "list" and args.prices:
-        from goodhart import standing       # needs the node extras
-
-        status = standing.read(chain.Chain(args.network, args.netuid))
-        print(standing.prices(status) if args.command == "list" else standing.earned(status, args.hotkey))
-        return 0
+        return reading(lambda: standings(args))
     if args.command == "list":
         print("\n".join(everything))
         return 0
